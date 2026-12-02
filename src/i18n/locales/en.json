@@ -96,17 +96,42 @@
       "gameCode": "Game Code {{code}}",
       "playersTitle": "Players here ({{count}})",
       "reissueOpen": "Reclaim open",
+      "switchPlayer": "Not you? Join as a different Player",
       "waiting": "Missions unlock when the Host starts the Game."
     },
     "avatars": {
-      "holly": { "label": "Holly", "glyph": "Holly" },
-      "bell": { "label": "Bell", "glyph": "Bell" },
-      "gift": { "label": "Gift", "glyph": "Gift" },
-      "tree": { "label": "Tree", "glyph": "Tree" },
-      "star": { "label": "Star", "glyph": "Star" },
-      "candle": { "label": "Candle", "glyph": "Candle" },
-      "mitten": { "label": "Mitten", "glyph": "Mitten" },
-      "sled": { "label": "Sled", "glyph": "Sled" }
+      "holly": {
+        "label": "Holly",
+        "glyph": "Holly"
+      },
+      "bell": {
+        "label": "Bell",
+        "glyph": "Bell"
+      },
+      "gift": {
+        "label": "Gift",
+        "glyph": "Gift"
+      },
+      "tree": {
+        "label": "Tree",
+        "glyph": "Tree"
+      },
+      "star": {
+        "label": "Star",
+        "glyph": "Star"
+      },
+      "candle": {
+        "label": "Candle",
+        "glyph": "Candle"
+      },
+      "mitten": {
+        "label": "Mitten",
+        "glyph": "Mitten"
+      },
+      "sled": {
+        "label": "Sled",
+        "glyph": "Sled"
+      }
     }
   },
   "rules": {

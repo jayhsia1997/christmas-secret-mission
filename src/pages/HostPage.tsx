@@ -24,12 +24,7 @@ export function HostPage() {
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
   const { state, busy, createGame, savePrizes, openLobby } = useHostGame(hostUid);
   const lobbyGameId = state.status === "ready" && state.game?.phase === "Lobby" ? state.game.id : null;
-  const {
-    players,
-    busy: playersBusy,
-    kick,
-    reissue,
-  } = useGamePlayers(lobbyGameId);
+  const { players, busy: playersBusy, kick, reissue } = useGamePlayers(lobbyGameId);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,7 +95,7 @@ export function HostPage() {
           <button
             type="button"
             onClick={() => void onSignOut()}
-            className="shrink-0 rounded-lg border border-[var(--line)] px-3 py-2 text-sm text-[var(--ink)]"
+            className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--ink)]"
           >
             {t("host.auth.signOut")}
           </button>
