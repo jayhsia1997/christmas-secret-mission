@@ -8,7 +8,10 @@
     "rules": "規則",
     "host": "Host",
     "player": "Player",
-    "language": "語言"
+    "language": "語言",
+    "menu": "選單",
+    "openMenu": "開啟選單",
+    "closeMenu": "關閉選單"
   },
   "home": {
     "hostCta": "Host 區域",

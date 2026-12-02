@@ -8,7 +8,10 @@
     "rules": "Rules",
     "host": "Host",
     "player": "Player",
-    "language": "Language"
+    "language": "Language",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "home": {
     "hostCta": "Host area",
