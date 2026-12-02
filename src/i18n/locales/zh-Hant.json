@@ -22,7 +22,44 @@
   },
   "host": {
     "title": "Host",
-    "placeholder": "Host 的 Setup、Lobby 控制與 Live Dashboard 會在這裡。此殼層尚無實際 Game 遊玩。"
+    "subtitle": "以 Email Link 登入、設定 Prize，然後開啟 Lobby。",
+    "auth": {
+      "intro": "Host 僅能以 Firebase Email Link 登入——不使用密碼。",
+      "confirmEmail": "請確認收到登入連結的 Email。",
+      "emailLabel": "Email",
+      "sendLink": "傳送 Email Link",
+      "sending": "傳送連結中…",
+      "linkSent": "請到信箱開啟登入連結，再開回此頁。",
+      "completeSignIn": "完成登入",
+      "checking": "正在確認 Host 登入狀態…",
+      "signOut": "登出"
+    },
+    "game": {
+      "loading": "載入你的 Game…",
+      "createIntro": "建立你要主持的派對 Game。下一步會設定 Prize。",
+      "create": "建立 Game",
+      "creating": "建立 Game 中…",
+      "laterPhase": "此 Game 已在 {{phase}}。本票的 Lobby 設定已完成。"
+    },
+    "setup": {
+      "intro": "設定第 1–3 名的 Prize。Setup 不包含 Mission 編輯。",
+      "prizeRank": "Prize — 第 {{rank}} 名",
+      "prizeName": "Prize 名稱",
+      "prizeDescription": "說明（選填）",
+      "openLobby": "儲存 Prize 並開啟 Lobby",
+      "saving": "開啟 Lobby 中…"
+    },
+    "lobby": {
+      "intro": "Lobby 已開啟。分享 Game Code 或 QR 讓 Player 加入。",
+      "gameCode": "Game Code",
+      "qrTitle": "加入用 QR",
+      "qrAlt": "Game Code {{code}} 的 QR code",
+      "qrLoading": "產生 QR 中…",
+      "controlsTitle": "Lobby 控制",
+      "waiting": "Lobby 目前為空，或正在等待 Player 加入。",
+      "copyLink": "複製加入連結",
+      "copied": "已複製加入連結"
+    }
   },
   "player": {
     "title": "Player",

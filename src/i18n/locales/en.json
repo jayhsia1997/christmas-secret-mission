@@ -22,7 +22,44 @@
   },
   "host": {
     "title": "Host",
-    "placeholder": "Host Setup, Lobby control, and the Live Dashboard will live here. No Game play in this shell yet."
+    "subtitle": "Sign in with Email Link, configure Prizes, then open Lobby.",
+    "auth": {
+      "intro": "Hosts sign in with Firebase Email Link only—no password.",
+      "confirmEmail": "Confirm the email that received your sign-in link.",
+      "emailLabel": "Email",
+      "sendLink": "Send Email Link",
+      "sending": "Sending link…",
+      "linkSent": "Check your email for the sign-in link, then return here.",
+      "completeSignIn": "Complete sign-in",
+      "checking": "Checking Host sign-in…",
+      "signOut": "Sign out"
+    },
+    "game": {
+      "loading": "Loading your Game…",
+      "createIntro": "Create the party Game you will host. You will configure Prizes next.",
+      "create": "Create Game",
+      "creating": "Creating Game…",
+      "laterPhase": "This Game is already in {{phase}}. Lobby setup for this ticket is complete."
+    },
+    "setup": {
+      "intro": "Configure Prizes for ranks 1–3. Mission editing is not part of Setup.",
+      "prizeRank": "Prize — rank {{rank}}",
+      "prizeName": "Prize name",
+      "prizeDescription": "Description (optional)",
+      "openLobby": "Save Prizes and open Lobby",
+      "saving": "Opening Lobby…"
+    },
+    "lobby": {
+      "intro": "Lobby is open. Share the Game Code or QR so Players can join.",
+      "gameCode": "Game Code",
+      "qrTitle": "Join QR",
+      "qrAlt": "QR code for Game Code {{code}}",
+      "qrLoading": "Generating QR…",
+      "controlsTitle": "Lobby controls",
+      "waiting": "Lobby is empty or waiting for Players.",
+      "copyLink": "Copy join link",
+      "copied": "Join link copied"
+    }
   },
   "player": {
     "title": "Player",

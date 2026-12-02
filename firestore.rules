@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailLinkHost() {
+      // Firebase Email Link uses the Email/Password provider id.
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    function isHost(game) {
+      return isSignedIn() && request.auth.uid == game.hostUid;
+    }
+
+    function isSetupPhase(data) {
+      return data.phase == 'Setup';
+    }
+
+    function isLobbyPhase(data) {
+      return data.phase == 'Lobby';
+    }
+
+    function validPrize(prize, rank) {
+      return prize.keys().hasAll(['rank', 'name'])
+        && prize.rank == rank
+        && prize.name is string
+        && prize.name.size() > 0
+        && prize.name.size() <= 80
+        && (!('description' in prize) || (prize.description is string && prize.description.size() <= 280));
+    }
+
+    function validPrizes(prizes) {
+      return prizes is list
+        && prizes.size() == 3
+        && validPrize(prizes[0], 1)
+        && validPrize(prizes[1], 2)
+        && validPrize(prizes[2], 3);
+    }
+
+    function validGameCreate() {
+      return request.resource.data.keys().hasAll(['hostUid', 'gameCode', 'phase', 'prizes'])
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.gameCode is string
+        && request.resource.data.gameCode.size() == 6
+        && isSetupPhase(request.resource.data)
+        && request.resource.data.prizes is list
+        && request.resource.data.prizes.size() == 0;
+    }
+
+    function validHostSetupUpdate() {
+      return isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameCode == resource.data.gameCode
+        && (
+          (
+            isSetupPhase(resource.data)
+            && isSetupPhase(request.resource.data)
+            && validPrizes(request.resource.data.prizes)
+          )
+          || (
+            isSetupPhase(resource.data)
+            && isLobbyPhase(request.resource.data)
+            && validPrizes(request.resource.data.prizes)
+          )
+        );
+    }
+
+    match /games/{gameId} {
+      allow read: if isHost(resource.data);
+      allow create: if isEmailLinkHost() && validGameCreate();
+      allow update: if isEmailLinkHost() && validHostSetupUpdate();
+      allow delete: if false;
+    }
+
+    match /gameCodes/{gameCode} {
+      allow read: if true;
+      allow create: if isEmailLinkHost()
+        && request.resource.data.keys().hasOnly(['gameId', 'hostUid'])
+        && request.resource.data.gameId is string
+        && request.resource.data.hostUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
