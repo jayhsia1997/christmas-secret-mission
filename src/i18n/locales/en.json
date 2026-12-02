@@ -57,13 +57,57 @@
       "qrLoading": "Generating QR…",
       "controlsTitle": "Lobby controls",
       "waiting": "Lobby is empty or waiting for Players.",
+      "playersTitle": "Players ({{count}})",
+      "bound": "Bound to a device",
+      "reissueOpen": "Waiting for reclaim",
+      "reissue": "Re-issue access",
+      "kick": "Remove",
       "copyLink": "Copy join link",
       "copied": "Join link copied"
     }
   },
   "player": {
     "title": "Player",
-    "placeholder": "Join with a Game Code or QR, then wait in Lobby. Missions and Accusations come later."
+    "subtitle": "Join with a Game Code or QR, pick a nickname, then wait in Lobby.",
+    "errors": {
+      "codeRequired": "Game Code is required.",
+      "codeNotFound": "Game Code not found.",
+      "lobbyClosed": "Lobby is not open for this Game Code.",
+      "unknown": "Could not join right now. Try again."
+    },
+    "join": {
+      "intro": "Enter the Game Code from the Host, or open the QR link.",
+      "codeLabel": "Game Code",
+      "codePlaceholder": "AB12CD",
+      "continue": "Continue",
+      "loading": "Joining Lobby…"
+    },
+    "profile": {
+      "intro": "Choose a nickname and preset avatar. No email needed.",
+      "nickname": "Nickname",
+      "avatar": "Avatar",
+      "join": "Enter Lobby",
+      "joining": "Entering Lobby…"
+    },
+    "lobby": {
+      "intro": "You are in Lobby. Wait for the Host to start the Game.",
+      "you": "Your seat",
+      "youSuffix": "(you)",
+      "gameCode": "Game Code {{code}}",
+      "playersTitle": "Players here ({{count}})",
+      "reissueOpen": "Reclaim open",
+      "waiting": "Missions unlock when the Host starts the Game."
+    },
+    "avatars": {
+      "holly": { "label": "Holly", "glyph": "Holly" },
+      "bell": { "label": "Bell", "glyph": "Bell" },
+      "gift": { "label": "Gift", "glyph": "Gift" },
+      "tree": { "label": "Tree", "glyph": "Tree" },
+      "star": { "label": "Star", "glyph": "Star" },
+      "candle": { "label": "Candle", "glyph": "Candle" },
+      "mitten": { "label": "Mitten", "glyph": "Mitten" },
+      "sled": { "label": "Sled", "glyph": "Sled" }
+    }
   },
   "rules": {
     "title": "Rules",

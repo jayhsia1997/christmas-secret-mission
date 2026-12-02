@@ -12,6 +12,11 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'password';
     }
 
+    function isAnonymousPlayer() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     function isHost(game) {
       return isSignedIn() && request.auth.uid == game.hostUid;
     }
@@ -22,6 +27,17 @@ service cloud.firestore {
 
     function isLobbyPhase(data) {
       return data.phase == 'Lobby';
+    }
+
+    function isOpenGamePhase(data) {
+      return data.phase == 'Lobby'
+        || data.phase == 'InProgress'
+        || data.phase == 'Reveal'
+        || data.phase == 'Results';
+    }
+
+    function gameDoc(gameId) {
+      return get(/databases/$(database)/documents/games/$(gameId)).data;
     }
 
     function validPrize(prize, rank) {
@@ -69,15 +85,99 @@ service cloud.firestore {
         );
     }
 
+    function validPresetAvatar(avatarId) {
+      return avatarId in ['holly', 'bell', 'gift', 'tree', 'star', 'candle', 'mitten', 'sled'];
+    }
+
+    function uidLockPath(gameId, uid) {
+      return /databases/$(database)/documents/games/$(gameId)/uidLocks/$(uid);
+    }
+
+    function validPlayerCreate(gameId) {
+      return request.resource.data.keys().hasOnly(['uid', 'nickname', 'avatarId'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() > 0
+        && request.resource.data.nickname.size() <= 24
+        && request.resource.data.avatarId is string
+        && validPresetAvatar(request.resource.data.avatarId)
+        && !exists(uidLockPath(gameId, request.auth.uid));
+    }
+
+    function validPlayerClaim(gameId) {
+      return resource.data.uid == null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId
+        && !exists(uidLockPath(gameId, request.auth.uid));
+    }
+
+    function validHostReissue() {
+      return request.resource.data.uid == null
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId;
+    }
+
     match /games/{gameId} {
-      allow read: if isHost(resource.data);
+      allow get: if isHost(resource.data)
+        || (isSignedIn() && isOpenGamePhase(resource.data));
+      allow list: if isHost(resource.data);
       allow create: if isEmailLinkHost() && validGameCreate();
       allow update: if isEmailLinkHost() && validHostSetupUpdate();
       allow delete: if false;
+
+      match /players/{playerId} {
+        allow read: if isSignedIn()
+          && (isHost(gameDoc(gameId)) || isOpenGamePhase(gameDoc(gameId)));
+
+        allow create: if isAnonymousPlayer()
+          && isLobbyPhase(gameDoc(gameId))
+          && validPlayerCreate(gameId);
+
+        allow update: if (
+            isAnonymousPlayer()
+            && isOpenGamePhase(gameDoc(gameId))
+            && validPlayerClaim(gameId)
+          )
+          || (
+            isEmailLinkHost()
+            && isHost(gameDoc(gameId))
+            && validHostReissue()
+          );
+
+        allow delete: if isEmailLinkHost()
+          && isHost(gameDoc(gameId));
+      }
+
+      match /uidLocks/{uid} {
+        allow get: if isHost(gameDoc(gameId))
+          || (isAnonymousPlayer() && uid == request.auth.uid);
+        allow list: if isHost(gameDoc(gameId));
+
+        allow create: if isAnonymousPlayer()
+          && uid == request.auth.uid
+          && isOpenGamePhase(gameDoc(gameId))
+          && request.resource.data.keys().hasOnly(['playerId'])
+          && request.resource.data.playerId is string
+          && request.resource.data.playerId.size() > 0
+          && request.resource.data.playerId.size() <= 24;
+
+        allow delete: if (
+            isEmailLinkHost()
+            && isHost(gameDoc(gameId))
+          )
+          || (
+            isAnonymousPlayer()
+            && uid == request.auth.uid
+          );
+
+        allow update: if false;
+      }
     }
 
     match /gameCodes/{gameCode} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
       allow create: if isEmailLinkHost()
         && request.resource.data.keys().hasOnly(['gameId', 'hostUid'])
         && request.resource.data.gameId is string

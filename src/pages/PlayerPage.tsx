@@ -1,12 +1,95 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import { usePlayerJoin } from '../hooks/usePlayerJoin'
+import { PlayerCodeForm } from './player/PlayerCodeForm'
+import { PlayerLobbyView } from './player/PlayerLobbyView'
+import { PlayerProfileForm } from './player/PlayerProfileForm'
 
 export function PlayerPage() {
   const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const initialCode = useMemo(() => params.get('code'), [params])
+  const { state, codeInput, setCodeInput, submitCode, joinWithProfile, busy } =
+    usePlayerJoin(initialCode)
+
+  function onSubmitCode(code: string) {
+    const next = submitCode(code)
+    if (!next) {
+      return
+    }
+    setParams({ code: next }, { replace: true })
+  }
+
+  function errorMessage(code: string) {
+    return t(`player.errors.${code}`)
+  }
 
   return (
-    <section className="page">
-      <h1>{t('player.title')}</h1>
-      <p>{t('player.placeholder')}</p>
+    <section className="page player-flow mx-auto w-full max-w-md px-1">
+      <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+        {t('player.title')}
+      </h1>
+      <p className="mt-2 mb-5 text-sm text-[var(--muted)]">{t('player.subtitle')}</p>
+
+      {state.status === 'unconfigured' ? (
+        <p className="text-sm text-[var(--muted)]">{t('firebase.unconfigured')}</p>
+      ) : null}
+
+      {state.status === 'needCode' ? (
+        <PlayerCodeForm
+          code={codeInput}
+          onCodeChange={setCodeInput}
+          onSubmit={onSubmitCode}
+        />
+      ) : null}
+
+      {state.status === 'loading' ? (
+        <p className="text-sm text-[var(--muted)]">{t('player.join.loading')}</p>
+      ) : null}
+
+      {state.status === 'error' ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-red-300" role="alert">
+            {errorMessage(state.code)}
+          </p>
+          <PlayerCodeForm
+            code={codeInput}
+            onCodeChange={setCodeInput}
+            onSubmit={onSubmitCode}
+          />
+        </div>
+      ) : null}
+
+      {state.status === 'notJoinable' ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-red-300" role="alert">
+            {errorMessage(state.code)}
+          </p>
+          <PlayerCodeForm
+            code={codeInput}
+            onCodeChange={setCodeInput}
+            onSubmit={onSubmitCode}
+          />
+        </div>
+      ) : null}
+
+      {state.status === 'needProfile' ? (
+        <PlayerProfileForm
+          busy={busy}
+          onSubmit={async (input) => {
+            await joinWithProfile(input)
+          }}
+        />
+      ) : null}
+
+      {state.status === 'inLobby' ? (
+        <PlayerLobbyView
+          self={state.self}
+          players={state.players}
+          gameCode={state.game.gameCode}
+        />
+      ) : null}
     </section>
   )
 }
