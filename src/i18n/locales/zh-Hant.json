@@ -1,0 +1,48 @@
+{
+  "app": {
+    "title": "聖誕秘密任務",
+    "tagline": "一場派對 Game。秘密 Mission。由 Host 裁決。"
+  },
+  "nav": {
+    "home": "首頁",
+    "rules": "規則",
+    "host": "Host",
+    "player": "Player",
+    "language": "語言",
+    "menu": "選單",
+    "openMenu": "開啟選單",
+    "closeMenu": "關閉選單"
+  },
+  "home": {
+    "hostCta": "Host 區域",
+    "hostHint": "之後可登入以建立並裁決 Game。",
+    "playerCta": "Player 區域",
+    "playerHint": "Lobby 開放後可用 Game Code 加入。",
+    "rulesCta": "閱讀規則"
+  },
+  "host": {
+    "title": "Host",
+    "placeholder": "Host 的 Setup、Lobby 控制與 Live Dashboard 會在這裡。此殼層尚無實際 Game 遊玩。"
+  },
+  "player": {
+    "title": "Player",
+    "placeholder": "以 Game Code 或 QR 加入，然後在 Lobby 等待。Mission 與 Accusation 稍後再來。"
+  },
+  "rules": {
+    "title": "規則",
+    "intro": "Player 在一場派對 Game 中競逐秘密 Mission。Host 負責裁決；最後大家一起看 Reveal。",
+    "missionsTitle": "Mission",
+    "missionsBody": "每位 Player 會拿到三個 Mission：Easy、Medium、Hard 各一。Mission 文字會出現在公開的 Mission Catalog；誰持有哪個 Mission 要到 Reveal 才揭曉。",
+    "submissionsTitle": "Submission",
+    "submissionsBody": "完成自己的 Mission 後建立 Submission。Host 驗證通過後，Score 才會變動。",
+    "accusationsTitle": "Accusation",
+    "accusationsBody": "可指控另一位 Player 正在進行或剛完成某個 Mission Catalog 文字。每位 Player 每場 Game 最多三次 Accusation。成功的 Accusation 會使該 Mission 作廢並給指控者 Score；失敗則扣指控者 Score。",
+    "scoringTitle": "Score",
+    "scoringBody": "通過的 Submission 加上該 Mission 分數（Easy 10、Medium 20、Hard 30）。Accusation 成功：指控者 +20。Accusation 失敗：指控者 −10。作廢的 Mission 不會給持有者分數。",
+    "phasesTitle": "階段",
+    "phasesBody": "Setup → Lobby → In Progress → Reveal → Results。只有 Host 能結束 In Progress 並觸發 Reveal。Results 顯示排行榜與第 1–3 名的 Prize。"
+  },
+  "firebase": {
+    "unconfigured": "尚未設定 Firebase。請將 .env.example 複製為 .env.local 並填入 Vite Firebase 變數。"
+  }
+}
