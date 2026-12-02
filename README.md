@@ -5,28 +5,28 @@ Mobile-first static SPA for a one-shot Christmas party Game (Vite + React + Type
 ## Setup
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local
 # fill Firebase web app config values in .env.local
-npm run dev
+pnpm dev
 ```
 
 ## Scripts
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Local Vite dev server |
-| `npm run build` | Typecheck + production static build to `dist/` |
-| `npm run preview` | Serve `dist/` locally |
-| `npm test` | Unit tests (locale + Firebase env seams) |
-| `npm run typecheck` | TypeScript project build check |
+| Script           | Purpose                                        |
+| ---------------- | ---------------------------------------------- |
+| `pnpm dev`       | Local Vite dev server                          |
+| `pnpm build`     | Typecheck + production static build to `dist/` |
+| `pnpm preview`   | Serve `dist/` locally                          |
+| `pnpm test`      | Unit tests (locale + Firebase env seams)       |
+| `pnpm typecheck` | TypeScript project build check                 |
 
 ## Firebase Hosting
 
 `firebase.json` publishes `dist/` as a SPA (all routes → `index.html`). Configure a Firebase project, then:
 
 ```bash
-npm run build
+pnpm build
 firebase deploy --only hosting
 ```
 
