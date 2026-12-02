@@ -1,12 +1,190 @@
+import { useEffect, useState } from 'react'
+import { signOut } from 'firebase/auth'
 import { useTranslation } from 'react-i18next'
+import { firebaseInit } from '../firebase/client'
+import {
+  completeHostEmailLinkSignIn,
+  isHostEmailSignInLink,
+  readEmailForSignIn,
+} from '../firebase/auth/emailLink'
+import { useAuthUser } from '../hooks/useAuthUser'
+import { useHostGame } from '../hooks/useHostGame'
+import type { Prize } from '../domain/game/types'
+import { HostEmailLinkForm } from './host/HostEmailLinkForm'
+import { HostLobbyPanel } from './host/HostLobbyPanel'
+import { HostSetupForm } from './host/HostSetupForm'
 
 export function HostPage() {
   const { t } = useTranslation()
+  const auth = useAuthUser()
+  const [needEmailForLink, setNeedEmailForLink] = useState(() => {
+    if (!firebaseInit.ok) {
+      return false
+    }
+    return (
+      isHostEmailSignInLink(firebaseInit.clients.auth) && !readEmailForSignIn()
+    )
+  })
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const hostUid = auth.status === 'signedIn' ? auth.user.uid : null
+  const { state, busy, createGame, savePrizes, openLobby } = useHostGame(hostUid)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!firebaseInit.ok) {
+      return
+    }
+
+    const { auth: firebaseAuth } = firebaseInit.clients
+    if (!isHostEmailSignInLink(firebaseAuth)) {
+      return
+    }
+
+    const storedEmail = readEmailForSignIn()
+    if (!storedEmail) {
+      return
+    }
+
+    let cancelled = false
+    void completeHostEmailLinkSignIn(firebaseAuth, storedEmail)
+      .then(() => {
+        if (!cancelled) {
+          window.history.replaceState({}, document.title, '/host')
+          setNeedEmailForLink(false)
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setLinkError(error instanceof Error ? error.message : String(error))
+          setNeedEmailForLink(true)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function onCreateGame() {
+    setActionError(null)
+    try {
+      await createGame()
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  async function onSaveAndOpenLobby(prizes: Prize[]) {
+    setActionError(null)
+    const withPrizes = await savePrizes(prizes)
+    await openLobby(withPrizes)
+  }
+
+  async function onSignOut() {
+    if (!firebaseInit.ok) {
+      return
+    }
+    await signOut(firebaseInit.clients.auth)
+  }
 
   return (
-    <section className="page">
-      <h1>{t('host.title')}</h1>
-      <p>{t('host.placeholder')}</p>
+    <section className="page host-flow mx-auto w-full max-w-md px-1">
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+            {t('host.title')}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">{t('host.subtitle')}</p>
+        </div>
+        {auth.status === 'signedIn' ? (
+          <button
+            type="button"
+            onClick={() => void onSignOut()}
+            className="shrink-0 rounded-lg border border-[var(--line)] px-3 py-2 text-sm text-[var(--ink)]"
+          >
+            {t('host.auth.signOut')}
+          </button>
+        ) : null}
+      </div>
+
+      {auth.status === 'unconfigured' ? (
+        <p className="text-sm text-[var(--muted)]">{t('firebase.unconfigured')}</p>
+      ) : null}
+
+      {auth.status === 'loading' ? (
+        <p className="text-sm text-[var(--muted)]">{t('host.auth.checking')}</p>
+      ) : null}
+
+      {linkError ? (
+        <p className="mb-4 text-sm text-red-300" role="alert">
+          {linkError}
+        </p>
+      ) : null}
+
+      {auth.status === 'signedOut' ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-[var(--muted)]">
+            {needEmailForLink
+              ? t('host.auth.confirmEmail')
+              : t('host.auth.intro')}
+          </p>
+          <HostEmailLinkForm needEmailForLink={needEmailForLink} />
+        </div>
+      ) : null}
+
+      {auth.status === 'signedIn' ? (
+        <div className="flex flex-col gap-4">
+          {state.status === 'loading' ? (
+            <p className="text-sm text-[var(--muted)]">{t('host.game.loading')}</p>
+          ) : null}
+
+          {state.status === 'error' ? (
+            <p className="text-sm text-red-300" role="alert">
+              {state.message}
+            </p>
+          ) : null}
+
+          {state.status === 'ready' && !state.game ? (
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-[var(--muted)]">{t('host.game.createIntro')}</p>
+              {actionError ? (
+                <p className="text-sm text-red-300" role="alert">
+                  {actionError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onCreateGame()}
+                className="rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+              >
+                {busy ? t('host.game.creating') : t('host.game.create')}
+              </button>
+            </div>
+          ) : null}
+
+          {state.status === 'ready' && state.game?.phase === 'Setup' ? (
+            <HostSetupForm
+              initialPrizes={state.game.prizes}
+              busy={busy}
+              onSaveAndOpenLobby={onSaveAndOpenLobby}
+            />
+          ) : null}
+
+          {state.status === 'ready' && state.game?.phase === 'Lobby' ? (
+            <HostLobbyPanel game={state.game} />
+          ) : null}
+
+          {state.status === 'ready' &&
+          state.game &&
+          state.game.phase !== 'Setup' &&
+          state.game.phase !== 'Lobby' ? (
+            <p className="text-sm text-[var(--muted)]">
+              {t('host.game.laterPhase', { phase: state.game.phase })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   )
 }
