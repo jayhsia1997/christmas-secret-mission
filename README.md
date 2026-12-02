@@ -30,7 +30,7 @@ pnpm build
 firebase deploy --only hosting
 ```
 
-Host Email Link sign-in, Game create/Setup Prizes, Game Code/QR, and Lobby are implemented under `/host`. Deploy Firestore rules with `firebase deploy --only firestore:rules` after configuring the Firebase project. Player Anonymous join is not in this ticket yet.
+Host Email Link sign-in, Game create/Setup Prizes, Game Code/QR, and Lobby are under `/host`. Players join at `/player` (or `/player?code=…`) with Anonymous Auth, nickname, and preset avatar; Host can kick or re-issue access from Lobby. Deploy Firestore rules with `firebase deploy --only firestore:rules` after configuring the Firebase project. Enable Anonymous Auth in the Firebase console.
 
 ## Domain language
 

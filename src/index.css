@@ -49,6 +49,14 @@ a:hover {
   color: var(--focus);
 }
 
+@layer base {
+  /* Native <button> defaults to a light system fill under color-scheme: light. */
+  button {
+    color: var(--ink);
+    background-color: var(--bg-elevated);
+  }
+}
+
 h1,
 h2 {
   font-family: var(--font-display);

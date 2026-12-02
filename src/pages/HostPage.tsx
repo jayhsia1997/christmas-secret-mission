@@ -5,6 +5,7 @@ import type { Prize } from "../domain/game/types";
 import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
 import { useAuthUser } from "../hooks/useAuthUser";
+import { useGamePlayers } from "../hooks/useGamePlayers";
 import { useHostGame } from "../hooks/useHostGame";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
@@ -22,6 +23,8 @@ export function HostPage() {
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
   const { state, busy, createGame, savePrizes, openLobby } = useHostGame(hostUid);
+  const lobbyGameId = state.status === "ready" && state.game?.phase === "Lobby" ? state.game.id : null;
+  const { players, busy: playersBusy, kick, reissue } = useGamePlayers(lobbyGameId);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -92,7 +95,7 @@ export function HostPage() {
           <button
             type="button"
             onClick={() => void onSignOut()}
-            className="shrink-0 rounded-lg border border-[var(--line)] px-3 py-2 text-sm text-[var(--ink)]"
+            className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--ink)]"
           >
             {t("host.auth.signOut")}
           </button>
@@ -149,7 +152,24 @@ export function HostPage() {
             <HostSetupForm initialPrizes={state.game.prizes} busy={busy} onSaveAndOpenLobby={onSaveAndOpenLobby} />
           ) : null}
 
-          {state.status === "ready" && state.game?.phase === "Lobby" ? <HostLobbyPanel game={state.game} /> : null}
+          {state.status === "ready" && state.game?.phase === "Lobby"
+            ? (() => {
+                const lobbyGame = state.game;
+                return (
+                  <HostLobbyPanel
+                    game={lobbyGame}
+                    players={players}
+                    busy={busy || playersBusy}
+                    onKick={async (playerId) => {
+                      await kick(lobbyGame, playerId);
+                    }}
+                    onReissue={async (playerId) => {
+                      await reissue(lobbyGame, playerId);
+                    }}
+                  />
+                );
+              })()
+            : null}
 
           {state.status === "ready" && state.game && state.game.phase !== "Setup" && state.game.phase !== "Lobby" ? (
             <p className="text-sm text-[var(--muted)]">{t("host.game.laterPhase", { phase: state.game.phase })}</p>

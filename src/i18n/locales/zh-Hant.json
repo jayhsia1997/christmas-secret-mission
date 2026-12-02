@@ -57,13 +57,82 @@
       "qrLoading": "產生 QR 中…",
       "controlsTitle": "Lobby 控制",
       "waiting": "Lobby 目前為空，或正在等待 Player 加入。",
+      "playersTitle": "Players（{{count}}）",
+      "bound": "已綁定裝置",
+      "reissueOpen": "等待重新認領",
+      "reissue": "重新發放存取",
+      "kick": "移除",
       "copyLink": "複製加入連結",
       "copied": "已複製加入連結"
     }
   },
   "player": {
     "title": "Player",
-    "placeholder": "以 Game Code 或 QR 加入，然後在 Lobby 等待。Mission 與 Accusation 稍後再來。"
+    "subtitle": "以 Game Code 或 QR 加入、選擇暱稱，然後在 Lobby 等待。",
+    "errors": {
+      "codeRequired": "請輸入 Game Code。",
+      "codeNotFound": "找不到這個 Game Code。",
+      "lobbyClosed": "此 Game Code 的 Lobby 尚未開放。",
+      "unknown": "目前無法加入，請再試一次。"
+    },
+    "join": {
+      "intro": "輸入 Host 提供的 Game Code，或開啟 QR 連結。",
+      "codeLabel": "Game Code",
+      "codePlaceholder": "AB12CD",
+      "continue": "繼續",
+      "loading": "正在加入 Lobby…"
+    },
+    "profile": {
+      "intro": "選擇暱稱與預設頭像。不需要 Email。",
+      "nickname": "暱稱",
+      "avatar": "頭像",
+      "join": "進入 Lobby",
+      "joining": "進入 Lobby 中…"
+    },
+    "lobby": {
+      "intro": "你已在 Lobby。請等待 Host 開始 Game。",
+      "you": "你的座位",
+      "youSuffix": "（你）",
+      "gameCode": "Game Code {{code}}",
+      "playersTitle": "目前 Players（{{count}}）",
+      "reissueOpen": "可重新認領",
+      "switchPlayer": "不是你？換成另一位 Player 加入",
+      "waiting": "等 Host 開始 Game 後才會解鎖 Mission。"
+    },
+    "avatars": {
+      "holly": {
+        "label": "冬青",
+        "glyph": "冬青"
+      },
+      "bell": {
+        "label": "鈴鐺",
+        "glyph": "鈴鐺"
+      },
+      "gift": {
+        "label": "禮物",
+        "glyph": "禮物"
+      },
+      "tree": {
+        "label": "聖誕樹",
+        "glyph": "樹"
+      },
+      "star": {
+        "label": "星星",
+        "glyph": "星"
+      },
+      "candle": {
+        "label": "蠟燭",
+        "glyph": "燭"
+      },
+      "mitten": {
+        "label": "手套",
+        "glyph": "手套"
+      },
+      "sled": {
+        "label": "雪橇",
+        "glyph": "橇"
+      }
+    }
   },
   "rules": {
     "title": "規則",
