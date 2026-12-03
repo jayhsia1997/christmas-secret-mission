@@ -129,6 +129,7 @@ export function applyCommand(
           gameCode,
           phase: 'Setup',
           prizes: [],
+          paused: false,
         },
       }
     }

@@ -17,6 +17,8 @@ export type Game = {
   gameCode: string
   phase: GamePhase
   prizes: Prize[]
+  /** Host pause flag; Player actions like Submissions are blocked while true. */
+  paused: boolean
 }
 
 export type Player = {
@@ -24,6 +26,16 @@ export type Player = {
   uid: string | null
   nickname: string
   avatarId: string
+  score: number
+}
+
+export type SubmissionStatus = 'pending' | 'approved' | 'rejected'
+
+export type Submission = {
+  id: string
+  playerId: string
+  missionId: string
+  status: SubmissionStatus
 }
 
 export type CreateGameCommand = {
@@ -106,6 +118,28 @@ export type PlayerCommand =
   | ReissuePlayerAccessCommand
   | ClaimPlayerSeatCommand
 
+export type CreateSubmissionCommand = {
+  type: 'CreateSubmission'
+  submissionId: string
+  playerId: string
+  missionId: string
+}
+
+export type ApproveSubmissionCommand = {
+  type: 'ApproveSubmission'
+  submissionId: string
+}
+
+export type RejectSubmissionCommand = {
+  type: 'RejectSubmission'
+  submissionId: string
+}
+
+export type SubmissionCommand =
+  | CreateSubmissionCommand
+  | ApproveSubmissionCommand
+  | RejectSubmissionCommand
+
 export type GameCommandRejection = {
   ok: false
   reason: string
@@ -130,3 +164,18 @@ export type PlayerCommandSuccess = {
 }
 
 export type PlayerCommandResult = PlayerCommandSuccess | PlayerCommandRejection
+
+export type SubmissionCommandRejection = {
+  ok: false
+  reason: string
+}
+
+export type SubmissionCommandSuccess = {
+  ok: true
+  submissions: Submission[]
+  players: Player[]
+}
+
+export type SubmissionCommandResult =
+  | SubmissionCommandSuccess
+  | SubmissionCommandRejection

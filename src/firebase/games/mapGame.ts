@@ -5,6 +5,7 @@ export type GameDocument = {
   gameCode: string
   phase: GamePhase
   prizes: Prize[]
+  paused: boolean
 }
 
 export function toGameDocument(game: Game): GameDocument {
@@ -13,6 +14,7 @@ export function toGameDocument(game: Game): GameDocument {
     gameCode: game.gameCode,
     phase: game.phase,
     prizes: game.prizes,
+    paused: game.paused,
   }
 }
 
@@ -23,5 +25,6 @@ export function fromGameDocument(id: string, data: GameDocument): Game {
     gameCode: data.gameCode,
     phase: data.phase,
     prizes: data.prizes,
+    paused: data.paused ?? false,
   }
 }

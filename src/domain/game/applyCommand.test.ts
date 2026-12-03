@@ -15,6 +15,7 @@ function createdGame(overrides: Partial<Game> = {}): Game {
     gameCode: 'AB12CD',
     phase: 'Setup',
     prizes: [],
+    paused: false,
     ...overrides,
   }
 }
@@ -25,6 +26,7 @@ function player(id: string): Player {
     uid: `uid-${id}`,
     nickname: id,
     avatarId: 'holly',
+    score: 0,
   }
 }
 
@@ -69,6 +71,7 @@ describe('applyCommand', () => {
         gameCode: 'AB12CD',
         phase: 'Setup',
         prizes: [],
+        paused: false,
       },
     })
   })
@@ -211,7 +214,15 @@ describe('applyCommand', () => {
   it('rejects StartGame when phase is not Lobby', () => {
     const result = applyCommand(createdGame({ phase: 'Setup', prizes }), {
       type: 'StartGame',
-      players: [{ id: 'alice', uid: 'u1', nickname: 'Alice', avatarId: 'holly' }],
+      players: [
+        {
+          id: 'alice',
+          uid: 'u1',
+          nickname: 'Alice',
+          avatarId: 'holly',
+          score: 0,
+        },
+      ],
       missionBank: [],
     })
 

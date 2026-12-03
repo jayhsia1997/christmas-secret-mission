@@ -87,6 +87,7 @@ export function applyPlayerCommand(
             uid,
             nickname,
             avatarId,
+            score: 0,
           },
         ],
       }

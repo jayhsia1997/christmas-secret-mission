@@ -69,8 +69,23 @@
       "startHint": "Need at least one Player before starting."
     },
     "play": {
-      "intro": "Game is In Progress. Missions are assigned. Live Dashboard comes in a later ticket.",
-      "playersTitle": "Players in play: {{count}}"
+      "intro": "Live Dashboard — review Submissions and Scores while the Game is In Progress.",
+      "phaseLabel": "Phase",
+      "paused": "Paused",
+      "playersTitle": "Players in play: {{count}}",
+      "scoresTitle": "Scores ({{count}})",
+      "scoresEmpty": "No Players yet.",
+      "scoreValue": "Score {{score}}",
+      "queueTitle": "Pending Submissions ({{count}})",
+      "queueEmpty": "No pending Submissions.",
+      "missionMissing": "Mission text unavailable.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "difficulty": {
+        "Easy": "Easy",
+        "Medium": "Medium",
+        "Hard": "Hard"
+      }
     }
   },
   "player": {
@@ -108,12 +123,21 @@
     },
     "play": {
       "intro": "The Game is In Progress. Keep your Missions secret.",
+      "scoreLabel": "Your Score: {{score}}",
+      "paused": "The Host paused the Game. Submissions are blocked until play resumes.",
       "missionsTitle": "Your Missions",
       "missionsLoading": "Loading your Missions…",
       "catalogTitle": "Mission Catalog",
       "catalogHint": "Texts are public. Holders stay secret until Reveal.",
       "catalogLoading": "Loading Mission Catalog…",
       "voided": "Voided — cannot score",
+      "submit": "Submit completion",
+      "submitting": "Submitting…",
+      "submission": {
+        "pending": "Submission pending Host verification",
+        "approved": "Submission approved — Score updated",
+        "rejected": "Submission rejected — you can try again"
+      },
       "difficulty": {
         "Easy": "Easy",
         "Medium": "Medium",
