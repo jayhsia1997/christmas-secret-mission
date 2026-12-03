@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { applySubmissionCommand } from "../../domain/game/applySubmissionCommand";
 import type { Game, GameMission, Player, Submission } from "../../domain/game/types";
+import { appendActivityLogAction } from "../activityLog/repository";
 import { fromGameDocument, type GameDocument } from "../games/mapGame";
 import { fromCatalogAndPlayerMission, type CatalogDocument, type PlayerMissionDocument } from "../missions/mapMission";
 import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
@@ -129,6 +130,12 @@ export async function createPlayerSubmission(
     }
 
     tx.set(submissionRef(db, game.id, created.id), toSubmissionDocument(created, uid));
+    appendActivityLogAction(tx, db, game.id, {
+      type: "CreateSubmission",
+      submissionId: created.id,
+      playerId: created.playerId,
+      missionId: created.missionId,
+    });
     return created;
   });
 }
@@ -189,6 +196,13 @@ export async function approveHostSubmission(
       status: approved.status,
     });
     tx.update(playerRef(db, game.id, scored.id), { score: scored.score });
+    appendActivityLogAction(tx, db, game.id, {
+      type: "ApproveSubmission",
+      submissionId: approved.id,
+      playerId: approved.playerId,
+      missionId: approved.missionId,
+      scoreDelta: liveMission.points,
+    });
     return { submissions: result.submissions, players: result.players };
   });
 }
@@ -246,6 +260,12 @@ export async function rejectHostSubmission(
 
     tx.update(submissionRef(db, game.id, submissionId), {
       status: rejected.status,
+    });
+    appendActivityLogAction(tx, db, game.id, {
+      type: "RejectSubmission",
+      submissionId: rejected.id,
+      playerId: rejected.playerId,
+      missionId: rejected.missionId,
     });
     return { submissions: result.submissions, players: result.players };
   });

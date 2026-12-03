@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AvatarBadge } from "../../components/AvatarBadge";
 import { formatSuggestedRemaining, suggestedRemainingMs } from "../../domain/game/suggestedTimer";
-import type { Accusation, Game, Player, Submission } from "../../domain/game/types";
+import type { Accusation, ActivityLogEntry, Game, Player, Submission } from "../../domain/game/types";
 import { missionDescription } from "../../domain/missionBank/missionDescription";
 import type { CatalogMission } from "../../firebase/missions/mapMission";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
+import { HostActivityLogList } from "./HostActivityLogList";
 
 type Props = {
   game: Game;
@@ -14,6 +15,7 @@ type Props = {
   catalog: CatalogMission[];
   submissions: Submission[];
   accusations: Accusation[];
+  activityLog: ActivityLogEntry[];
   busy: boolean;
   onApprove: (submissionId: string) => Promise<void>;
   onReject: (submissionId: string) => Promise<void>;
@@ -29,6 +31,7 @@ export function HostLiveDashboard({
   catalog,
   submissions,
   accusations,
+  activityLog,
   busy,
   onApprove,
   onReject,
@@ -195,6 +198,8 @@ export function HostLiveDashboard({
           </ul>
         )}
       </div>
+
+      <HostActivityLogList entries={activityLog} playersById={playersById} />
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
         <p className="text-sm font-semibold text-[var(--ink)]">

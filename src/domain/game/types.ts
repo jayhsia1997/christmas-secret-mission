@@ -316,3 +316,71 @@ export type RevealResultsCommandSuccess = {
 };
 
 export type RevealResultsCommandResult = RevealResultsCommandSuccess | RevealResultsCommandRejection;
+
+/** Successful Game actions that append Host-only Activity Log entries. */
+export type ActivityLogAction =
+  | { type: "JoinPlayer"; playerId: string; nickname: string }
+  | { type: "KickPlayer"; playerId: string; nickname: string }
+  | { type: "ReissuePlayerAccess"; playerId: string; nickname: string }
+  | { type: "ClaimPlayerSeat"; playerId: string; nickname: string }
+  | { type: "CreateSubmission"; submissionId: string; playerId: string; missionId: string }
+  | {
+      type: "ApproveSubmission";
+      submissionId: string;
+      playerId: string;
+      missionId: string;
+      scoreDelta: number;
+    }
+  | { type: "RejectSubmission"; submissionId: string; playerId: string; missionId: string }
+  | {
+      type: "UpholdAccusation";
+      accusationId: string;
+      accuserPlayerId: string;
+      accusedPlayerId: string;
+      missionId: string;
+      scoreDelta: number;
+    }
+  | {
+      type: "DismissAccusation";
+      accusationId: string;
+      accuserPlayerId: string;
+      accusedPlayerId: string;
+      missionId: string;
+      scoreDelta: number;
+    }
+  | { type: "AdjustScore"; playerId: string; scoreDelta: number }
+  | { type: "PauseGame" }
+  | { type: "ResumeGame" }
+  | { type: "EndInProgress" };
+
+export type ActivityLogKind =
+  | "playerJoined"
+  | "playerKicked"
+  | "playerAccessReissued"
+  | "playerSeatClaimed"
+  | "submissionCreated"
+  | "submissionApproved"
+  | "submissionRejected"
+  | "accusationUpheld"
+  | "accusationDismissed"
+  | "scoreAdjusted"
+  | "gamePaused"
+  | "gameResumed"
+  | "inProgressEnded";
+
+export type ActivityLogScoreCause = "submissionApproved" | "accusationUpheld" | "accusationDismissed" | "hostAdjust";
+
+export type ActivityLogEntry = {
+  id: string;
+  atMs: number;
+  kind: ActivityLogKind;
+  playerId?: string;
+  nickname?: string;
+  submissionId?: string;
+  accusationId?: string;
+  accuserPlayerId?: string;
+  accusedPlayerId?: string;
+  missionId?: string;
+  scoreDelta?: number;
+  scoreCause?: ActivityLogScoreCause;
+};

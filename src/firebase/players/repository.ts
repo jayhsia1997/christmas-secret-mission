@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { applyPlayerCommand, nicknameKey } from "../../domain/game/applyPlayerCommand";
 import type { Game, Player } from "../../domain/game/types";
+import { appendActivityLogAction } from "../activityLog/repository";
 import { fromGameDocument, type GameDocument } from "../games/mapGame";
 import { fromPlayerDocument, toPlayerDocument, type PlayerDocument } from "./mapPlayer";
 
@@ -158,6 +159,11 @@ export async function joinOrClaimPlayer(
       }
       tx.update(playerRef(db, game.id, playerId), { uid: claimed.uid });
       tx.set(uidLockRef(db, game.id, claimed.uid), { playerId });
+      appendActivityLogAction(tx, db, game.id, {
+        type: "ClaimPlayerSeat",
+        playerId: claimed.id,
+        nickname: claimed.nickname,
+      });
       return claimed;
     }
 
@@ -180,6 +186,11 @@ export async function joinOrClaimPlayer(
 
     tx.set(playerRef(db, game.id, joined.id), toPlayerDocument(joined));
     tx.set(uidLockRef(db, game.id, joined.uid), { playerId: joined.id });
+    appendActivityLogAction(tx, db, game.id, {
+      type: "JoinPlayer",
+      playerId: joined.id,
+      nickname: joined.nickname,
+    });
     return joined;
   });
 }
@@ -197,6 +208,13 @@ export async function kickPlayer(db: Firestore, game: Game, playerId: string): P
   if (existing?.uid) {
     batch.delete(uidLockRef(db, game.id, existing.uid));
   }
+  if (existing) {
+    appendActivityLogAction(batch, db, game.id, {
+      type: "KickPlayer",
+      playerId: existing.id,
+      nickname: existing.nickname,
+    });
+  }
   await batch.commit();
   return result.players;
 }
@@ -213,6 +231,13 @@ export async function reissuePlayerAccess(db: Firestore, game: Game, playerId: s
   batch.update(playerRef(db, game.id, playerId), { uid: null });
   if (existing?.uid) {
     batch.delete(uidLockRef(db, game.id, existing.uid));
+  }
+  if (existing) {
+    appendActivityLogAction(batch, db, game.id, {
+      type: "ReissuePlayerAccess",
+      playerId: existing.id,
+      nickname: existing.nickname,
+    });
   }
   await batch.commit();
   return result.players;

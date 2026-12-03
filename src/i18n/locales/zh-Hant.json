@@ -131,6 +131,25 @@
         "Hard": "困難"
       }
     },
+    "activityLog": {
+      "title": "Activity Log（{{count}}）",
+      "empty": "尚無活動紀錄。",
+      "kinds": {
+        "playerJoined": "{{name}} 已加入",
+        "playerKicked": "{{name}} 已被移除",
+        "playerAccessReissued": "已為 {{name}} 重新發放存取權",
+        "playerSeatClaimed": "{{name}} 已重新認領座位",
+        "submissionCreated": "{{name}} 提交了一項 Mission",
+        "submissionApproved": "{{name}} 的 Mission 已核准（{{score}}）",
+        "submissionRejected": "{{name}} 的 Mission 已拒絕",
+        "accusationUpheld": "{{accuser}} 抓到 {{accused}}（{{score}}）",
+        "accusationDismissed": "{{accuser}} 對 {{accused}} 的指控失敗（{{score}}）",
+        "scoreAdjusted": "Host 調整了 {{name}} 的分數（{{score}}）",
+        "gamePaused": "Host 暫停了 Game",
+        "gameResumed": "Host 繼續了 Game",
+        "inProgressEnded": "Host 結束了 In Progress"
+      }
+    },
     "reveal": {
       "phaseLabel": "Reveal",
       "title": "秘密任務大揭曉",

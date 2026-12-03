@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { applyAccusationCommand } from "../../domain/game/applyAccusationCommand";
 import type { Accusation, Game, GameMission, Player } from "../../domain/game/types";
+import { appendActivityLogAction } from "../activityLog/repository";
 import { fromGameDocument, type GameDocument } from "../games/mapGame";
 import type { CatalogMission } from "../missions/mapMission";
 import { type CatalogDocument } from "../missions/mapMission";
@@ -220,6 +221,14 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
       score: liveAccuser.score + liveGame.accusationSuccessPoints,
     });
     tx.update(playerMissionRef(db, game.id, existing.accusedPlayerId, existing.missionId), { voided: true });
+    appendActivityLogAction(tx, db, game.id, {
+      type: "UpholdAccusation",
+      accusationId: upheld.id,
+      accuserPlayerId: upheld.accuserPlayerId,
+      accusedPlayerId: upheld.accusedPlayerId,
+      missionId: upheld.missionId,
+      scoreDelta: liveGame.accusationSuccessPoints,
+    });
     return upheld;
   });
 }
@@ -279,6 +288,14 @@ async function finalizeFailedAccusation(db: Firestore, game: Game, pending: Accu
     });
     tx.update(playerRef(db, game.id, scored.id), {
       score: liveAccuser.score - liveGame.accusationFailurePoints,
+    });
+    appendActivityLogAction(tx, db, game.id, {
+      type: "DismissAccusation",
+      accusationId: dismissed.id,
+      accuserPlayerId: dismissed.accuserPlayerId,
+      accusedPlayerId: dismissed.accusedPlayerId,
+      missionId: dismissed.missionId,
+      scoreDelta: -liveGame.accusationFailurePoints,
     });
     return dismissed;
   });

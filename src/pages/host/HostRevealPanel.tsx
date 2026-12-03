@@ -2,18 +2,20 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { defaultPrizeRecipients } from "../../domain/game/defaultPrizeRecipients";
 import { rankPlayers } from "../../domain/game/rankPlayers";
-import type { Game, GameMission, Player, PrizeRecipient } from "../../domain/game/types";
+import type { ActivityLogEntry, Game, GameMission, Player, PrizeRecipient } from "../../domain/game/types";
 import { RevealMissionList, RevealResultsHero, RevealResultsLeaderboard } from "../shared/RevealResultsChrome";
+import { HostActivityLogList } from "./HostActivityLogList";
 
 type Props = {
   game: Game;
   players: Player[];
   missions: GameMission[];
+  activityLog: ActivityLogEntry[];
   busy: boolean;
   onShowResults: (recipients: PrizeRecipient[]) => Promise<void>;
 };
 
-export function HostRevealPanel({ game, players, missions, busy, onShowResults }: Props) {
+export function HostRevealPanel({ game, players, missions, activityLog, busy, onShowResults }: Props) {
   const { t } = useTranslation();
   const defaults = useMemo(() => defaultPrizeRecipients(players), [players]);
   const [overrideDraft, setOverrideDraft] = useState<PrizeRecipient[] | null>(null);
@@ -70,6 +72,8 @@ export function HostRevealPanel({ game, players, missions, busy, onShowResults }
             })
           }
         />
+
+        <HostActivityLogList entries={activityLog} playersById={playersById} />
 
         <section className="flex flex-col gap-3">
           <h3 className="font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">
