@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AvatarBadge } from "../../components/AvatarBadge";
 import { rankPlayers } from "../../domain/game/rankPlayers";
-import type { Game, GameMission, Player } from "../../domain/game/types";
+import type { ActivityLogEntry, Game, GameMission, Player } from "../../domain/game/types";
+import { HostActivityLogList } from "../host/HostActivityLogList";
 import { RevealMissionList, RevealResultsHero, RevealResultsLeaderboard } from "./RevealResultsChrome";
 
 type Props = {
@@ -11,9 +12,11 @@ type Props = {
   titleKey: string;
   introKey: string;
   missions?: GameMission[];
+  /** Host-only Activity Log; omit for Players. */
+  activityLog?: ActivityLogEntry[];
 };
 
-export function ResultsView({ game, players, titleKey, introKey, missions }: Props) {
+export function ResultsView({ game, players, titleKey, introKey, missions, activityLog }: Props) {
   const { t } = useTranslation();
   const ranked = useMemo(() => rankPlayers(players), [players]);
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
@@ -78,6 +81,8 @@ export function ResultsView({ game, players, titleKey, introKey, missions }: Pro
             }
           />
         ) : null}
+
+        {activityLog ? <HostActivityLogList entries={activityLog} playersById={playersById} /> : null}
       </div>
     </div>
   );

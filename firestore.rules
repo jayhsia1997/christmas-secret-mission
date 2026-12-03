@@ -554,6 +554,84 @@ service cloud.firestore {
         );
     }
 
+    function hasPlayerSeatAfter(gameId) {
+      return existsAfter(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid));
+    }
+
+    function validActivityLogKind(kind) {
+      return kind in [
+        'playerJoined',
+        'playerKicked',
+        'playerAccessReissued',
+        'playerSeatClaimed',
+        'submissionCreated',
+        'submissionApproved',
+        'submissionRejected',
+        'accusationUpheld',
+        'accusationDismissed',
+        'scoreAdjusted',
+        'gamePaused',
+        'gameResumed',
+        'inProgressEnded'
+      ];
+    }
+
+    function validActivityLogCreate() {
+      return request.resource.data.keys().hasOnly([
+          'atMs',
+          'kind',
+          'playerId',
+          'nickname',
+          'submissionId',
+          'accusationId',
+          'accuserPlayerId',
+          'accusedPlayerId',
+          'missionId',
+          'scoreDelta',
+          'scoreCause'
+        ])
+        && request.resource.data.keys().hasAll(['atMs', 'kind'])
+        && request.resource.data.atMs is int
+        && validActivityLogKind(request.resource.data.kind)
+        && (!('playerId' in request.resource.data)
+          || (request.resource.data.playerId is string
+            && request.resource.data.playerId.size() > 0
+            && request.resource.data.playerId.size() <= 24))
+        && (!('nickname' in request.resource.data)
+          || (request.resource.data.nickname is string
+            && request.resource.data.nickname.size() > 0
+            && request.resource.data.nickname.size() <= 24))
+        && (!('submissionId' in request.resource.data)
+          || (request.resource.data.submissionId is string
+            && request.resource.data.submissionId.size() > 0
+            && request.resource.data.submissionId.size() <= 80))
+        && (!('accusationId' in request.resource.data)
+          || (request.resource.data.accusationId is string
+            && request.resource.data.accusationId.size() > 0
+            && request.resource.data.accusationId.size() <= 80))
+        && (!('accuserPlayerId' in request.resource.data)
+          || (request.resource.data.accuserPlayerId is string
+            && request.resource.data.accuserPlayerId.size() > 0
+            && request.resource.data.accuserPlayerId.size() <= 24))
+        && (!('accusedPlayerId' in request.resource.data)
+          || (request.resource.data.accusedPlayerId is string
+            && request.resource.data.accusedPlayerId.size() > 0
+            && request.resource.data.accusedPlayerId.size() <= 24))
+        && (!('missionId' in request.resource.data)
+          || (request.resource.data.missionId is string
+            && request.resource.data.missionId.size() > 0
+            && request.resource.data.missionId.size() <= 64))
+        && (!('scoreDelta' in request.resource.data)
+          || request.resource.data.scoreDelta is int)
+        && (!('scoreCause' in request.resource.data)
+          || request.resource.data.scoreCause in [
+            'submissionApproved',
+            'accusationUpheld',
+            'accusationDismissed',
+            'hostAdjust'
+          ]);
+    }
+
     match /missionBank/{missionId} {
       allow read: if isEmailLinkHost();
       allow write: if false;
@@ -766,6 +844,23 @@ service cloud.firestore {
           );
 
         allow delete: if false;
+      }
+
+      match /activityLog/{entryId} {
+        allow read: if isEmailLinkHost() && isHost(gameDoc(gameId));
+        allow create: if validActivityLogCreate()
+          && (
+            (
+              isEmailLinkHost()
+              && isHost(gameDoc(gameId))
+            )
+            || (
+              isAnonymousPlayer()
+              && hasPlayerSeatAfter(gameId)
+              && isOpenGamePhase(gameDoc(gameId))
+            )
+          );
+        allow update, delete: if false;
       }
     }
 

@@ -28,6 +28,7 @@ import type {
   Submission,
 } from "../../domain/game/types";
 import { fromAccusationDocument, type AccusationDocument } from "../accusations/mapAccusation";
+import { appendActivityLogAction } from "../activityLog/repository";
 import { listMissionBank } from "../missionBank/repository";
 import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
 import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
@@ -202,7 +203,10 @@ export async function pauseHostGame(db: Firestore, game: Game): Promise<Game> {
   if (!result.ok) {
     throw new Error(result.reason);
   }
-  await setDoc(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  const batch = writeBatch(db);
+  batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  appendActivityLogAction(batch, db, game.id, { type: "PauseGame" });
+  await batch.commit();
   return result.game;
 }
 
@@ -211,7 +215,10 @@ export async function resumeHostGame(db: Firestore, game: Game): Promise<Game> {
   if (!result.ok) {
     throw new Error(result.reason);
   }
-  await setDoc(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  const batch = writeBatch(db);
+  batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  appendActivityLogAction(batch, db, game.id, { type: "ResumeGame" });
+  await batch.commit();
   return result.game;
 }
 
@@ -251,6 +258,11 @@ export async function adjustHostPlayerScore(
     }
 
     tx.update(doc(db, "games", game.id, "players", updated.id), { score: updated.score });
+    appendActivityLogAction(tx, db, game.id, {
+      type: "AdjustScore",
+      playerId: updated.id,
+      scoreDelta: input.delta,
+    });
     return result.players;
   });
 }
@@ -297,6 +309,7 @@ export async function endHostInProgress(
     }
   }
 
+  appendActivityLogAction(batch, db, game.id, { type: "EndInProgress" });
   await batch.commit();
   return result;
 }

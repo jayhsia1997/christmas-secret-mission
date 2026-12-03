@@ -131,6 +131,25 @@
         "Hard": "Hard"
       }
     },
+    "activityLog": {
+      "title": "Activity Log ({{count}})",
+      "empty": "No activity yet.",
+      "kinds": {
+        "playerJoined": "{{name}} joined",
+        "playerKicked": "{{name}} was removed",
+        "playerAccessReissued": "Access re-issued for {{name}}",
+        "playerSeatClaimed": "{{name}} reclaimed their seat",
+        "submissionCreated": "{{name}} submitted a Mission",
+        "submissionApproved": "{{name}} Mission approved ({{score}})",
+        "submissionRejected": "{{name}} Mission rejected",
+        "accusationUpheld": "{{accuser}} caught {{accused}} ({{score}})",
+        "accusationDismissed": "{{accuser}} failed catch on {{accused}} ({{score}})",
+        "scoreAdjusted": "Host adjusted {{name}} by {{score}}",
+        "gamePaused": "Host paused the Game",
+        "gameResumed": "Host resumed the Game",
+        "inProgressEnded": "Host ended In Progress"
+      }
+    },
     "reveal": {
       "phaseLabel": "Reveal",
       "title": "Secret Mission Reveal",

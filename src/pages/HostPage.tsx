@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Prize, PrizeRecipient } from "../domain/game/types";
 import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
+import { useActivityLog } from "../hooks/useActivityLog";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { useGameAccusations } from "../hooks/useGameAccusations";
 import { useGameCatalog } from "../hooks/useGameCatalog";
@@ -57,6 +58,13 @@ export function HostPage() {
   const catalog = useGameCatalog(playGameId);
   const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
   const { accusations, busy: accusationsBusy } = useGameAccusations(playGameId);
+  const activityLogGameId =
+    state.status === "ready" &&
+    state.game &&
+    (state.game.phase === "InProgress" || state.game.phase === "Reveal" || state.game.phase === "Results")
+      ? state.game.id
+      : null;
+  const activityLog = useActivityLog(activityLogGameId);
   const revealResultsGameId =
     state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
       ? state.game.id
@@ -264,6 +272,7 @@ export function HostPage() {
                       catalog={catalog}
                       submissions={submissions}
                       accusations={accusations}
+                      activityLog={activityLog}
                       busy={busy || playersBusy || submissionsBusy || accusationsBusy}
                       onApprove={async (submissionId) => {
                         setActionError(null);
@@ -333,6 +342,7 @@ export function HostPage() {
                       game={revealGame}
                       players={players}
                       missions={revealResultsMissions}
+                      activityLog={activityLog}
                       busy={busy || playersBusy}
                       onShowResults={async (recipients: PrizeRecipient[]) => {
                         setActionError(null);
@@ -353,6 +363,7 @@ export function HostPage() {
               game={state.game}
               players={players}
               missions={revealResultsMissions}
+              activityLog={activityLog}
               titleKey="host.results.title"
               introKey="host.results.intro"
             />
