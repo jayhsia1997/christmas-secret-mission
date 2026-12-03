@@ -14,6 +14,7 @@ const OUTCOMES: readonly FixtureOutcome[] = ["succeed", "hold", "fail"];
 const REQUEST_LABELS: Record<FixtureRequestKind, string> = {
   lookup: "Game Code lookup",
   join: "Join command",
+  submit: "Submission command",
 };
 
 type Props = { backend: FixtureBackend };
@@ -30,6 +31,12 @@ export function FixturePanel({ backend }: Props) {
     () => backend.heldCount()
   );
   const lobbyGame = snapshot.games.find((game) => game.id === FIXTURE_LOBBY_GAME_ID);
+  const lobbySubmissions = snapshot.submissions[FIXTURE_LOBBY_GAME_ID] ?? [];
+  const hasPendingSubmission = lobbySubmissions.some((submission) => submission.status === "pending");
+  const selfSeat = (snapshot.players[FIXTURE_LOBBY_GAME_ID] ?? []).find((player) => player.uid === snapshot.uid);
+  const hardMission = (snapshot.missions[FIXTURE_LOBBY_GAME_ID] ?? []).find(
+    (mission) => mission.holderPlayerId === selfSeat?.id && mission.difficulty === "Hard"
+  );
 
   return (
     <aside className="fixture-panel" aria-label="Fixture controls">
@@ -57,6 +64,14 @@ export function FixturePanel({ backend }: Props) {
                 {phase}
               </label>
             ))}
+            <label>
+              <input
+                type="checkbox"
+                checked={Boolean(lobbyGame?.paused)}
+                onChange={(event) => backend.setPaused(FIXTURE_LOBBY_GAME_ID, event.target.checked)}
+              />
+              Paused
+            </label>
           </fieldset>
 
           {(Object.keys(REQUEST_LABELS) as FixtureRequestKind[]).map((kind) => (
@@ -80,11 +95,48 @@ export function FixturePanel({ backend }: Props) {
             <button type="button" disabled={heldCount === 0} onClick={() => backend.releaseHeld()}>
               Release held requests
             </button>
+            <button
+              type="button"
+              disabled={!hasPendingSubmission}
+              onClick={() => backend.resolvePendingSubmission(FIXTURE_LOBBY_GAME_ID, "approve")}
+            >
+              Approve pending Submission
+            </button>
+            <button
+              type="button"
+              disabled={!hasPendingSubmission}
+              onClick={() => backend.resolvePendingSubmission(FIXTURE_LOBBY_GAME_ID, "reject")}
+            >
+              Reject pending Submission
+            </button>
+            <button
+              type="button"
+              disabled={!hardMission}
+              onClick={() => backend.setMissionVoided(FIXTURE_LOBBY_GAME_ID, "Hard", !hardMission?.voided)}
+            >
+              {hardMission?.voided ? "Restore Hard Mission" : "Void Hard Mission"}
+            </button>
+            <button
+              type="button"
+              disabled={!hardMission}
+              onClick={() => backend.applyMixedMissionStates(FIXTURE_LOBBY_GAME_ID)}
+            >
+              Mixed Mission states
+            </button>
             <button type="button" onClick={() => backend.addGuest(FIXTURE_LOBBY_GAME_ID)}>
               Add Player
             </button>
             <button type="button" onClick={() => backend.clearGuests(FIXTURE_LOBBY_GAME_ID)}>
               Remove other Players
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                backend.jumpToPlayerMissions();
+                window.location.assign(`/player?code=${FIXTURE_LOBBY_CODE}`);
+              }}
+            >
+              Jump to In Progress (missions)
             </button>
             <button
               type="button"

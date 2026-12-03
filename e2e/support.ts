@@ -31,11 +31,30 @@ export function fixtureControls(page: Page) {
           .getByLabel(phase, { exact: true })
           .check()
       ),
-    setOutcome: (request: "Game Code lookup" | "Join command", outcome: "succeed" | "hold" | "fail") =>
-      withPanel(() => panel.getByRole("group", { name: request }).getByLabel(outcome, { exact: true }).check()),
+    setPaused: (paused: boolean) =>
+      withPanel(async () => {
+        const box = panel.getByRole("group", { name: /^Phase of/ }).getByLabel("Paused", { exact: true });
+        if (paused) {
+          await box.check();
+        } else {
+          await box.uncheck();
+        }
+      }),
+    setOutcome: (
+      request: "Game Code lookup" | "Join command" | "Submission command",
+      outcome: "succeed" | "hold" | "fail"
+    ) => withPanel(() => panel.getByRole("group", { name: request }).getByLabel(outcome, { exact: true }).check()),
     releaseHeld: () => withPanel(() => panel.getByRole("button", { name: "Release held requests" }).click()),
-    click: (name: "Add Player" | "Remove other Players") =>
-      withPanel(() => panel.getByRole("button", { name }).click()),
+    click: (
+      name:
+        | "Add Player"
+        | "Remove other Players"
+        | "Approve pending Submission"
+        | "Reject pending Submission"
+        | "Void Hard Mission"
+        | "Restore Hard Mission"
+        | "Mixed Mission states"
+    ) => withPanel(() => panel.getByRole("button", { name }).click()),
     async openAsNewDevice() {
       await toggle.click();
       await panel.getByRole("button", { name: "Open as new device" }).click();

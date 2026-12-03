@@ -11,6 +11,10 @@
   color: #111;
 }
 
+body:has(.player-bottom-nav) .fixture-panel {
+  bottom: calc(74px + env(safe-area-inset-bottom));
+}
+
 .fixture-panel__toggle {
   border: 1px dashed #555;
   border-radius: 4px;
