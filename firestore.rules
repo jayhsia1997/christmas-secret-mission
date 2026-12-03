@@ -221,6 +221,53 @@ service cloud.firestore {
         && request.resource.data.status in ['approved', 'rejected'];
     }
 
+    function catalogPath(gameId, missionId) {
+      return /databases/$(database)/documents/games/$(gameId)/catalog/$(missionId);
+    }
+
+    function validAccusationSlotId(accusationId, accuserPlayerId) {
+      return accusationId == accuserPlayerId + '__0'
+        || accusationId == accuserPlayerId + '__1'
+        || accusationId == accuserPlayerId + '__2';
+    }
+
+    function validAccusationCreate(gameId, accusationId) {
+      return request.resource.data.keys().hasOnly([
+          'accuserPlayerId', 'accusedPlayerId', 'missionId', 'status', 'uid'
+        ])
+        && request.resource.data.accuserPlayerId is string
+        && request.resource.data.accuserPlayerId.size() > 0
+        && request.resource.data.accuserPlayerId.size() <= 24
+        && request.resource.data.accusedPlayerId is string
+        && request.resource.data.accusedPlayerId.size() > 0
+        && request.resource.data.accusedPlayerId.size() <= 24
+        && request.resource.data.accuserPlayerId != request.resource.data.accusedPlayerId
+        && request.resource.data.missionId is string
+        && request.resource.data.missionId.size() > 0
+        && request.resource.data.missionId.size() <= 64
+        && request.resource.data.status == 'pending'
+        && request.resource.data.uid == request.auth.uid
+        && validAccusationSlotId(accusationId, request.resource.data.accuserPlayerId)
+        && isOwnPlayerSeat(gameId, request.resource.data.accuserPlayerId)
+        && exists(/databases/$(database)/documents/games/$(gameId)/players/$(request.resource.data.accusedPlayerId))
+        && exists(catalogPath(gameId, request.resource.data.missionId));
+    }
+
+    function validHostAccusationResolve() {
+      return request.resource.data.accuserPlayerId == resource.data.accuserPlayerId
+        && request.resource.data.accusedPlayerId == resource.data.accusedPlayerId
+        && request.resource.data.missionId == resource.data.missionId
+        && request.resource.data.uid == resource.data.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['upheld', 'dismissed'];
+    }
+
+    function validHostMissionVoid() {
+      return request.resource.data.keys().hasOnly(['voided'])
+        && resource.data.voided == false
+        && request.resource.data.voided == true;
+    }
+
     function validCatalogCreate() {
       return request.resource.data.keys().hasOnly([
           'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh'
@@ -335,7 +382,49 @@ service cloud.firestore {
           && isHost(gameDoc(gameId))
           && isLobbyPhase(gameDoc(gameId))
           && validPlayerMissionCreate();
-        allow update, delete: if false;
+        allow update: if isEmailLinkHost()
+          && isHost(gameDoc(gameId))
+          && isInProgressPhase(gameDoc(gameId))
+          && validHostMissionVoid();
+        allow delete: if false;
+      }
+
+      match /accusations/{accusationId} {
+        // get of a missing doc (resource == null) is required for create transactions.
+        allow get: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || (
+              isAnonymousPlayer()
+              && isInProgressPhase(gameDoc(gameId))
+              && (
+                resource == null
+                || resource.data.uid == request.auth.uid
+              )
+            )
+          );
+
+        // Query-compatible: Player must use where('uid', '==', request.auth.uid).
+        allow list: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || (
+              isAnonymousPlayer()
+              && resource.data.uid == request.auth.uid
+            )
+          );
+
+        allow create: if isAnonymousPlayer()
+          && isInProgressPhase(gameDoc(gameId))
+          && !isPaused(gameDoc(gameId))
+          && validAccusationCreate(gameId, accusationId);
+
+        allow update: if isEmailLinkHost()
+          && isHost(gameDoc(gameId))
+          && isInProgressPhase(gameDoc(gameId))
+          && validHostAccusationResolve();
+
+        allow delete: if false;
       }
 
       match /submissions/{submissionId} {

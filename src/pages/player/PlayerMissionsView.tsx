@@ -1,7 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MAX_ACCUSATIONS_PER_PLAYER } from '../../domain/game/applyAccusationCommand'
 import { missionDescription } from '../../domain/missionBank/missionDescription'
-import type { GameMission, Submission } from '../../domain/game/types'
+import type {
+  Accusation,
+  GameMission,
+  Player,
+  Submission,
+} from '../../domain/game/types'
 import type { CatalogMission } from '../../firebase/missions/mapMission'
 import type { AppLocale } from '../../i18n/resolveLocale'
 import { isAppLocale } from '../../i18n/resolveLocale'
@@ -10,9 +16,13 @@ type Props = {
   missions: GameMission[]
   catalog: CatalogMission[]
   submissions: Submission[]
+  accusations: Accusation[]
+  players: Player[]
+  selfId: string
   paused: boolean
   busy: boolean
   onSubmit: (mission: GameMission) => Promise<void>
+  onAccuse: (accused: Player, mission: CatalogMission) => Promise<void>
   score: number
 }
 
@@ -35,13 +45,19 @@ export function PlayerMissionsView({
   missions,
   catalog,
   submissions,
+  accusations,
+  players,
+  selfId,
   paused,
   busy,
   onSubmit,
+  onAccuse,
   score,
 }: Props) {
   const { t, i18n } = useTranslation()
   const locale: AppLocale = isAppLocale(i18n.language) ? i18n.language : 'en'
+  const [accusedId, setAccusedId] = useState('')
+  const [missionId, setMissionId] = useState('')
 
   const orderedMissions = useMemo(
     () =>
@@ -66,6 +82,36 @@ export function PlayerMissionsView({
       }),
     [catalog],
   )
+
+  const targets = useMemo(
+    () =>
+      players
+        .filter((player) => player.id !== selfId)
+        .sort((a, b) => a.nickname.localeCompare(b.nickname)),
+    [players, selfId],
+  )
+
+  const ownAccusations = useMemo(
+    () =>
+      accusations
+        .filter((accusation) => accusation.accuserPlayerId === selfId)
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    [accusations, selfId],
+  )
+
+  const remaining = MAX_ACCUSATIONS_PER_PLAYER - ownAccusations.length
+  const canAccuse = !paused && remaining > 0 && targets.length > 0
+
+  async function handleAccuse() {
+    const accused = targets.find((player) => player.id === accusedId)
+    const catalogMission = orderedCatalog.find((mission) => mission.id === missionId)
+    if (!accused || !catalogMission) {
+      return
+    }
+    await onAccuse(accused, catalogMission)
+    setAccusedId('')
+    setMissionId('')
+  }
 
   return (
     <section className="flex max-w-md flex-col gap-5">
@@ -138,6 +184,101 @@ export function PlayerMissionsView({
             })}
           </ul>
         )}
+      </div>
+
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {t('player.play.accuseTitle')}
+        </p>
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          {t('player.play.accuseHint', {
+            remaining: Math.max(remaining, 0),
+            max: MAX_ACCUSATIONS_PER_PLAYER,
+          })}
+        </p>
+        {targets.length === 0 ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {t('player.play.accuseNoTargets')}
+          </p>
+        ) : remaining <= 0 ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {t('player.play.accuseLimitReached')}
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-3">
+            <label className="flex flex-col gap-1 text-sm text-[var(--ink)]">
+              <span>{t('player.play.accuseTarget')}</span>
+              <select
+                value={accusedId}
+                disabled={busy || !canAccuse}
+                onChange={(event) => setAccusedId(event.target.value)}
+                className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] disabled:opacity-60"
+              >
+                <option value="">{t('player.play.accuseSelectPlayer')}</option>
+                {targets.map((player) => (
+                  <option key={player.id} value={player.id}>
+                    {player.nickname}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-[var(--ink)]">
+              <span>{t('player.play.accuseMission')}</span>
+              <select
+                value={missionId}
+                disabled={busy || !canAccuse || orderedCatalog.length === 0}
+                onChange={(event) => setMissionId(event.target.value)}
+                className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] disabled:opacity-60"
+              >
+                <option value="">{t('player.play.accuseSelectMission')}</option>
+                {orderedCatalog.map((mission) => (
+                  <option key={mission.id} value={mission.id}>
+                    {t(`player.play.difficulty.${mission.difficulty}`)} ·{' '}
+                    {missionDescription(mission, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              disabled={busy || !canAccuse || !accusedId || !missionId}
+              onClick={() => void handleAccuse()}
+              className="w-full rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+            >
+              {busy ? t('player.play.accusing') : t('player.play.accuse')}
+            </button>
+          </div>
+        )}
+        {ownAccusations.length > 0 ? (
+          <ul className="mt-3 flex flex-col gap-2">
+            {ownAccusations.map((accusation) => {
+              const accused = players.find(
+                (player) => player.id === accusation.accusedPlayerId,
+              )
+              const catalogMission = orderedCatalog.find(
+                (mission) => mission.id === accusation.missionId,
+              )
+              return (
+                <li
+                  key={accusation.id}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
+                >
+                  <p className="font-medium">
+                    {accused?.nickname ?? accusation.accusedPlayerId}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {catalogMission
+                      ? missionDescription(catalogMission, locale)
+                      : accusation.missionId}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {t(`player.play.accusation.${accusation.status}`)}
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
       </div>
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">

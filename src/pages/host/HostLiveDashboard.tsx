@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AvatarBadge } from '../../components/AvatarBadge'
-import type { Game, Player, Submission } from '../../domain/game/types'
+import type { Accusation, Game, Player, Submission } from '../../domain/game/types'
 import type { CatalogMission } from '../../firebase/missions/mapMission'
 import { missionDescription } from '../../domain/missionBank/missionDescription'
 import type { AppLocale } from '../../i18n/resolveLocale'
@@ -12,9 +12,12 @@ type Props = {
   players: Player[]
   catalog: CatalogMission[]
   submissions: Submission[]
+  accusations: Accusation[]
   busy: boolean
   onApprove: (submissionId: string) => Promise<void>
   onReject: (submissionId: string) => Promise<void>
+  onUphold: (accusationId: string) => Promise<void>
+  onDismiss: (accusationId: string) => Promise<void>
 }
 
 export function HostLiveDashboard({
@@ -22,9 +25,12 @@ export function HostLiveDashboard({
   players,
   catalog,
   submissions,
+  accusations,
   busy,
   onApprove,
   onReject,
+  onUphold,
+  onDismiss,
 }: Props) {
   const { t, i18n } = useTranslation()
   const locale: AppLocale = isAppLocale(i18n.language) ? i18n.language : 'en'
@@ -37,12 +43,20 @@ export function HostLiveDashboard({
     [players],
   )
 
-  const pending = useMemo(
+  const pendingSubmissions = useMemo(
     () =>
       submissions
         .filter((submission) => submission.status === 'pending')
         .sort((a, b) => a.id.localeCompare(b.id)),
     [submissions],
+  )
+
+  const pendingAccusations = useMemo(
+    () =>
+      accusations
+        .filter((accusation) => accusation.status === 'pending')
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    [accusations],
   )
 
   const rankedPlayers = useMemo(
@@ -88,13 +102,13 @@ export function HostLiveDashboard({
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
         <p className="text-sm font-semibold text-[var(--ink)]">
-          {t('host.play.queueTitle', { count: pending.length })}
+          {t('host.play.queueTitle', { count: pendingSubmissions.length })}
         </p>
-        {pending.length === 0 ? (
+        {pendingSubmissions.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{t('host.play.queueEmpty')}</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">
-            {pending.map((submission) => {
+            {pendingSubmissions.map((submission) => {
               const seat = playersById.get(submission.playerId)
               const mission = catalogById.get(submission.missionId)
               return (
@@ -131,6 +145,70 @@ export function HostLiveDashboard({
                       className="flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--ink)] disabled:opacity-60"
                     >
                       {t('host.play.reject')}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {t('host.play.accusationQueueTitle', { count: pendingAccusations.length })}
+        </p>
+        {pendingAccusations.length === 0 ? (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {t('host.play.accusationQueueEmpty')}
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {pendingAccusations.map((accusation) => {
+              const accuser = playersById.get(accusation.accuserPlayerId)
+              const accused = playersById.get(accusation.accusedPlayerId)
+              const mission = catalogById.get(accusation.missionId)
+              return (
+                <li
+                  key={accusation.id}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3"
+                >
+                  <p className="text-sm text-[var(--ink)]">
+                    {t('host.play.accusationAccuser', {
+                      name: accuser?.nickname ?? accusation.accuserPlayerId,
+                    })}
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--ink)]">
+                    {t('host.play.accusationAccused', {
+                      name: accused?.nickname ?? accusation.accusedPlayerId,
+                    })}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {mission
+                      ? `${t(`host.play.difficulty.${mission.difficulty}`)} · ${mission.points}`
+                      : accusation.missionId}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
+                    {mission
+                      ? missionDescription(mission, locale)
+                      : t('host.play.missionMissing')}
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onUphold(accusation.id)}
+                      className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                    >
+                      {t('host.play.uphold')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onDismiss(accusation.id)}
+                      className="flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--ink)] disabled:opacity-60"
+                    >
+                      {t('host.play.dismiss')}
                     </button>
                   </div>
                 </li>

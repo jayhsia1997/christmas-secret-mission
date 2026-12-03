@@ -69,7 +69,7 @@
       "startHint": "Need at least one Player before starting."
     },
     "play": {
-      "intro": "Live Dashboard — review Submissions and Scores while the Game is In Progress.",
+      "intro": "Live Dashboard — review Submissions, Accusations, and Scores while the Game is In Progress.",
       "phaseLabel": "Phase",
       "paused": "Paused",
       "playersTitle": "Players in play: {{count}}",
@@ -78,9 +78,15 @@
       "scoreValue": "Score {{score}}",
       "queueTitle": "Pending Submissions ({{count}})",
       "queueEmpty": "No pending Submissions.",
+      "accusationQueueTitle": "Pending Accusations ({{count}})",
+      "accusationQueueEmpty": "No pending Accusations.",
+      "accusationAccuser": "Accuser: {{name}}",
+      "accusationAccused": "Accused: {{name}}",
       "missionMissing": "Mission text unavailable.",
       "approve": "Approve",
       "reject": "Reject",
+      "uphold": "Uphold",
+      "dismiss": "Dismiss",
       "difficulty": {
         "Easy": "Easy",
         "Medium": "Medium",
@@ -124,7 +130,7 @@
     "play": {
       "intro": "The Game is In Progress. Keep your Missions secret.",
       "scoreLabel": "Your Score: {{score}}",
-      "paused": "The Host paused the Game. Submissions are blocked until play resumes.",
+      "paused": "The Host paused the Game. Submissions and Accusations are blocked until play resumes.",
       "missionsTitle": "Your Missions",
       "missionsLoading": "Loading your Missions…",
       "catalogTitle": "Mission Catalog",
@@ -137,6 +143,21 @@
         "pending": "Submission pending Host verification",
         "approved": "Submission approved — Score updated",
         "rejected": "Submission rejected — you can try again"
+      },
+      "accuseTitle": "Make an Accusation",
+      "accuseHint": "Name another Player and a Catalog text. You have {{remaining}} of {{max}} Accusations left.",
+      "accuseTarget": "Target Player",
+      "accuseMission": "Catalog Mission",
+      "accuseSelectPlayer": "Choose a Player",
+      "accuseSelectMission": "Choose a Mission",
+      "accuse": "Accuse",
+      "accusing": "Sending Accusation…",
+      "accuseLimitReached": "You have used all three Accusations for this Game.",
+      "accuseNoTargets": "No other Players to accuse yet.",
+      "accusation": {
+        "pending": "Accusation pending Host decision",
+        "upheld": "Accusation upheld — you scored +20",
+        "dismissed": "Accusation dismissed — Score −10"
       },
       "difficulty": {
         "Easy": "Easy",

@@ -179,3 +179,52 @@ export type SubmissionCommandSuccess = {
 export type SubmissionCommandResult =
   | SubmissionCommandSuccess
   | SubmissionCommandRejection
+
+export type AccusationStatus = 'pending' | 'upheld' | 'dismissed'
+
+export type Accusation = {
+  id: string
+  accuserPlayerId: string
+  accusedPlayerId: string
+  missionId: string
+  status: AccusationStatus
+}
+
+export type CreateAccusationCommand = {
+  type: 'CreateAccusation'
+  accusationId: string
+  accuserPlayerId: string
+  accusedPlayerId: string
+  missionId: string
+}
+
+export type UpholdAccusationCommand = {
+  type: 'UpholdAccusation'
+  accusationId: string
+}
+
+export type DismissAccusationCommand = {
+  type: 'DismissAccusation'
+  accusationId: string
+}
+
+export type AccusationCommand =
+  | CreateAccusationCommand
+  | UpholdAccusationCommand
+  | DismissAccusationCommand
+
+export type AccusationCommandRejection = {
+  ok: false
+  reason: string
+}
+
+export type AccusationCommandSuccess = {
+  ok: true
+  accusations: Accusation[]
+  players: Player[]
+  missions: GameMission[]
+}
+
+export type AccusationCommandResult =
+  | AccusationCommandSuccess
+  | AccusationCommandRejection
