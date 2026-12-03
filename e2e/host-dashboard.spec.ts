@@ -31,7 +31,7 @@ test("mobile layout shows three work-area tabs, retained global header, scrollin
   await expect(page.getByRole("region", { name: "Players and Scores" })).toBeHidden();
 
   // Switch to Activity Log: automatic Accusation outcomes appear without Host adjudication controls.
-  await mainTabs.getByRole("tab", { name: /Activity Log/ }).click();
+  await mainTabs.getByRole("tab", { name: /^Log/ }).click();
   const logRegion = page.getByRole("region", { name: "Host-only Activity Log" });
   await expect(logRegion).toBeVisible();
   await expect(logRegion).toContainText("Auto-resolved · Caught");
@@ -40,13 +40,10 @@ test("mobile layout shows three work-area tabs, retained global header, scrollin
   await expect(logRegion).toContainText("Eric Tsai failed catch on Mia Chen (-10)");
   await expect(logRegion.getByRole("button")).toHaveCount(0);
 
-  // Switch to Players & Scores, then secondary tab to read-only Mission Catalog.
-  await mainTabs.getByRole("tab", { name: /Players/ }).click();
+  // Switch to Players & Scores, then directly to read-only Mission Catalog tab.
+  await mainTabs.getByRole("tab", { name: /^Players/ }).click();
   await expect(page.getByRole("region", { name: "Players and Scores" })).toBeVisible();
-  await page
-    .getByRole("tablist", { name: "Players or Mission Catalog" })
-    .getByRole("tab", { name: "Mission Catalog" })
-    .click();
+  await mainTabs.getByRole("tab", { name: "Catalog" }).click();
 
   const catalogRegion = page.getByRole("region", { name: "Read-only Mission Catalog" });
   await expect(catalogRegion).toBeVisible();
@@ -68,7 +65,7 @@ test("mobile layout shows three work-area tabs, retained global header, scrollin
   await expect(page.getByRole("heading", { level: 1, name: "Game In Progress" })).not.toBeInViewport();
 });
 
-test("desktop layout shows three simultaneous columns without mobile tabs", async ({ page }) => {
+test("desktop layout shows all dashboard workspaces simultaneously without mobile tabs", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/host");
 
@@ -76,15 +73,7 @@ test("desktop layout shows three simultaneous columns without mobile tabs", asyn
   await expect(page.getByRole("region", { name: "Pending Submissions" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Players and Scores" })).toBeVisible();
-
-  // Secondary tab switches the right column to the read-only Mission Catalog while keeping the other two columns visible.
-  await page
-    .getByRole("tablist", { name: "Players or Mission Catalog" })
-    .getByRole("tab", { name: "Mission Catalog" })
-    .click();
   await expect(page.getByRole("region", { name: "Read-only Mission Catalog" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Pending Submissions" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toBeVisible();
 });
 
 test("approves and rejects pending Submissions, updates Scores and Activity Log, and shows empty queue", async ({
@@ -98,7 +87,7 @@ test("approves and rejects pending Submissions, updates Scores and Activity Log,
   await rubyCard.getByRole("button", { name: "Approve" }).click();
 
   await expect(rubyCard).toHaveCount(0);
-  await expect(page.getByRole("article", { name: "Ruby Lin" })).toContainText("65 pt");
+  await expect(page.getByRole("textbox", { name: "Score for Ruby Lin" })).toHaveValue("65");
   await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toContainText(
     "Ruby Lin Mission approved (+30)"
   );
@@ -107,7 +96,7 @@ test("approves and rejects pending Submissions, updates Scores and Activity Log,
   await kevinCard.getByRole("button", { name: "Reject" }).click();
 
   await expect(kevinCard).toHaveCount(0);
-  await expect(page.getByRole("article", { name: "Kevin Wu" })).toContainText("20 pt");
+  await expect(page.getByRole("textbox", { name: "Score for Kevin Wu" })).toHaveValue("20");
   await expect(page.getByRole("region", { name: "Pending Submissions" })).toContainText("No pending Submissions.");
   await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toContainText("Kevin Wu Mission rejected");
 });
@@ -117,15 +106,20 @@ test("adjusts Player Score from the Player card and logs the adjustment", async 
   await page.goto("/host");
 
   const miaCard = page.getByRole("article", { name: "Mia Chen" });
-  await expect(miaCard).toContainText("10 pt");
+  const miaScore = miaCard.getByRole("textbox", { name: "Score for Mia Chen" });
+  await expect(miaScore).toHaveValue("10");
   await miaCard.getByRole("button", { name: "Increase score for Mia Chen" }).click();
-  await expect(miaCard).toContainText("11 pt");
+  await expect(miaScore).toHaveValue("11");
 
   await miaCard.getByRole("button", { name: "Decrease score for Mia Chen" }).click();
-  await expect(miaCard).toContainText("10 pt");
+  await expect(miaScore).toHaveValue("10");
+
+  await miaScore.fill("25");
+  await miaScore.press("Enter");
+  await expect(miaScore).toHaveValue("25");
 
   await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toContainText(
-    "Host adjusted Mia Chen by -1"
+    "Host adjusted Mia Chen by +15"
   );
 });
 

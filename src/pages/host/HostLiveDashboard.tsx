@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { formatSuggestedRemaining, suggestedRemainingMs } from "../../domain/game/suggestedTimer";
@@ -32,15 +32,14 @@ type Props = {
   onEndInProgress: (bulkDismissPending: boolean) => Promise<void>;
 };
 
-type MainTab = "queue" | "log" | "scores";
-type RightPaneTab = "scores" | "catalog";
+type MainTab = "queue" | "scores" | "catalog" | "log";
 
 const DIFFICULTY_ORDER = ["Easy", "Medium", "Hard"] as const;
 
 const TAB_SELECTED =
-  "rounded-sm bg-[var(--surface-container-lowest)] px-2 py-2 text-xs font-semibold text-[var(--primary)] shadow-xs transition-colors duration-100";
+  "rounded-md border-0 bg-[var(--surface-container-lowest)] px-2 py-2 text-xs font-semibold text-[var(--primary)] shadow-xs transition-colors duration-100";
 const TAB_IDLE =
-  "rounded-sm bg-transparent px-2 py-2 text-xs font-semibold text-[var(--on-surface-variant)] transition-colors duration-100";
+  "rounded-md border-0 bg-transparent px-2 py-2 text-xs font-semibold text-[var(--on-surface-variant)] transition-colors duration-100";
 
 export function HostLiveDashboard({
   game,
@@ -68,9 +67,7 @@ export function HostLiveDashboard({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [mainTab, setMainTab] = useState<MainTab>("queue");
-  const [rightPaneTab, setRightPaneTab] = useState<RightPaneTab>("scores");
   const mainTablistId = useId();
-  const rightTablistId = useId();
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -148,7 +145,7 @@ export function HostLiveDashboard({
 
   return (
     <section
-      className={`host-live-dashboard flex w-full flex-col gap-4 ${showConfirmEnd ? "pb-56 sm:pb-44" : "pb-28"}`}
+      className={`host-live-dashboard flex w-full flex-col gap-5 ${showConfirmEnd ? "pb-56 sm:pb-44" : "pb-28"}`}
     >
       <header className="host-phase-status">
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -179,7 +176,7 @@ export function HostLiveDashboard({
               type="button"
               onClick={onSignOut}
               aria-label={t("host.auth.signOut")}
-              className="inline-flex h-9 items-center gap-1 rounded bg-[var(--primary-container)] px-2.5 text-xs font-semibold text-[var(--on-primary-container)]"
+              className="inline-flex h-9 items-center gap-1 rounded-md border-0 bg-[var(--primary-container)] px-2.5 text-xs font-semibold text-[var(--on-primary-container)]"
             >
               <Icon name="logout" className="text-[16px]" />
               <span className="hidden sm:inline">{t("host.auth.signOut")}</span>
@@ -191,7 +188,7 @@ export function HostLiveDashboard({
       {game.paused ? (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-md border border-[var(--warning)]/40 bg-[var(--secondary-container)] px-4 py-3 text-sm text-[var(--on-secondary-container)]"
+          className="flex items-start gap-2.5 rounded-xl border border-[var(--warning)]/40 bg-[var(--secondary-container)] px-4 py-3 text-sm text-[var(--on-secondary-container)]"
         >
           <Icon name="pause_circle" className="mt-0.5 shrink-0 text-[20px] text-[var(--secondary)]" />
           <p className="player-entry__text font-medium text-[var(--on-secondary-container)]">
@@ -203,7 +200,7 @@ export function HostLiveDashboard({
       {actionError ? (
         <div
           role="alert"
-          className="flex items-start justify-between gap-2.5 rounded-md border border-[var(--error)]/35 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+          className="flex items-start justify-between gap-2.5 rounded-xl border border-[var(--error)]/35 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
         >
           <div className="flex items-start gap-2">
             <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
@@ -214,7 +211,7 @@ export function HostLiveDashboard({
               type="button"
               aria-label={t("host.play.dismissError")}
               onClick={onDismissError}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-transparent text-[var(--on-error-container)]"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-[var(--on-error-container)]"
             >
               <Icon name="close" className="text-[16px]" />
             </button>
@@ -222,38 +219,65 @@ export function HostLiveDashboard({
         </div>
       ) : null}
 
-      <section aria-label={t("host.play.statsAria")} className="grid grid-cols-3 gap-2.5 sm:gap-3">
-        <div className="flex flex-col gap-1 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
-          <span className="text-xs font-semibold text-[var(--on-surface-variant)]">{t("host.play.statPlayers")}</span>
-          <span className="font-[family-name:var(--font-mono)] text-[22px] leading-7 font-semibold text-[var(--on-surface)] tabular-nums">
-            {players.length}
+      <section aria-label={t("host.play.statsAria")} className="grid grid-cols-3 gap-2.5 sm:gap-5">
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3.5 sm:p-5">
+          <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] sm:inline-flex">
+            <Icon name="group" className="text-[22px]" />
           </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="font-[family-name:var(--font-mono)] text-xl leading-7 font-bold text-[var(--on-surface)] tabular-nums sm:text-2xl">
+              {players.length}
+            </span>
+            <span className="truncate text-xs font-medium text-[var(--on-surface-variant)]">
+              {t("host.play.statPlayers")}
+            </span>
+          </div>
         </div>
+
         <div
-          className={`flex flex-col gap-1 rounded-md border p-3 ${
+          className={`flex items-center gap-3 rounded-xl border p-3.5 sm:p-5 ${
             pendingSubmissions.length > 0
-              ? "border-[var(--warning)]/40 bg-[var(--secondary-container)] text-[var(--on-secondary-container)]"
+              ? "border-[var(--warning)]/40 bg-[var(--secondary-container)]/55 text-[var(--on-secondary-container)]"
               : "border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)]"
           }`}
         >
           <span
-            className={`text-xs font-semibold ${
+            className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg sm:inline-flex ${
               pendingSubmissions.length > 0
-                ? "text-[var(--on-secondary-container)]"
-                : "text-[var(--on-surface-variant)]"
+                ? "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]"
+                : "bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]"
             }`}
           >
-            {t("host.play.statPending")}
+            <Icon name="assignment" className="text-[22px]" />
           </span>
-          <span className="font-[family-name:var(--font-mono)] text-[22px] leading-7 font-semibold tabular-nums">
-            {pendingSubmissions.length}
-          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="font-[family-name:var(--font-mono)] text-xl leading-7 font-bold tabular-nums sm:text-2xl">
+              {pendingSubmissions.length}
+            </span>
+            <span
+              className={`truncate text-xs font-medium ${
+                pendingSubmissions.length > 0
+                  ? "text-[var(--on-secondary-container)]"
+                  : "text-[var(--on-surface-variant)]"
+              }`}
+            >
+              {t("host.play.statPending")}
+            </span>
+          </div>
         </div>
-        <div className="flex flex-col gap-1 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
-          <span className="text-xs font-semibold text-[var(--on-surface-variant)]">{t("host.play.statApproved")}</span>
-          <span className="font-[family-name:var(--font-mono)] text-[22px] leading-7 font-semibold text-[var(--primary)] tabular-nums">
-            {approvedSubmissionsCount}
+
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3.5 sm:p-5">
+          <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-container)] text-[var(--on-primary-container)] sm:inline-flex">
+            <Icon name="task_alt" className="text-[22px]" />
           </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="font-[family-name:var(--font-mono)] text-xl leading-7 font-bold text-[var(--primary)] tabular-nums sm:text-2xl">
+              {approvedSubmissionsCount}
+            </span>
+            <span className="truncate text-xs font-medium text-[var(--on-surface-variant)]">
+              {t("host.play.statApproved")}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -261,13 +285,14 @@ export function HostLiveDashboard({
         id={mainTablistId}
         role="tablist"
         aria-label={t("host.play.mainTabsAria")}
-        className="grid grid-cols-3 gap-1 rounded border border-[var(--outline-variant)] bg-[var(--surface-container)] p-1 lg:hidden"
+        className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container)] p-1 lg:hidden"
       >
         {(
           [
             { id: "queue", label: t("host.play.tabQueue", { count: pendingSubmissions.length }) },
-            { id: "log", label: t("host.play.tabLog", { count: activityLog.length }) },
             { id: "scores", label: t("host.play.tabScores", { count: players.length }) },
+            { id: "catalog", label: t("host.play.tabCatalog") },
+            { id: "log", label: t("host.play.tabLog", { count: activityLog.length }) },
           ] as const
         ).map((tab) => {
           const selected = mainTab === tab.id;
@@ -289,8 +314,23 @@ export function HostLiveDashboard({
         })}
       </div>
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
-        <div id={`${mainTablistId}-panel-queue`} className={mainTab === "queue" ? "min-w-0" : "min-w-0 max-lg:hidden"}>
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-stretch">
+        <div
+          id={`${mainTablistId}-panel-scores`}
+          className={mainTab === "scores" ? "min-w-0 lg:col-span-4" : "min-w-0 max-lg:hidden lg:col-span-4"}
+        >
+          <HostPlayersPanel
+            rankedPlayers={rankedPlayers}
+            approvedCountByPlayerId={approvedCountByPlayerId}
+            busy={busy}
+            onAdjustScore={onAdjustScore}
+          />
+        </div>
+
+        <div
+          id={`${mainTablistId}-panel-queue`}
+          className={mainTab === "queue" ? "min-w-0 lg:col-span-4" : "min-w-0 max-lg:hidden lg:col-span-4"}
+        >
           <HostSubmissionQueue
             pendingSubmissions={pendingSubmissions}
             playersById={playersById}
@@ -303,28 +343,18 @@ export function HostLiveDashboard({
           />
         </div>
 
-        <div id={`${mainTablistId}-panel-log`} className={mainTab === "log" ? "min-w-0" : "min-w-0 max-lg:hidden"}>
-          <HostActivityLogList entries={activityLog} playersById={playersById} />
+        <div
+          id={`${mainTablistId}-panel-catalog`}
+          className={mainTab === "catalog" ? "min-w-0 lg:col-span-4" : "min-w-0 max-lg:hidden lg:col-span-4"}
+        >
+          <HostCatalogPanel missions={orderedCatalog} locale={locale} />
         </div>
 
         <div
-          id={`${mainTablistId}-panel-scores`}
-          className={mainTab === "scores" ? "min-w-0" : "min-w-0 max-lg:hidden"}
+          id={`${mainTablistId}-panel-log`}
+          className={mainTab === "log" ? "min-w-0 lg:col-span-12" : "min-w-0 max-lg:hidden lg:col-span-12"}
         >
-          <RightPane
-            tablistId={rightTablistId}
-            activeTab={rightPaneTab}
-            onTabChange={setRightPaneTab}
-            scoresContent={
-              <HostPlayersPanel
-                rankedPlayers={rankedPlayers}
-                approvedCountByPlayerId={approvedCountByPlayerId}
-                busy={busy}
-                onAdjustScore={onAdjustScore}
-              />
-            }
-            catalogContent={<HostCatalogPanel missions={orderedCatalog} locale={locale} />}
-          />
+          <HostActivityLogList entries={activityLog} playersById={playersById} />
         </div>
       </div>
 
@@ -340,73 +370,5 @@ export function HostLiveDashboard({
         onCancelEnd={() => setConfirmEnd(false)}
       />
     </section>
-  );
-}
-
-function RightPane({
-  tablistId,
-  activeTab,
-  onTabChange,
-  scoresContent,
-  catalogContent,
-}: {
-  tablistId: string;
-  activeTab: RightPaneTab;
-  onTabChange: (tab: RightPaneTab) => void;
-  scoresContent: ReactNode;
-  catalogContent: ReactNode;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div
-        id={tablistId}
-        role="tablist"
-        aria-label={t("host.play.rightTabsAria")}
-        className="grid grid-cols-2 gap-1 rounded border border-[var(--outline-variant)] bg-[var(--surface-container)] p-1"
-      >
-        {(
-          [
-            { id: "scores", label: t("host.play.rightTabScores") },
-            { id: "catalog", label: t("host.play.rightTabCatalog") },
-          ] as const
-        ).map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`${tablistId}-${tab.id}`}
-              aria-selected={selected}
-              aria-controls={`${tablistId}-panel-${tab.id}`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => onTabChange(tab.id)}
-              className={selected ? TAB_SELECTED : TAB_IDLE}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={`${tablistId}-panel-scores`}
-        aria-labelledby={`${tablistId}-scores`}
-        hidden={activeTab !== "scores"}
-      >
-        {scoresContent}
-      </div>
-      <div
-        role="tabpanel"
-        id={`${tablistId}-panel-catalog`}
-        aria-labelledby={`${tablistId}-catalog`}
-        hidden={activeTab !== "catalog"}
-      >
-        {catalogContent}
-      </div>
-    </div>
   );
 }

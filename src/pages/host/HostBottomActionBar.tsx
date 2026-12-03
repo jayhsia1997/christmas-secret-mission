@@ -49,7 +49,7 @@ export function HostBottomActionBar({
                 type="button"
                 disabled={busy}
                 onClick={onEndClick}
-                className="flex-1 rounded bg-[var(--tertiary)] px-3 py-2 text-xs font-semibold text-[var(--on-tertiary)] disabled:opacity-60 sm:flex-none"
+                className="flex-1 rounded border-0 bg-[var(--tertiary)] px-3 py-2 text-xs font-semibold text-[var(--on-tertiary)] disabled:opacity-60 sm:flex-none"
               >
                 {busyAction === "end" ? t("host.play.ending") : t("host.play.endWithDismiss")}
               </button>
@@ -65,13 +65,13 @@ export function HostBottomActionBar({
           </div>
         ) : null}
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between gap-2.5">
           {paused ? (
             <button
               type="button"
               disabled={busy}
               onClick={() => void onResume()}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-100 disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded border-0 bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-100 disabled:opacity-60"
             >
               <Icon name="play_arrow" className="text-[18px]" />
               <span>{busyAction === "resume" ? t("host.play.resuming") : t("host.play.resume")}</span>
@@ -81,7 +81,7 @@ export function HostBottomActionBar({
               type="button"
               disabled={busy}
               onClick={() => void onPause()}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-2.5 text-sm font-semibold text-[var(--on-surface)] transition-opacity duration-100 disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-2 text-sm font-semibold text-[var(--on-surface)] transition-opacity duration-100 disabled:opacity-60"
             >
               <Icon name="pause" className="text-[18px]" />
               <span>{busyAction === "pause" ? t("host.play.pausing") : t("host.play.pause")}</span>
@@ -92,9 +92,9 @@ export function HostBottomActionBar({
             type="button"
             disabled={busy}
             onClick={onEndClick}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded bg-[var(--tertiary)] px-4 py-2.5 text-sm font-semibold text-[var(--on-tertiary)] transition-opacity duration-100 disabled:opacity-60"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded border-0 bg-[var(--tertiary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-tertiary)] transition-opacity duration-100 disabled:opacity-60"
           >
-            <Icon name="celebration" className="text-[18px]" />
+            <Icon name="celebration" className="text-[16px]" />
             <span>{busyAction === "end" ? t("host.play.ending") : t("host.play.end")}</span>
           </button>
         </div>

@@ -39,7 +39,7 @@ export function HostCatalogPanel({ missions, locale }: Props) {
   return (
     <section
       aria-label={t("host.play.catalogSectionAria")}
-      className="flex flex-col gap-3 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
+      className="flex h-full flex-col gap-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
@@ -55,7 +55,11 @@ export function HostCatalogPanel({ missions, locale }: Props) {
       </div>
 
       {missions.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("host.play.catalogFilterAria")}>
+        <div
+          className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-1"
+          role="group"
+          aria-label={t("host.play.catalogFilterAria")}
+        >
           {(["All", "Easy", "Medium", "Hard"] as const).map((tier) => {
             const pressed = filter === tier;
             const label =
@@ -68,10 +72,10 @@ export function HostCatalogPanel({ missions, locale }: Props) {
                 type="button"
                 aria-pressed={pressed}
                 onClick={() => setFilter(tier)}
-                className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-100 ${
+                className={`rounded-md border-0 px-2 py-1 text-xs font-semibold transition-colors duration-100 ${
                   pressed
-                    ? "border-[var(--primary)] bg-[var(--primary-container)] text-[var(--on-primary-container)]"
-                    : "border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)]"
+                    ? "bg-[var(--surface-container-lowest)] text-[var(--primary)] shadow-xs"
+                    : "bg-transparent text-[var(--on-surface-variant)]"
                 }`}
               >
                 {label}
@@ -82,19 +86,19 @@ export function HostCatalogPanel({ missions, locale }: Props) {
       ) : null}
 
       {missions.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-6 text-center">
+        <div className="rounded-lg border border-dashed border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-6 text-center">
           <p className="player-entry__text text-sm text-[var(--on-surface-variant)]">{t("host.play.catalogEmpty")}</p>
         </div>
       ) : (
-        <ul className="m-0 flex max-h-[30rem] list-none flex-col gap-2 overflow-y-auto p-0">
+        <ul className="m-0 flex max-h-[24rem] list-none flex-col gap-2 overflow-y-auto p-0">
           {filteredMissions.map((mission) => (
             <li
               key={mission.id}
-              className="flex flex-col gap-1.5 rounded-md border border-[var(--outline-variant)] bg-[var(--surface)] p-3 text-sm text-[var(--on-surface)]"
+              className="flex flex-col gap-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] p-3 text-sm text-[var(--on-surface)]"
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${DIFFICULTY_BADGE[mission.difficulty]}`}
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${DIFFICULTY_BADGE[mission.difficulty]}`}
                 >
                   {t(`host.play.difficulty.${mission.difficulty}`)}
                 </span>
