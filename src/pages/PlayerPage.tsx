@@ -39,6 +39,7 @@ export function PlayerPage() {
   const revealPlayerIds = state.status === "inReveal" ? state.players.map((player) => player.id) : [];
   const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
+  const hidePlayerChrome = state.status === "inReveal" || state.status === "inResults";
 
   function onSubmitCode(code: string) {
     const next = submitCode(code);
@@ -53,23 +54,37 @@ export function PlayerPage() {
   }
 
   return (
-    <section className="page player-flow mx-auto w-full max-w-md px-1">
-      <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">{t("player.title")}</h1>
-      <p className="mt-2 mb-5 text-sm text-[var(--muted)]">{t("player.subtitle")}</p>
+    <section className="page player-flow mx-auto w-full max-w-md">
+      {hidePlayerChrome ? null : (
+        <header className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-surface-variant)]">
+            {t("player.phaseEyebrow")}
+          </p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-[var(--on-surface)]">
+            {t("player.title")}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.subtitle")}</p>
+        </header>
+      )}
 
       {state.status === "unconfigured" ? (
-        <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p>
+        <p className="text-sm text-[var(--on-surface-variant)]">{t("firebase.unconfigured")}</p>
       ) : null}
 
       {state.status === "needCode" ? (
         <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
       ) : null}
 
-      {state.status === "loading" ? <p className="text-sm text-[var(--muted)]">{t("player.join.loading")}</p> : null}
+      {state.status === "loading" ? (
+        <p className="text-sm text-[var(--on-surface-variant)]">{t("player.join.loading")}</p>
+      ) : null}
 
       {state.status === "error" ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-red-300" role="alert">
+          <p
+            className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)]"
+            role="alert"
+          >
             {errorMessage(state.code)}
           </p>
           <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
@@ -78,7 +93,10 @@ export function PlayerPage() {
 
       {state.status === "notJoinable" ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-red-300" role="alert">
+          <p
+            className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)]"
+            role="alert"
+          >
             {errorMessage(state.code)}
           </p>
           <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
@@ -98,7 +116,7 @@ export function PlayerPage() {
         <PlayerLobbyView
           self={state.self}
           players={state.players}
-          gameCode={state.game.gameCode}
+          game={state.game}
           busy={busy}
           onSwitchPlayer={switchPlayer}
         />
@@ -107,7 +125,10 @@ export function PlayerPage() {
       {state.status === "inProgress" && inProgressGame && inProgressSelf ? (
         <div className="flex flex-col gap-4">
           {actionError ? (
-            <p className="text-sm text-red-300" role="alert">
+            <p
+              className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)]"
+              role="alert"
+            >
               {actionError}
             </p>
           ) : null}
@@ -144,7 +165,9 @@ export function PlayerPage() {
         </div>
       ) : null}
 
-      {state.status === "inReveal" ? <PlayerRevealView missions={revealMissions} players={state.players} /> : null}
+      {state.status === "inReveal" ? (
+        <PlayerRevealView missions={revealMissions} players={state.players} gameCode={state.game.gameCode} />
+      ) : null}
 
       {state.status === "inResults" ? (
         <ResultsView

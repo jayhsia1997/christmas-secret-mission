@@ -16,7 +16,7 @@ export function PlayerProfileForm({ busy, onSubmit }: Props) {
 
   return (
     <form
-      className="flex max-w-md flex-col gap-5"
+      className="flex flex-col gap-5 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -25,21 +25,21 @@ export function PlayerProfileForm({ busy, onSubmit }: Props) {
         });
       }}
     >
-      <p className="text-sm text-[var(--muted)]">{t("player.profile.intro")}</p>
+      <p className="text-sm text-[var(--on-surface-variant)]">{t("player.profile.intro")}</p>
 
-      <label className="flex flex-col gap-2 text-sm text-[var(--ink)]">
+      <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--on-surface)]">
         <span>{t("player.profile.nickname")}</span>
         <input
           value={nickname}
           onChange={(event) => setNickname(event.target.value)}
           maxLength={24}
-          className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-4 py-3 text-base text-[var(--ink)]"
+          className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-3 text-base text-[var(--on-surface)] outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
           autoComplete="nickname"
         />
       </label>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-semibold text-[var(--ink)]">{t("player.profile.avatar")}</legend>
+        <legend className="text-sm font-semibold text-[var(--on-surface)]">{t("player.profile.avatar")}</legend>
         <div className="grid grid-cols-4 gap-2">
           {PRESET_AVATAR_IDS.map((id) => {
             const selected = id === avatarId;
@@ -49,10 +49,10 @@ export function PlayerProfileForm({ busy, onSubmit }: Props) {
                 type="button"
                 onClick={() => setAvatarId(id)}
                 aria-pressed={selected}
-                className={`rounded-xl border px-2 py-3 text-center text-sm ${
+                className={`rounded border px-2 py-3 text-center text-sm transition-colors duration-100 ${
                   selected
-                    ? "border-[var(--focus)] bg-[var(--bg-elevated)] text-[var(--ink)]"
-                    : "border-[var(--line)] text-[var(--muted)]"
+                    ? "border-[var(--primary)] bg-[var(--primary-container)] text-[var(--on-primary-container)]"
+                    : "border-[var(--outline-variant)] bg-[var(--surface)] text-[var(--on-surface-variant)]"
                 }`}
               >
                 <span className="mx-auto block w-fit">
@@ -66,7 +66,10 @@ export function PlayerProfileForm({ busy, onSubmit }: Props) {
       </fieldset>
 
       {error ? (
-        <p className="text-sm text-red-300" role="alert">
+        <p
+          className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)]"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
@@ -74,7 +77,7 @@ export function PlayerProfileForm({ busy, onSubmit }: Props) {
       <button
         type="submit"
         disabled={busy || nickname.trim().length === 0}
-        className="rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+        className="rounded bg-[var(--primary)] px-4 py-3 text-base font-semibold text-[var(--on-primary)] disabled:opacity-60"
       >
         {busy ? t("player.profile.joining") : t("player.profile.join")}
       </button>

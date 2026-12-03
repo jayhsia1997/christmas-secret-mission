@@ -14,11 +14,13 @@
     "closeMenu": "Close menu"
   },
   "home": {
+    "eyebrow": "Christmas party Game",
     "hostCta": "Host area",
     "hostHint": "Sign in later to create and referee the Game.",
     "playerCta": "Player area",
     "playerHint": "Join with a Game Code once Lobby opens.",
-    "rulesCta": "Read the rules"
+    "rulesCta": "Read the rules",
+    "rulesHint": "Missions, Accusations, Score, and phases — before you join."
   },
   "host": {
     "title": "Host",
@@ -187,6 +189,7 @@
   },
   "player": {
     "title": "Player",
+    "phaseEyebrow": "Player join",
     "subtitle": "Join with a Game Code or QR, pick a nickname, then wait in Lobby.",
     "errors": {
       "codeRequired": "Game Code is required.",
@@ -209,17 +212,29 @@
       "joining": "Entering Lobby…"
     },
     "lobby": {
+      "phaseEyebrow": "Player Lobby",
+      "heading": "Waiting for kickoff",
+      "waitingBadge": "Waiting for Host",
       "intro": "You are in Lobby. Wait for the Host to start the Game.",
       "you": "Your seat",
       "youSuffix": "(you)",
       "gameCode": "Game Code {{code}}",
+      "rulesTitle": "Frozen Game rules",
+      "missionsPerPlayer": "Missions per Player",
+      "missionsPerPlayerValue": "3 (Easy + Medium + Hard)",
+      "missionPoints": "Mission points",
+      "missionPointsValue": "10 / 20 / 30",
+      "accusationRules": "Accusation Rewards",
+      "accusationRulesValue": "+{{success}} / −{{failure}} (limit {{limit}})",
       "playersTitle": "Players here ({{count}})",
       "reissueOpen": "Reclaim open",
       "switchPlayer": "Not you? Join as a different Player",
       "waiting": "Missions unlock when the Host starts the Game."
     },
     "play": {
+      "phaseEyebrow": "In Progress",
       "intro": "The Game is In Progress. Keep your Missions secret.",
+      "scoreCaption": "Your Score",
       "scoreLabel": "Your Score: {{score}}",
       "paused": "The Host paused the Game. Submissions and Accusations are blocked until play resumes.",
       "missionsTitle": "Your Missions",
@@ -236,7 +251,8 @@
         "rejected": "Submission rejected — you can try again"
       },
       "accuseTitle": "Make an Accusation",
-      "accuseHint": "Name the Player you think holds a Catalog text. Correct catch: +{{success}} and void. Wrong: −{{failure}}. You have {{remaining}} of {{max}} left.",
+      "accuseHint": "Name the Player you think holds a Catalog text. Correct catch: +{{success}} and void. Wrong: −{{failure}}.",
+      "accuseRemaining": "{{remaining}} / {{max}} left",
       "accuseTarget": "Target Player",
       "accuseMission": "Catalog Mission",
       "accuseMissionSearch": "Search Catalog text…",
@@ -261,8 +277,10 @@
       "title": "Mission Reveal",
       "intro": "All Mission holders are visible. Wait for the Host to show Results.",
       "missionsTitle": "Missions and holders ({{count}})",
+      "playersCount": "{{count}} Players",
       "missionsLoading": "Loading Missions…",
       "voided": "Voided",
+      "missionMeta": "{{difficulty}} · {{points}} pt",
       "holderMissing": "Holder unknown"
     },
     "results": {
@@ -305,8 +323,20 @@
     }
   },
   "rules": {
+    "eyebrow": "How to play",
     "title": "Rules",
     "intro": "Players compete on secret Missions during one party Game. The Host referees; everyone sees the Reveal at the end.",
+    "scoreboardTitle": "Scoring at a glance",
+    "scoreboardIntro": "Mission points are fixed. Accusation Rewards and Limit are set by the Host in Setup (defaults shown).",
+    "missionPointsLabel": "Mission points (Easy / Medium / Hard)",
+    "missionPointsValue": "10 / 20 / 30",
+    "accusationSuccessLabel": "Accusation success Reward",
+    "accusationSuccessValue": "+{{success}}",
+    "accusationFailureLabel": "Accusation failure Reward",
+    "accusationFailureValue": "−{{failure}}",
+    "accusationLimitLabel": "Accusation Limit per Player",
+    "accusationLimitValue": "{{limit}}",
+    "scoreboardFootnote": "No Player notification feed and no Host broadcast inbox — live state updates on your own screens.",
     "missionsTitle": "Missions",
     "missionsBody": "Each Player gets three Missions: one Easy, one Medium, and one Hard. Mission texts appear in the public Mission Catalog; who holds which Mission stays secret until Reveal.",
     "submissionsTitle": "Submissions",

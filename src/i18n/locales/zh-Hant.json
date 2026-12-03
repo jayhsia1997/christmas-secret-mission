@@ -14,11 +14,13 @@
     "closeMenu": "關閉選單"
   },
   "home": {
+    "eyebrow": "聖誕派對 Game",
     "hostCta": "Host 區域",
     "hostHint": "之後可登入以建立並裁決 Game。",
     "playerCta": "Player 區域",
     "playerHint": "Lobby 開放後可用 Game Code 加入。",
-    "rulesCta": "閱讀規則"
+    "rulesCta": "閱讀規則",
+    "rulesHint": "加入前先看 Mission、Accusation、Score 與階段。"
   },
   "host": {
     "title": "Host",
@@ -187,6 +189,7 @@
   },
   "player": {
     "title": "Player",
+    "phaseEyebrow": "Player 加入",
     "subtitle": "以 Game Code 或 QR 加入、選擇暱稱，然後在 Lobby 等待。",
     "errors": {
       "codeRequired": "請輸入 Game Code。",
@@ -209,17 +212,29 @@
       "joining": "進入 Lobby 中…"
     },
     "lobby": {
+      "phaseEyebrow": "Player Lobby",
+      "heading": "等待開場",
+      "waitingBadge": "等待 Host",
       "intro": "你已在 Lobby。請等待 Host 開始 Game。",
       "you": "你的座位",
       "youSuffix": "（你）",
       "gameCode": "Game Code {{code}}",
+      "rulesTitle": "已凍結的 Game 規則",
+      "missionsPerPlayer": "每位 Player 的 Mission",
+      "missionsPerPlayerValue": "3（Easy + Medium + Hard）",
+      "missionPoints": "Mission 分數",
+      "missionPointsValue": "10 / 20 / 30",
+      "accusationRules": "Accusation Rewards",
+      "accusationRulesValue": "+{{success}} / −{{failure}}（上限 {{limit}}）",
       "playersTitle": "目前 Players（{{count}}）",
       "reissueOpen": "可重新認領",
       "switchPlayer": "不是你？換成另一位 Player 加入",
       "waiting": "等 Host 開始 Game 後才會解鎖 Mission。"
     },
     "play": {
+      "phaseEyebrow": "In Progress",
       "intro": "Game 進行中。請保守你的 Mission 秘密。",
+      "scoreCaption": "你的 Score",
       "scoreLabel": "你的 Score：{{score}}",
       "paused": "Host 已暫停 Game。恢復前無法建立 Submission 或 Accusation。",
       "missionsTitle": "你的 Missions",
@@ -236,7 +251,8 @@
         "rejected": "Submission 被拒絕 — 可以再試一次"
       },
       "accuseTitle": "提出 Accusation",
-      "accuseHint": "選你認為持有該 Catalog 文字的 Player。抓對：+{{success}} 並作廢；抓錯：−{{failure}}。還剩 {{remaining}}／{{max}} 次。",
+      "accuseHint": "選你認為持有該 Catalog 文字的 Player。抓對：+{{success}} 並作廢；抓錯：−{{failure}}。",
+      "accuseRemaining": "剩 {{remaining}}／{{max}} 次",
       "accuseTarget": "目標 Player",
       "accuseMission": "Catalog Mission",
       "accuseMissionSearch": "搜尋 Catalog 文字…",
@@ -261,8 +277,10 @@
       "title": "Mission 揭曉",
       "intro": "所有 Mission 持有者已公開。等待 Host 顯示 Results。",
       "missionsTitle": "Mission 與持有者（{{count}}）",
+      "playersCount": "共 {{count}} 位 Players",
       "missionsLoading": "載入 Mission 中…",
       "voided": "已作廢",
+      "missionMeta": "{{difficulty}} · {{points}} 分",
       "holderMissing": "持有者不明"
     },
     "results": {
@@ -305,8 +323,20 @@
     }
   },
   "rules": {
+    "eyebrow": "怎麼玩",
     "title": "規則",
     "intro": "Player 在一場派對 Game 中競逐秘密 Mission。Host 負責裁決；最後大家一起看 Reveal。",
+    "scoreboardTitle": "計分一覽",
+    "scoreboardIntro": "Mission 分數固定。Accusation Rewards 與 Limit 由 Host 在 Setup 設定（此處為預設值）。",
+    "missionPointsLabel": "Mission 分數（Easy / Medium / Hard）",
+    "missionPointsValue": "10 / 20 / 30",
+    "accusationSuccessLabel": "Accusation 成功 Reward",
+    "accusationSuccessValue": "+{{success}}",
+    "accusationFailureLabel": "Accusation 失敗 Reward",
+    "accusationFailureValue": "−{{failure}}",
+    "accusationLimitLabel": "每位 Player 的 Accusation Limit",
+    "accusationLimitValue": "{{limit}}",
+    "scoreboardFootnote": "沒有 Player 通知中心，也沒有 Host 廣播收件匣——狀態會直接反映在你自己的畫面。",
     "missionsTitle": "Mission",
     "missionsBody": "每位 Player 會拿到三個 Mission：Easy、Medium、Hard 各一。Mission 文字會出現在公開的 Mission Catalog；誰持有哪個 Mission 要到 Reveal 才揭曉。",
     "submissionsTitle": "Submission",

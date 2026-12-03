@@ -12,14 +12,14 @@ export function PlayerCodeForm({ code, onCodeChange, onSubmit, busy }: Props) {
 
   return (
     <form
-      className="flex max-w-md flex-col gap-4"
+      className="flex flex-col gap-4 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(code);
       }}
     >
-      <p className="text-sm text-[var(--muted)]">{t("player.join.intro")}</p>
-      <label className="flex flex-col gap-2 text-sm text-[var(--ink)]">
+      <p className="text-sm text-[var(--on-surface-variant)]">{t("player.join.intro")}</p>
+      <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--on-surface)]">
         <span>{t("player.join.codeLabel")}</span>
         <input
           value={code}
@@ -28,14 +28,14 @@ export function PlayerCodeForm({ code, onCodeChange, onSubmit, busy }: Props) {
           autoCorrect="off"
           spellCheck={false}
           maxLength={6}
-          className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-4 py-3 font-[family-name:var(--font-display)] text-2xl tracking-[0.2em] text-[var(--ink)] uppercase"
+          className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-3 font-[family-name:var(--font-mono)] text-[22px] tracking-[0.2em] text-[var(--primary)] uppercase tabular-nums outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
           placeholder={t("player.join.codePlaceholder")}
         />
       </label>
       <button
         type="submit"
         disabled={busy || code.trim().length === 0}
-        className="rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+        className="rounded bg-[var(--primary)] px-4 py-3 text-base font-semibold text-[var(--on-primary)] disabled:opacity-60"
       >
         {t("player.join.continue")}
       </button>

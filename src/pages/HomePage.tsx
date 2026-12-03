@@ -6,8 +6,12 @@ export function HomePage() {
 
   return (
     <section className="page home-page">
-      <h1>{t("app.title")}</h1>
-      <p className="lede">{t("app.tagline")}</p>
+      <header className="home-hero">
+        <p className="home-hero__eyebrow">{t("home.eyebrow")}</p>
+        <h1 className="home-hero__title">{t("app.title")}</h1>
+        <p className="home-hero__lede">{t("app.tagline")}</p>
+      </header>
+
       <ul className="home-links">
         <li>
           <Link to="/host">{t("home.hostCta")}</Link>
@@ -19,6 +23,7 @@ export function HomePage() {
         </li>
         <li>
           <Link to="/rules">{t("home.rulesCta")}</Link>
+          <p>{t("home.rulesHint")}</p>
         </li>
       </ul>
     </section>
