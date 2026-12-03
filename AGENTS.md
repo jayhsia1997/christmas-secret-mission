@@ -22,8 +22,16 @@ Single-context: root `CONTEXT.md` + `docs/adr/`. See `docs/agents/domain.md`.
 | `pnpm run format:check`          | CI format gate                                |
 | `pnpm run typecheck`             | TypeScript project build check                |
 | `pnpm run test`                  | Unit tests                                    |
+| `pnpm run test:e2e`              | Browser tests on fixture data (Playwright)    |
+| `pnpm run preview:fixture`       | Run the app on fixture data (no Firebase)     |
 | `pnpm run lint`                  | Full-tree ESLint (not required for CI/agents) |
 | `pnpm run build`                 | Typecheck + production static build           |
+
+## Browser tests
+
+- One-time: `pnpm exec playwright install chromium`.
+- Tests drive the whole Web App (`vite --mode fixture`) through `src/fixtures/`, which replaces Firebase at the `AppServices` boundary (`src/app/services.ts`). Production (`src/main.tsx`) never imports `src/fixtures/`.
+- Write tests against what a person sees (roles, labels, text); use the fixture controls for phases and command results.
 
 ## Format / hooks
 

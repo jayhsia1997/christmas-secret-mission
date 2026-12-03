@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAppServices } from "./app/services";
 import { AppLayout } from "./components/AppLayout";
-import { firebaseInit } from "./firebase/client";
 import { HomePage } from "./pages/HomePage";
 import { HostPage } from "./pages/HostPage";
 import { PlayerPage } from "./pages/PlayerPage";
@@ -9,8 +9,9 @@ import { RulesPage } from "./pages/RulesPage";
 
 function FirebaseStatus() {
   const { t } = useTranslation();
+  const { playerJoin } = useAppServices();
 
-  if (firebaseInit.ok) {
+  if (playerJoin) {
     return null;
   }
 

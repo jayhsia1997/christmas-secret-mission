@@ -5,7 +5,48 @@ description: "Crisp, festive party-game design system for Secret Mission Christm
 
 # Winterberry & Evergreen
 
-Canonical design system for **Secret Mission Christmas**. Runtime CSS variables in `src/index.css` are the source of truth for tokens; this doc is the human-readable contract. Stitch HTML under `temp/` is **reference-only** — when a mock conflicts with `CONTEXT.md` or an ADR, the domain decision wins.
+Canonical design system for **Secret Mission Christmas**. Runtime CSS variables in `src/index.css` are the source of truth for tokens; this doc is the human-readable contract. Stitch HTML under `docs/design/stitch/` is the visual and interaction baseline for the UI redesign, including page composition, hierarchy, cards, spacing, page headers, and bottom navigation or action bars. Departures require an explicit reason, such as adapting a mock to existing gameplay or a different viewport. When a mock conflicts with `CONTEXT.md` or a gameplay ADR, the domain decision wins.
+
+## Redesign decisions (2026-12-03)
+
+- Redesign all UI surfaces around the Stitch baseline; applying its colors and typography alone is insufficient.
+- Preserve the existing global App Header. Place Stitch-style page headers beneath it rather than replacing it.
+- Keep only the global App Header sticky at the top; page-local headers scroll with content. Fix contextual bottom navigation or primary action bars to the bottom, with enough content clearance to avoid overlap.
+- Preserve existing gameplay and functionality; changes cover presentation and interaction. Mock-only features, including Host-judged Accusations, Mission Bank editing, broadcasts, and a Player notification center, are not additions to scope.
+- Prioritize mobile fidelity for Player screens. Design Host screens for both mobile and desktop, adapting Stitch's visual language to desktop layouts.
+- During In Progress, separate Player missions and Accusations into screens with bottom navigation: secret missions, accuse a Player, and reveal/results. Before Reveal, the reveal/results destination shows a waiting state without revealing holders or final rankings.
+- Each of the three secret Mission cards starts concealed and can be revealed or concealed independently. Keep Difficulty and Submission status visible outside the concealed text. Conceal all cards on page navigation or when the browser document becomes hidden (for example, switching browser tabs or moving to another app); returning to the Web App requires revealing them again. This is a Web App interaction, not a native app lifecycle feature.
+- On mobile, Host Live Dashboard uses three work areas: pending Submissions, Activity Log, and Players/Scores. Score adjustment starts from the Player card; pause/resume and end controls use the fixed bottom action bar. Desktop presents the work areas in three columns.
+- Before sending an Accusation, show a confirmation dialog with the selected Player, Mission text, success/failure Score deltas, and remaining Accusations. After submission, show the automatic outcome and the Player's Accusation history on the same screen.
+- Follow authoritative Game phase changes automatically: Lobby to missions, In Progress to Reveal, and Reveal to Results. Close unsubmitted forms and confirmation dialogs on phase changes. Pause keeps the current screen visible, displays a pause notice, and disables submission actions.
+- Redesign Home in the same visual language with the event title, a short introduction, a primary join action, a secondary Host action, and a Rules link. Preserve the Game Code to nickname/avatar to Lobby join sequence without adding steps.
+- Validate three interactive representative screens against Stitch before expanding the redesign to all screens: Player missions, Host Live Dashboard, and join/Lobby. Review both supported languages and important UI states.
+- These are agreed design constraints, not evidence of implemented or visually accepted screens. The owner requested spec publication after confirming the design decisions; representative prototype work and visual acceptance remain pending.
+
+## Stitch screen mapping
+
+Paths below are relative to `docs/design/stitch/`. Reference markup describes design intent; its sample data, scripts, and unsupported features do not override the product rules.
+
+| Reference           | Redesign surface                       | Required adaptation                                                                                                        |
+| ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `_1/code.html`      | Player join and Lobby                  | Preserve the existing sequential join flow and preset avatars.                                                             |
+| `_2/code.html`      | Player secret missions and Submissions | Render three independently concealed Mission cards; use existing Difficulty, Score, and Submission rules; omit broadcasts. |
+| `_3/code.html`      | Player Accusations                     | Use automatic adjudication and configured rewards/limit; add the agreed confirmation step.                                 |
+| `_4/code.html`      | Host Live Dashboard                    | Review Submissions only; display Accusation outcomes without Host adjudication; adapt to three work areas.                 |
+| `_5/code.html`      | Reveal and Results                     | Preserve separate authoritative phases, reveal visibility, leaderboard rules, and configured Prizes.                       |
+| `_6/code.html`      | Read-only Mission Catalog              | Reuse the list treatment without Mission Bank creation/editing controls.                                                   |
+| `_7/code.html`      | Host Players and Scores                | Preserve existing Player management and manual Score adjustment; omit broadcasts.                                          |
+| `_8/code.html`      | Rules                                  | Reuse the rules presentation; omit the notification center.                                                                |
+| `_9/code.html`      | Host Setup                             | Preserve existing configuration fields and rules, including Accusation Rewards and Limit.                                  |
+| `qr_code/code.html` | Host invitation and Lobby              | Use existing Game Code, QR join link, Player list, and phase controls.                                                     |
+
+Owner review notes and intentional deviations for each representative prototype live in `docs/design/prototype-review.md`.
+
+## Icons
+
+Use **Material Symbols Outlined** (as in the Stitch screens) through the `Icon` component. `index.html` loads a subset via `icon_names`, which must stay alphabetical; add every new symbol there or it renders as plain text. Icons are decorative (`aria-hidden`), so pair each with visible text or an accessible label.
+
+Home and Host Email Link authentication have no dedicated screen in this export. Extend the same tokens, card treatments, typography, and action hierarchy to these surfaces while preserving their existing functions.
 
 The product is **light-only**. Do not ship a dark theme.
 
@@ -161,18 +202,18 @@ The existing App Header stays as global chrome for every route:
 - **Language toggle** (zh-Hant / en)
 - **Nav**: Home, Rules, Host, Player
 
-Restyle it to Winterberry light surfaces: white/mist bar, hairline `outline-variant` bottom border, Playfair brand, DM Sans nav labels, evergreen active/hover. Keep the current navigation structure (mobile menu toggle + desktop inline nav). Do not replace it with Stitch page-local headers.
+Restyle it to Winterberry light surfaces: white/mist bar, hairline `outline-variant` bottom border, Playfair brand, DM Sans nav labels, evergreen active/hover. Keep the current navigation structure (mobile menu toggle + desktop inline nav). Stitch page-local headers sit below this global header; they do not replace it.
 
 ## Stacked status bars
 
-Page-level phase status (Game Code, live timer, pause, phase label) **stacks beneath** the App Header — it is not merged into the global header. Sticky page status bars should sit under the sticky App Header (`z-index` below header) so brand + language stay reachable during In Progress.
+Page-level phase status (Game Code, live timer, pause, phase label) **stacks beneath** the App Header — it is not merged into the global header. Page-local status bars scroll with the content; only the global App Header remains sticky at the top so brand and language stay reachable without keeping two top bars pinned.
 
 ## Host Live Dashboard (`lg+`)
 
 Host Live Dashboard is one responsive experience, not a separate desktop product:
 
-- **Below `lg`:** tabs for Submission queue / Activity Log / Scores + controls
-- **`lg+`:** three columns — queue | Activity Log | Scores + controls; the right pane can secondary-tab to a read-only Mission Catalog
+- **Below `lg`:** tabs for pending Submissions / Activity Log / Players and Scores, with pause/resume and end controls in a fixed bottom action bar
+- **`lg+`:** three columns — queue | Activity Log | Players and Scores; the right pane can secondary-tab to a read-only Mission Catalog
 
 Stitch mobile mocks that invent Host Accusation judgment or Mission Bank CRUD stay reference-only; domain rules in `CONTEXT.md` / ADRs win.
 

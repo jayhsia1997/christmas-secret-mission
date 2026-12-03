@@ -197,39 +197,58 @@
       "lobbyClosed": "此 Game Code 的 Lobby 尚未開放。",
       "unknown": "目前無法加入，請再試一次。"
     },
-    "join": {
-      "intro": "輸入 Host 提供的 Game Code，或開啟 QR 連結。",
-      "codeLabel": "Game Code",
-      "codePlaceholder": "AB12CD",
-      "continue": "繼續",
-      "loading": "正在加入 Lobby…"
-    },
-    "profile": {
-      "intro": "選擇暱稱與預設頭像。不需要 Email。",
-      "nickname": "暱稱",
-      "avatar": "頭像",
-      "join": "進入 Lobby",
-      "joining": "進入 Lobby 中…"
-    },
-    "lobby": {
-      "phaseEyebrow": "Player Lobby",
-      "heading": "等待開場",
-      "waitingBadge": "等待 Host",
-      "intro": "你已在 Lobby。請等待 Host 開始 Game。",
-      "you": "你的座位",
-      "youSuffix": "（你）",
-      "gameCode": "Game Code {{code}}",
-      "rulesTitle": "已凍結的 Game 規則",
-      "missionsPerPlayer": "每位 Player 的 Mission",
-      "missionsPerPlayerValue": "3（Easy + Medium + Hard）",
-      "missionPoints": "Mission 分數",
-      "missionPointsValue": "10 / 20 / 30",
-      "accusationRules": "Accusation Rewards",
-      "accusationRulesValue": "+{{success}} / −{{failure}}（上限 {{limit}}）",
-      "playersTitle": "目前 Players（{{count}}）",
-      "reissueOpen": "可重新認領",
-      "switchPlayer": "不是你？換成另一位 Player 加入",
-      "waiting": "等 Host 開始 Game 後才會解鎖 Mission。"
+    "entry": {
+      "chip": "聖誕秘密任務夜",
+      "title": "加入派對",
+      "intro": "掃描 Host 的 QR Code 或輸入 Game Code，領取你的秘密 Mission，同時揪出身邊正在出任務的 Player。",
+      "rulesButton": "查看計分規則",
+      "steps": {
+        "label": "加入流程",
+        "join": "1. 加入 Game",
+        "lobby": "2. Lobby",
+        "lobbyCount": "2. Lobby（{{count}}）"
+      },
+      "code": {
+        "label": "Game Code",
+        "placeholder": "AB12CD",
+        "hint": "開啟 Host 的 QR 連結會自動帶入代碼。",
+        "submit": "繼續",
+        "checking": "正在確認 Game Code…"
+      },
+      "profile": {
+        "codeCaption": "派對 Game Code",
+        "verified": "代碼有效",
+        "nickname": "你的派對暱稱",
+        "nicknamePlaceholder": "例如：聖誕小精靈 Kevin",
+        "nicknameHint": "建議使用大家叫得出來的名字，方便現場互動與指控。",
+        "avatar": "選擇代表徽章",
+        "submit": "進入 Lobby",
+        "joining": "正在進入 Lobby…"
+      },
+      "lobby": {
+        "connected": "已連線至 Game {{code}}",
+        "heading": "等待 Host 開始 Game",
+        "playersTitle": "目前在場 Players（{{count}}）",
+        "live": "即時同步中",
+        "you": "就是你",
+        "joined": "已加入",
+        "reclaimOpen": "座位開放認領",
+        "empty": "還沒有其他人。請朋友掃描 Host 的 QR Code 加入。",
+        "switchPlayer": "不是你？以其他 Player 加入",
+        "unlock": "Host 開始 Game 後，你的秘密 Mission 就會出現。"
+      },
+      "rules": {
+        "title": "計分與秘密規則",
+        "close": "收起",
+        "missions": "每人 3 個秘密 Mission（Easy / Medium / Hard），Host 核准後得 10 / 20 / 30 分。",
+        "accuseSuccess": "成功指控正在出任務的 Player：+{{points}}",
+        "accuseFailure": "指控錯誤：−{{points}}（每人限 {{limit}} 次）",
+        "accuseGeneric": "Accusation Rewards 與次數上限由 Host 設定。",
+        "more": "完整規則"
+      },
+      "footer": {
+        "rejoin": "在同一台裝置重新整理，會自動回到你的座位。"
+      }
     },
     "play": {
       "phaseEyebrow": "In Progress",

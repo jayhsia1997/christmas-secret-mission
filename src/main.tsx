@@ -3,9 +3,18 @@ import { createRoot } from "react-dom/client";
 import "./i18n";
 import "./index.css";
 import App from "./App.tsx";
+import { AppServicesContext, type AppServices } from "./app/services";
+import { firebaseInit } from "./firebase/client";
+import { createFirebasePlayerJoinGateway } from "./firebase/players/playerJoinGateway";
+
+const services: AppServices = {
+  playerJoin: firebaseInit.ok ? createFirebasePlayerJoinGateway(firebaseInit.clients) : null,
+};
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <AppServicesContext value={services}>
+      <App />
+    </AppServicesContext>
   </StrictMode>
 );
