@@ -24,10 +24,13 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
 
   useEffect(() => {
     let cancelled = false;
+    const styles = getComputedStyle(document.documentElement);
+    const dark = styles.getPropertyValue("--primary").trim() || "#14532d";
+    const light = styles.getPropertyValue("--surface-container-lowest").trim() || "#ffffff";
     void QRCode.toDataURL(joinUrl, {
       width: 240,
       margin: 1,
-      color: { dark: "#10251b", light: "#f3efe6" },
+      color: { dark, light },
     })
       .then((url) => {
         if (!cancelled) {
@@ -53,51 +56,100 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
   }
 
   return (
-    <section className="flex max-w-md flex-col gap-5">
-      <p className="text-sm text-[var(--muted)]">{t("host.lobby.intro")}</p>
+    <section className="flex flex-col gap-6 pb-24">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-surface-variant)]">
+            {t("host.lobby.phaseEyebrow")}
+          </p>
+          <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">
+            {t("host.lobby.heading")}
+          </h2>
+          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("host.lobby.intro")}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
+          {t("host.lobby.waitingBadge")}
+        </span>
+      </header>
 
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">{t("host.lobby.gameCode")}</p>
-        <p className="mt-2 font-[family-name:var(--font-display)] text-4xl tracking-[0.2em] text-[var(--ink)]">
-          {game.gameCode}
-        </p>
-        <p className="mt-3 break-all text-sm text-[var(--muted)]">{joinUrl}</p>
-      </div>
+      <article className="flex flex-col items-center gap-4 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 text-center">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-[var(--on-surface-variant)]">{t("host.lobby.scanHint")}</span>
+          <span className="font-[family-name:var(--font-mono)] text-[22px] font-semibold tracking-[0.08em] text-[var(--primary)] tabular-nums">
+            {game.gameCode}
+          </span>
+        </div>
 
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">{t("host.lobby.qrTitle")}</p>
-        {qrDataUrl ? (
-          <img
-            src={qrDataUrl}
-            alt={t("host.lobby.qrAlt", { code: game.gameCode })}
-            className="h-60 w-60 rounded-lg bg-[var(--ink)]"
-          />
-        ) : qrError ? (
-          <p className="text-sm text-red-300" role="alert">
-            {qrError}
+        <div className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt={t("host.lobby.qrAlt", { code: game.gameCode })} className="h-52 w-52" />
+          ) : qrError ? (
+            <p className="text-sm text-[var(--error)]" role="alert">
+              {qrError}
+            </p>
+          ) : (
+            <p className="text-sm text-[var(--on-surface-variant)]">{t("host.lobby.qrLoading")}</p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void copyJoinLink()}
+          className="inline-flex w-full items-center justify-center gap-2 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-2.5 text-sm font-semibold text-[var(--on-surface)]"
+        >
+          {copied ? t("host.lobby.copied") : t("host.lobby.copyLink")}
+        </button>
+        <p className="break-all text-xs text-[var(--on-surface-variant)]">{joinUrl}</p>
+      </article>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-base font-semibold text-[var(--on-surface)]">{t("host.lobby.rulesTitle")}</h3>
+        <article className="flex flex-col gap-3 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.missionsPerPlayer")}</span>
+            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
+              {t("host.lobby.missionsPerPlayerValue")}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
+            <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.missionPoints")}</span>
+            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
+              {t("host.lobby.missionPointsValue")}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
+            <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.accusationRules")}</span>
+            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--on-surface-variant)]">
+              {t("host.lobby.accusationRulesValue", {
+                success: game.accusationSuccessPoints,
+                failure: game.accusationFailurePoints,
+                limit: game.accusationLimit,
+              })}
+            </span>
+          </div>
+        </article>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-base font-semibold text-[var(--on-surface)]">
+          {t("host.lobby.playersTitle", { count: players.length })}
+        </h3>
+        {players.length === 0 ? (
+          <p className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 text-sm text-[var(--on-surface-variant)]">
+            {t("host.lobby.waiting")}
           </p>
         ) : (
-          <p className="text-sm text-[var(--muted)]">{t("host.lobby.qrLoading")}</p>
-        )}
-      </div>
-
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">
-          {t("host.lobby.playersTitle", { count: players.length })}
-        </p>
-        {players.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--muted)]">{t("host.lobby.waiting")}</p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="flex flex-col gap-3">
             {players.map((player) => (
-              <li key={player.id} className="rounded-lg border border-[var(--line)] p-3">
+              <li
+                key={player.id}
+                className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3"
+              >
                 <div className="flex items-center gap-3">
                   <AvatarBadge avatarId={player.avatarId} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-[family-name:var(--font-display)] text-xl text-[var(--ink)]">
-                      {player.nickname}
-                    </p>
-                    <p className="text-xs text-[var(--muted)]">
+                    <p className="truncate text-base font-semibold text-[var(--on-surface)]">{player.nickname}</p>
+                    <p className="text-xs text-[var(--on-surface-variant)]">
                       {player.uid === null ? t("host.lobby.reissueOpen") : t("host.lobby.bound")}
                     </p>
                   </div>
@@ -112,7 +164,7 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
                         setActionError(error instanceof Error ? error.message : String(error));
                       });
                     }}
-                    className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] disabled:opacity-50"
+                    className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-2 text-sm text-[var(--on-surface)] disabled:opacity-50"
                   >
                     {t("host.lobby.reissue")}
                   </button>
@@ -125,7 +177,7 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
                         setActionError(error instanceof Error ? error.message : String(error));
                       });
                     }}
-                    className="rounded-lg border border-red-400/50 bg-[#3a1515] px-3 py-2 text-sm text-[#ffb4b4] disabled:opacity-50"
+                    className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)] disabled:opacity-50"
                   >
                     {t("host.lobby.kick")}
                   </button>
@@ -135,35 +187,31 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
           </ul>
         )}
         {actionError ? (
-          <p className="mt-3 text-sm text-red-300" role="alert">
+          <p className="text-sm text-[var(--error)]" role="alert">
             {actionError}
           </p>
         ) : null}
-      </div>
+      </section>
 
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">{t("host.lobby.controlsTitle")}</p>
-        <button
-          type="button"
-          onClick={() => void copyJoinLink()}
-          className="mt-4 w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-base font-semibold text-[var(--ink)]"
-        >
-          {copied ? t("host.lobby.copied") : t("host.lobby.copyLink")}
-        </button>
-        <button
-          type="button"
-          disabled={busy || players.length === 0}
-          onClick={() => {
-            setActionError(null);
-            void onStart().catch((error: unknown) => {
-              setActionError(error instanceof Error ? error.message : String(error));
-            });
-          }}
-          className="mt-3 w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-50"
-        >
-          {busy ? t("host.lobby.starting") : t("host.lobby.start")}
-        </button>
-        {players.length === 0 ? <p className="mt-2 text-xs text-[var(--muted)]">{t("host.lobby.startHint")}</p> : null}
+      <div className="fixed bottom-0 left-0 right-0 z-10 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-2">
+          <button
+            type="button"
+            disabled={busy || players.length === 0}
+            onClick={() => {
+              setActionError(null);
+              void onStart().catch((error: unknown) => {
+                setActionError(error instanceof Error ? error.message : String(error));
+              });
+            }}
+            className="inline-flex w-full items-center justify-center rounded bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-50"
+          >
+            {busy ? t("host.lobby.starting") : t("host.lobby.start")}
+          </button>
+          {players.length === 0 ? (
+            <p className="text-center text-xs text-[var(--on-surface-variant)]">{t("host.lobby.startHint")}</p>
+          ) : null}
+        </div>
       </div>
     </section>
   );

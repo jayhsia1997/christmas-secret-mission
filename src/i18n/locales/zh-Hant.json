@@ -42,12 +42,25 @@
       "laterPhase": "此 Game 已在 {{phase}}。本票的 Lobby 設定已完成。"
     },
     "setup": {
-      "intro": "設定 Accusation Rewards、Accusation Limit，以及第 1–3 名的 Prize。Setup 不包含 Mission 編輯。",
+      "phaseEyebrow": "Host Setup",
+      "heading": "建立秘密任務遊戲",
+      "stepBadge": "步驟 1 / 2",
+      "intro": "設定 Accusation Rewards、Accusation Limit，以及第 1–3 名的 Prize。每位 Player 仍固定三項 Mission（簡單／中等／困難）。Setup 不包含 Mission Bank 編輯。",
+      "scoringTitle": "計分與指控規則",
+      "missionPointsLabel": "Mission 難度配分",
+      "missionPointsHint": "簡單 / 中等 / 困難",
+      "missionPointsValue": "10 / 20 / 30",
       "accusationRewardsTitle": "Accusation Rewards 與 Limit",
       "accusationRewardsHint": "預設：成功 +{{success}}、失敗 −{{failure}}、上限 {{limit}}。開啟 Lobby 後即凍結。",
-      "successPoints": "成功分數（給指控者）",
-      "failurePoints": "失敗分數（從指控者扣除）",
-      "accusationLimit": "每位 Player 的 Accusation Limit",
+      "successPoints": "Accusation 成功 Reward",
+      "successHint": "精準猜中他人 Mission 時給指控者",
+      "failurePoints": "Accusation 失敗 Reward",
+      "failureHint": "猜錯時從指控者扣除的分數",
+      "accusationLimit": "每人 Accusation Limit",
+      "limitHint": "整場可用的 Accusation 次數上限",
+      "stepDown": "減少 {{field}}",
+      "stepUp": "增加 {{field}}",
+      "prizesTitle": "Prizes",
       "prizeRank": "Prize — 第 {{rank}} 名",
       "prizeName": "Prize 名稱",
       "prizeDescription": "說明（選填）",
@@ -55,11 +68,22 @@
       "saving": "開啟 Lobby 中…"
     },
     "lobby": {
+      "phaseEyebrow": "Host Lobby",
+      "heading": "邀請玩家加入",
+      "waitingBadge": "等待玩家加入",
       "intro": "Lobby 已開啟。分享 Game Code 或 QR 讓 Player 加入。",
+      "scanHint": "讓派對現場玩家掃描加入",
       "gameCode": "Game Code",
       "qrTitle": "加入用 QR",
       "qrAlt": "Game Code {{code}} 的 QR code",
       "qrLoading": "產生 QR 中…",
+      "rulesTitle": "已凍結的場次規則",
+      "missionsPerPlayer": "每人分配 Mission 數",
+      "missionsPerPlayerValue": "3 項（簡單 + 中等 + 困難）",
+      "missionPoints": "Mission 配分",
+      "missionPointsValue": "10 / 20 / 30",
+      "accusationRules": "Accusation Rewards",
+      "accusationRulesValue": "+{{success}} / −{{failure}}（限 {{limit}} 次）",
       "controlsTitle": "Lobby 控制",
       "waiting": "Lobby 目前為空，或正在等待 Player 加入。",
       "playersTitle": "Players（{{count}}）",
@@ -69,7 +93,7 @@
       "kick": "移除",
       "copyLink": "複製加入連結",
       "copied": "已複製加入連結",
-      "start": "開始 Game",
+      "start": "分配 Mission 並開始",
       "starting": "開始中…",
       "startHint": "至少要有一位 Player 才能開始。"
     },
@@ -106,13 +130,15 @@
     },
     "reveal": {
       "phaseLabel": "Reveal",
-      "title": "Mission 揭曉",
-      "intro": "所有 Mission 與持有者已公開。需要時可覆寫 Prize 得主，再進入 Results。",
-      "missionsTitle": "Mission 與持有者（{{count}}）",
+      "title": "秘密任務大揭曉",
+      "intro": "所有 Mission 與持有者已公開。需要時可覆寫 Prize 得主，再顯示 Results 讓 Player 看到最終頁。",
+      "missionsTitle": "全員任務揭曉",
+      "playersCount": "共 {{count}} 位 Players",
       "missionsLoading": "載入 Mission 中…",
       "voided": "已作廢",
+      "missionMeta": "{{difficulty}} · {{points}} 分",
       "holderMissing": "持有者不明",
-      "scoresTitle": "Scores",
+      "scoresTitle": "積分排行榜",
       "prizesTitle": "Prize 得主",
       "prizesHint": "預設依 Score 排名。若要處理平手或現場調整，請在 Results 前覆寫。",
       "prizeRank": "第 {{rank}} 名 — {{name}}",
@@ -121,8 +147,8 @@
       "showing": "顯示 Results 中…"
     },
     "results": {
-      "title": "Results",
-      "intro": "本場 Game 的最終排行榜與 Prize 得主。"
+      "title": "最終結算",
+      "intro": "排行榜、Prize 與完整 Mission 揭曉 — 同一條長頁，現已對 Player 鎖定。"
     }
   },
   "player": {
@@ -260,10 +286,17 @@
   },
   "results": {
     "phaseLabel": "Results",
-    "leaderboardTitle": "排行榜",
+    "leaderboardTitle": "最終積分排行榜",
+    "leaderboardEmpty": "尚無 Players 可排名。",
     "prizesTitle": "Prizes",
     "prizeRank": "第 {{rank}} 名",
-    "recipientMissing": "尚未指定得主"
+    "recipientMissing": "尚未指定得主",
+    "missionsTitle": "全員任務揭曉",
+    "playersCount": "共 {{count}} 位 Players",
+    "missionsLoading": "載入 Mission 中…",
+    "voided": "已作廢",
+    "missionMeta": "{{difficulty}} · {{points}} 分",
+    "holderMissing": "持有者不明"
   },
   "firebase": {
     "unconfigured": "尚未設定 Firebase。請將 .env.example 複製為 .env.local 並填入 Vite Firebase 變數。"

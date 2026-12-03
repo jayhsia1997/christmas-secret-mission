@@ -42,12 +42,25 @@
       "laterPhase": "This Game is already in {{phase}}. Lobby setup for this ticket is complete."
     },
     "setup": {
-      "intro": "Configure Accusation Rewards, Accusation Limit, and Prizes for ranks 1–3. Mission editing is not part of Setup.",
+      "phaseEyebrow": "Host Setup",
+      "heading": "Create the secret-mission Game",
+      "stepBadge": "Step 1 / 2",
+      "intro": "Configure Accusation Rewards, Accusation Limit, and Prizes for ranks 1–3. Each Player still gets three Missions (Easy / Medium / Hard). Mission Bank editing is not part of Setup.",
+      "scoringTitle": "Scoring & Accusation rules",
+      "missionPointsLabel": "Mission Difficulty points",
+      "missionPointsHint": "Easy / Medium / Hard",
+      "missionPointsValue": "10 / 20 / 30",
       "accusationRewardsTitle": "Accusation Rewards & Limit",
       "accusationRewardsHint": "Defaults: success +{{success}}, failure −{{failure}}, limit {{limit}}. Frozen once Lobby opens.",
-      "successPoints": "Success points (awarded to accuser)",
-      "failurePoints": "Failure points (deducted from accuser)",
+      "successPoints": "Accusation success Reward",
+      "successHint": "Awarded to the accuser on a correct catch",
+      "failurePoints": "Accusation failure Reward",
+      "failureHint": "Points deducted from the accuser on a miss",
       "accusationLimit": "Accusation Limit per Player",
+      "limitHint": "Max Accusations each Player may make",
+      "stepDown": "Decrease {{field}}",
+      "stepUp": "Increase {{field}}",
+      "prizesTitle": "Prizes",
       "prizeRank": "Prize — rank {{rank}}",
       "prizeName": "Prize name",
       "prizeDescription": "Description (optional)",
@@ -55,11 +68,22 @@
       "saving": "Opening Lobby…"
     },
     "lobby": {
+      "phaseEyebrow": "Host Lobby",
+      "heading": "Invite Players",
+      "waitingBadge": "Waiting for Players",
       "intro": "Lobby is open. Share the Game Code or QR so Players can join.",
+      "scanHint": "Players scan this QR to join",
       "gameCode": "Game Code",
       "qrTitle": "Join QR",
       "qrAlt": "QR code for Game Code {{code}}",
       "qrLoading": "Generating QR…",
+      "rulesTitle": "Frozen Game rules",
+      "missionsPerPlayer": "Missions per Player",
+      "missionsPerPlayerValue": "3 (Easy + Medium + Hard)",
+      "missionPoints": "Mission points",
+      "missionPointsValue": "10 / 20 / 30",
+      "accusationRules": "Accusation Rewards",
+      "accusationRulesValue": "+{{success}} / −{{failure}} (limit {{limit}})",
       "controlsTitle": "Lobby controls",
       "waiting": "Lobby is empty or waiting for Players.",
       "playersTitle": "Players ({{count}})",
@@ -69,7 +93,7 @@
       "kick": "Remove",
       "copyLink": "Copy join link",
       "copied": "Join link copied",
-      "start": "Start Game",
+      "start": "Assign Missions and start",
       "starting": "Starting Game…",
       "startHint": "Need at least one Player before starting."
     },
@@ -106,13 +130,15 @@
     },
     "reveal": {
       "phaseLabel": "Reveal",
-      "title": "Mission Reveal",
-      "intro": "Every Mission and holder is visible. Adjust Prize recipients if needed, then show Results.",
-      "missionsTitle": "Missions and holders ({{count}})",
+      "title": "Secret Mission Reveal",
+      "intro": "Every Mission and holder is visible. Adjust Prize recipients if needed, then show Results so Players see the finale.",
+      "missionsTitle": "All Missions revealed",
+      "playersCount": "{{count}} Players",
       "missionsLoading": "Loading Missions…",
       "voided": "Voided",
+      "missionMeta": "{{difficulty}} · {{points}} pt",
       "holderMissing": "Holder unknown",
-      "scoresTitle": "Scores",
+      "scoresTitle": "Score leaderboard",
       "prizesTitle": "Prize recipients",
       "prizesHint": "Defaults follow Score rank. Override before Results if you need to handle ties or party calls.",
       "prizeRank": "Rank {{rank}} — {{name}}",
@@ -121,8 +147,8 @@
       "showing": "Showing Results…"
     },
     "results": {
-      "title": "Results",
-      "intro": "Final leaderboard and Prize winners for this Game."
+      "title": "Final Results",
+      "intro": "Leaderboard, Prizes, and the full Mission Reveal — same long page, now locked for Players."
     }
   },
   "player": {
@@ -260,10 +286,17 @@
   },
   "results": {
     "phaseLabel": "Results",
-    "leaderboardTitle": "Leaderboard",
+    "leaderboardTitle": "Final Score leaderboard",
+    "leaderboardEmpty": "No Players to rank.",
     "prizesTitle": "Prizes",
     "prizeRank": "Rank {{rank}}",
-    "recipientMissing": "No recipient"
+    "recipientMissing": "No recipient",
+    "missionsTitle": "All Missions revealed",
+    "playersCount": "{{count}} Players",
+    "missionsLoading": "Loading Missions…",
+    "voided": "Voided",
+    "missionMeta": "{{difficulty}} · {{points}} pt",
+    "holderMissing": "Holder unknown"
   },
   "firebase": {
     "unconfigured": "Firebase is not configured. Copy .env.example to .env.local and set the Vite Firebase variables."
