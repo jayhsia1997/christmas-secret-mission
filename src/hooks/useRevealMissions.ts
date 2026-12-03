@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { GameMission } from "../domain/game/types";
 import { firebaseInit } from "../firebase/client";
 import type { CatalogMission, PlayerMissionDocument } from "../firebase/missions/mapMission";
-import { mergeAllPlayerMissions, subscribeAllPlayerMissionItems, subscribeCatalog } from "../firebase/missions/repository";
+import {
+  mergeAllPlayerMissions,
+  subscribeAllPlayerMissionItems,
+  subscribeCatalog,
+} from "../firebase/missions/repository";
 
 export function useRevealMissions(gameId: string | null, playerIds: string[]) {
   const [catalog, setCatalog] = useState<CatalogMission[]>([]);

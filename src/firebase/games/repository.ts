@@ -68,7 +68,11 @@ export async function createHostGame(db: Firestore, input: { hostUid: string; ga
   return result.game;
 }
 
-async function persistCommandResult(db: Firestore, gameId: string, result: ReturnType<typeof applyCommand>): Promise<Game> {
+async function persistCommandResult(
+  db: Firestore,
+  gameId: string,
+  result: ReturnType<typeof applyCommand>
+): Promise<Game> {
   if (!result.ok) {
     throw new Error(result.reason);
   }
@@ -86,7 +90,7 @@ export async function configureHostPrizes(db: Firestore, game: Game, prizes: Pri
     applyCommand(game, {
       type: "ConfigurePrizes",
       prizes,
-    }),
+    })
   );
 }
 
@@ -100,7 +104,7 @@ export async function startHostGame(
   input?: {
     players?: Player[];
     missionBank?: MissionBankEntry[];
-  },
+  }
 ): Promise<{ game: Game; missions: GameMission[] }> {
   const players = input?.players ?? (await listPlayers(db, game.id));
   const missionBank = input?.missionBank ?? (await listMissionBank(db));
@@ -121,7 +125,10 @@ export async function startHostGame(
   const batch = writeBatch(db);
   for (const mission of result.missions) {
     batch.set(doc(db, "games", game.id, "catalog", mission.id), toCatalogDocument(mission));
-    batch.set(doc(db, "games", game.id, "playerMissions", mission.holderPlayerId, "items", mission.id), toPlayerMissionDocument(mission));
+    batch.set(
+      doc(db, "games", game.id, "playerMissions", mission.holderPlayerId, "items", mission.id),
+      toPlayerMissionDocument(mission)
+    );
   }
   batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
   await batch.commit();
@@ -187,7 +194,11 @@ export async function resumeHostGame(db: Firestore, game: Game): Promise<Game> {
   return result.game;
 }
 
-export async function adjustHostPlayerScore(db: Firestore, game: Game, input: { playerId: string; delta: number }): Promise<Player[]> {
+export async function adjustHostPlayerScore(
+  db: Firestore,
+  game: Game,
+  input: { playerId: string; delta: number }
+): Promise<Player[]> {
   return runTransaction(db, async (tx) => {
     const gameSnap = await tx.get(gameRef(db, game.id));
     if (!gameSnap.exists()) {
@@ -207,7 +218,7 @@ export async function adjustHostPlayerScore(db: Firestore, game: Game, input: { 
         submissions: [],
         accusations: [],
       },
-      { type: "AdjustScore", playerId: input.playerId, delta: input.delta },
+      { type: "AdjustScore", playerId: input.playerId, delta: input.delta }
     );
     if (!result.ok) {
       throw new Error(result.reason);
@@ -226,7 +237,7 @@ export async function adjustHostPlayerScore(db: Firestore, game: Game, input: { 
 export async function endHostInProgress(
   db: Firestore,
   game: Game,
-  input: { bulkDismissPending: boolean },
+  input: { bulkDismissPending: boolean }
 ): Promise<{
   game: Game;
   players: Player[];
@@ -238,7 +249,7 @@ export async function endHostInProgress(
   const accusations = await listGameAccusations(db, game.id);
   const result = applyHostLiveCommand(
     { game, players, submissions, accusations },
-    { type: "EndInProgress", bulkDismissPending: input.bulkDismissPending },
+    { type: "EndInProgress", bulkDismissPending: input.bulkDismissPending }
   );
   if (!result.ok) {
     throw new Error(result.reason);
@@ -269,15 +280,11 @@ export async function endHostInProgress(
   return result;
 }
 
-export async function showHostResults(
-  db: Firestore,
-  game: Game,
-  recipients?: PrizeRecipient[],
-): Promise<Game> {
+export async function showHostResults(db: Firestore, game: Game, recipients?: PrizeRecipient[]): Promise<Game> {
   const players = await listPlayers(db, game.id);
   const result = applyRevealResultsCommand(
     { game, players },
-    recipients ? { type: "ShowResults", recipients } : { type: "ShowResults" },
+    recipients ? { type: "ShowResults", recipients } : { type: "ShowResults" }
   );
   if (!result.ok) {
     throw new Error(result.reason);

@@ -62,12 +62,7 @@ export async function getOpenGame(db: Firestore, gameId: string): Promise<Game |
   }
 
   const game = fromGameDocument(snapshot.id, snapshot.data() as GameDocument);
-  if (
-    game.phase !== "Lobby" &&
-    game.phase !== "InProgress" &&
-    game.phase !== "Reveal" &&
-    game.phase !== "Results"
-  ) {
+  if (game.phase !== "Lobby" && game.phase !== "InProgress" && game.phase !== "Reveal" && game.phase !== "Results") {
     return null;
   }
 
@@ -111,7 +106,7 @@ export async function joinOrClaimPlayer(
     uid: string;
     nickname: string;
     avatarId: string;
-  },
+  }
 ): Promise<Player> {
   const playerId = nicknameKey(input.nickname);
 
@@ -136,7 +131,9 @@ export async function joinOrClaimPlayer(
     }
 
     const seatSnap = await tx.get(playerRef(db, game.id, playerId));
-    const knownPlayers: Player[] = seatSnap.exists() ? [fromPlayerDocument(seatSnap.id, seatSnap.data() as PlayerDocument)] : [];
+    const knownPlayers: Player[] = seatSnap.exists()
+      ? [fromPlayerDocument(seatSnap.id, seatSnap.data() as PlayerDocument)]
+      : [];
 
     if (seatSnap.exists()) {
       const existing = knownPlayers[0];
@@ -150,7 +147,7 @@ export async function joinOrClaimPlayer(
           type: "ClaimPlayerSeat",
           playerId,
           uid: input.uid,
-        },
+        }
       );
       if (!result.ok) {
         throw new Error(result.reason);
@@ -171,7 +168,7 @@ export async function joinOrClaimPlayer(
         uid: input.uid,
         nickname: input.nickname,
         avatarId: input.avatarId,
-      },
+      }
     );
     if (!result.ok) {
       throw new Error(result.reason);

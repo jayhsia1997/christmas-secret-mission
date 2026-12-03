@@ -230,7 +230,7 @@ export function usePlayerJoin(initialCode: string | null) {
         setBusy(false);
       }
     },
-    [game, uid],
+    [game, uid]
   );
 
   const switchPlayer = useCallback(async () => {

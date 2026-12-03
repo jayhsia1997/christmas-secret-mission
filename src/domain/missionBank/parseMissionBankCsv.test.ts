@@ -35,8 +35,12 @@ describe("parseMissionBankCsv", () => {
   });
 
   it("rejects rows with unknown Difficulty or non-numeric points", () => {
-    expect(() => parseMissionBankCsv(`id,level,points,description_en,description_zh\nE01,legendary,10,A,B\n`)).toThrow(/Difficulty/i);
+    expect(() => parseMissionBankCsv(`id,level,points,description_en,description_zh\nE01,legendary,10,A,B\n`)).toThrow(
+      /Difficulty/i
+    );
 
-    expect(() => parseMissionBankCsv(`id,level,points,description_en,description_zh\nE01,easy,ten,A,B\n`)).toThrow(/points/i);
+    expect(() => parseMissionBankCsv(`id,level,points,description_en,description_zh\nE01,easy,ten,A,B\n`)).toThrow(
+      /points/i
+    );
   });
 });

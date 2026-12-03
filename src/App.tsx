@@ -1,24 +1,24 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
-import { AppLayout } from './components/AppLayout'
-import { firebaseInit } from './firebase/client'
-import { HomePage } from './pages/HomePage'
-import { HostPage } from './pages/HostPage'
-import { PlayerPage } from './pages/PlayerPage'
-import { RulesPage } from './pages/RulesPage'
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { AppLayout } from "./components/AppLayout";
+import { firebaseInit } from "./firebase/client";
+import { HomePage } from "./pages/HomePage";
+import { HostPage } from "./pages/HostPage";
+import { PlayerPage } from "./pages/PlayerPage";
+import { RulesPage } from "./pages/RulesPage";
 
 function FirebaseStatus() {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
 
   if (firebaseInit.ok) {
-    return null
+    return null;
   }
 
   return (
     <p className="firebase-banner" role="status">
-      {t('firebase.unconfigured')}
+      {t("firebase.unconfigured")}
     </p>
-  )
+  );
 }
 
 export default function App() {
@@ -35,5 +35,5 @@ export default function App() {
         </Route>
       </Routes>
     </BrowserRouter>
-  )
+  );
 }

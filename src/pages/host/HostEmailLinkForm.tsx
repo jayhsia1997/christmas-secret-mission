@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn, sendHostEmailLink } from "../../firebase/auth/emailLink";
+import {
+  completeHostEmailLinkSignIn,
+  isHostEmailSignInLink,
+  readEmailForSignIn,
+  sendHostEmailLink,
+} from "../../firebase/auth/emailLink";
 import { firebaseInit } from "../../firebase/client";
 
 type Props = {
@@ -76,7 +81,11 @@ export function HostEmailLinkForm({ needEmailForLink }: Props) {
         disabled={status === "sending" || status === "completing"}
         className="rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
       >
-        {needEmailForLink ? t("host.auth.completeSignIn") : status === "sending" ? t("host.auth.sending") : t("host.auth.sendLink")}
+        {needEmailForLink
+          ? t("host.auth.completeSignIn")
+          : status === "sending"
+            ? t("host.auth.sending")
+            : t("host.auth.sendLink")}
       </button>
     </form>
   );

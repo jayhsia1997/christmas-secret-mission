@@ -1,11 +1,5 @@
 import { defaultPrizeRecipients } from "./defaultPrizeRecipients";
-import type {
-  Game,
-  Player,
-  PrizeRecipient,
-  RevealResultsCommand,
-  RevealResultsCommandResult,
-} from "./types";
+import type { Game, Player, PrizeRecipient, RevealResultsCommand, RevealResultsCommandResult } from "./types";
 
 export type RevealResultsCommandContext = {
   game: Game;
@@ -39,7 +33,7 @@ function normalizeRecipients(recipients: PrizeRecipient[], players: Player[]): P
 
 export function applyRevealResultsCommand(
   context: RevealResultsCommandContext,
-  command: RevealResultsCommand,
+  command: RevealResultsCommand
 ): RevealResultsCommandResult {
   const { game, players } = context;
 

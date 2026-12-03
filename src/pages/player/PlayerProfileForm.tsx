@@ -50,7 +50,9 @@ export function PlayerProfileForm({ busy, onSubmit }: Props) {
                 onClick={() => setAvatarId(id)}
                 aria-pressed={selected}
                 className={`rounded-xl border px-2 py-3 text-center text-sm ${
-                  selected ? "border-[var(--focus)] bg-[var(--bg-elevated)] text-[var(--ink)]" : "border-[var(--line)] text-[var(--muted)]"
+                  selected
+                    ? "border-[var(--focus)] bg-[var(--bg-elevated)] text-[var(--ink)]"
+                    : "border-[var(--line)] text-[var(--muted)]"
                 }`}
               >
                 <span className="mx-auto block w-fit">

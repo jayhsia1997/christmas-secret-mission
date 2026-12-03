@@ -14,10 +14,17 @@ function requiredEnv(name: string): string {
 }
 
 function resolveProjectId(): string {
-  const projectId = (process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT ?? process.env.FIREBASE_PROJECT_ID ?? "").trim();
+  const projectId = (
+    process.env.GCLOUD_PROJECT ??
+    process.env.GOOGLE_CLOUD_PROJECT ??
+    process.env.FIREBASE_PROJECT_ID ??
+    ""
+  ).trim();
 
   if (!projectId) {
-    throw new Error("Missing project id. Export GCLOUD_PROJECT=christmas-secret-mission (or GOOGLE_CLOUD_PROJECT / FIREBASE_PROJECT_ID).");
+    throw new Error(
+      "Missing project id. Export GCLOUD_PROJECT=christmas-secret-mission (or GOOGLE_CLOUD_PROJECT / FIREBASE_PROJECT_ID)."
+    );
   }
 
   return projectId;

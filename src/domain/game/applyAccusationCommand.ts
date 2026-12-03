@@ -47,7 +47,10 @@ function correctCatch(missions: GameMission[], accusedPlayerId: string, missionI
   return held;
 }
 
-export function applyAccusationCommand(context: AccusationCommandContext, command: AccusationCommand): AccusationCommandResult {
+export function applyAccusationCommand(
+  context: AccusationCommandContext,
+  command: AccusationCommand
+): AccusationCommandResult {
   const { game, players, missions, accusations } = context;
 
   switch (command.type) {

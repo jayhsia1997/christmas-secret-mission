@@ -1,4 +1,13 @@
-import { collection, doc, onSnapshot, query, runTransaction, where, type Firestore, type Unsubscribe } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  runTransaction,
+  where,
+  type Firestore,
+  type Unsubscribe,
+} from "firebase/firestore";
 import {
   ACCUSATION_FAILURE_POINTS,
   ACCUSATION_SUCCESS_POINTS,
@@ -44,9 +53,11 @@ export function subscribeAccusations(
   db: Firestore,
   gameId: string,
   onAccusations: (accusations: Accusation[]) => void,
-  playerUid?: string,
+  playerUid?: string
 ): Unsubscribe {
-  const source = playerUid ? query(accusationsCollection(db, gameId), where("uid", "==", playerUid)) : accusationsCollection(db, gameId);
+  const source = playerUid
+    ? query(accusationsCollection(db, gameId), where("uid", "==", playerUid))
+    : accusationsCollection(db, gameId);
 
   return onSnapshot(source, (snapshot) => {
     onAccusations(snapshot.docs.map((item) => fromAccusationDocument(item.id, item.data() as AccusationDocument)));
@@ -77,7 +88,7 @@ export async function createPlayerAccusation(
     accuser: Player;
     accused: Player;
     catalogMission: CatalogMission;
-  },
+  }
 ): Promise<Accusation> {
   const uid = input.accuser.uid?.trim();
   if (!uid) {
@@ -111,8 +122,8 @@ export async function createPlayerAccusation(
 
     const slotSnaps = await Promise.all(
       Array.from({ length: MAX_ACCUSATIONS_PER_PLAYER }, (_, slot) =>
-        tx.get(accusationRef(db, game.id, accusationSlotId(input.accuser.id, slot))),
-      ),
+        tx.get(accusationRef(db, game.id, accusationSlotId(input.accuser.id, slot)))
+      )
     );
     const knownAccusations = slotSnaps
       .filter((snap) => snap.exists())
@@ -136,7 +147,7 @@ export async function createPlayerAccusation(
         accuserPlayerId: input.accuser.id,
         accusedPlayerId: input.accused.id,
         missionId: catalogMission.id,
-      },
+      }
     );
     if (!result.ok) {
       throw new Error(result.reason);
@@ -195,7 +206,7 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
         missions: [assumedHeld],
         accusations: [existing],
       },
-      { type: "UpholdAccusation", accusationId: pending.id },
+      { type: "UpholdAccusation", accusationId: pending.id }
     );
     if (!result.ok) {
       throw new Error(result.reason);
@@ -256,7 +267,7 @@ async function finalizeFailedAccusation(db: Firestore, game: Game, pending: Accu
         ],
         accusations: [existing],
       },
-      { type: "DismissAccusation", accusationId: pending.id },
+      { type: "DismissAccusation", accusationId: pending.id }
     );
     if (!result.ok) {
       throw new Error(result.reason);

@@ -1,26 +1,26 @@
-import { describe, expect, it } from 'vitest'
-import { applyCommand } from './applyCommand'
-import type { Difficulty, Game, MissionBankEntry, Player, Prize } from './types'
+import { describe, expect, it } from "vitest";
+import { applyCommand } from "./applyCommand";
+import type { Difficulty, Game, MissionBankEntry, Player, Prize } from "./types";
 
 const prizes: Prize[] = [
-  { rank: 1, name: 'Gold cocoa', description: 'Fancy mug' },
-  { rank: 2, name: 'Silver scarf' },
-  { rank: 3, name: 'Bronze socks' },
-]
+  { rank: 1, name: "Gold cocoa", description: "Fancy mug" },
+  { rank: 2, name: "Silver scarf" },
+  { rank: 3, name: "Bronze socks" },
+];
 
 function createdGame(overrides: Partial<Game> = {}): Game {
   return {
-    id: 'game-1',
-    hostUid: 'host-1',
-    gameCode: 'AB12CD',
-    phase: 'Setup',
+    id: "game-1",
+    hostUid: "host-1",
+    gameCode: "AB12CD",
+    phase: "Setup",
     prizes: [],
     prizeRecipients: null,
     paused: false,
     startedAtMs: null,
     suggestedDurationMinutes: 60,
     ...overrides,
-  }
+  };
 }
 
 function player(id: string): Player {
@@ -28,293 +28,283 @@ function player(id: string): Player {
     id,
     uid: `uid-${id}`,
     nickname: id,
-    avatarId: 'holly',
+    avatarId: "holly",
     score: 0,
-  }
+  };
 }
 
-function bankEntry(
-  id: string,
-  difficulty: Difficulty,
-  points: number,
-): MissionBankEntry {
+function bankEntry(id: string, difficulty: Difficulty, points: number): MissionBankEntry {
   return {
     id,
     difficulty,
     points,
     descriptionEn: `${id} en`,
     descriptionZh: `${id} zh`,
-  }
+  };
 }
 
 function bankForPlayers(playerCount: number): MissionBankEntry[] {
-  const entries: MissionBankEntry[] = []
+  const entries: MissionBankEntry[] = [];
   for (let i = 0; i < playerCount; i += 1) {
-    entries.push(bankEntry(`E${i}`, 'Easy', 10))
-    entries.push(bankEntry(`M${i}`, 'Medium', 20))
-    entries.push(bankEntry(`H${i}`, 'Hard', 30))
+    entries.push(bankEntry(`E${i}`, "Easy", 10));
+    entries.push(bankEntry(`M${i}`, "Medium", 20));
+    entries.push(bankEntry(`H${i}`, "Hard", 30));
   }
-  return entries
+  return entries;
 }
 
-describe('applyCommand', () => {
-  it('creates a Game in Setup owned by the Host', () => {
+describe("applyCommand", () => {
+  it("creates a Game in Setup owned by the Host", () => {
     const result = applyCommand(null, {
-      type: 'CreateGame',
-      gameId: 'game-1',
-      hostUid: 'host-1',
-      gameCode: 'AB12CD',
-    })
+      type: "CreateGame",
+      gameId: "game-1",
+      hostUid: "host-1",
+      gameCode: "AB12CD",
+    });
 
     expect(result).toEqual({
       ok: true,
       game: {
-        id: 'game-1',
-        hostUid: 'host-1',
-        gameCode: 'AB12CD',
-        phase: 'Setup',
+        id: "game-1",
+        hostUid: "host-1",
+        gameCode: "AB12CD",
+        phase: "Setup",
         prizes: [],
         prizeRecipients: null,
         paused: false,
         startedAtMs: null,
         suggestedDurationMinutes: 60,
       },
-    })
-  })
+    });
+  });
 
-  it('rejects CreateGame when a Game already exists', () => {
+  it("rejects CreateGame when a Game already exists", () => {
     const result = applyCommand(createdGame(), {
-      type: 'CreateGame',
-      gameId: 'game-2',
-      hostUid: 'host-2',
-      gameCode: 'ZZ99YY',
-    })
+      type: "CreateGame",
+      gameId: "game-2",
+      hostUid: "host-2",
+      gameCode: "ZZ99YY",
+    });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'Game already exists',
-    })
-  })
+      reason: "Game already exists",
+    });
+  });
 
-  it('rejects CreateGame when hostUid or gameCode is blank', () => {
+  it("rejects CreateGame when hostUid or gameCode is blank", () => {
     expect(
       applyCommand(null, {
-        type: 'CreateGame',
-        gameId: 'game-1',
-        hostUid: '  ',
-        gameCode: 'AB12CD',
-      }),
-    ).toEqual({ ok: false, reason: 'hostUid is required' })
+        type: "CreateGame",
+        gameId: "game-1",
+        hostUid: "  ",
+        gameCode: "AB12CD",
+      })
+    ).toEqual({ ok: false, reason: "hostUid is required" });
 
     expect(
       applyCommand(null, {
-        type: 'CreateGame',
-        gameId: 'game-1',
-        hostUid: 'host-1',
-        gameCode: '',
-      }),
-    ).toEqual({ ok: false, reason: 'gameCode is required' })
-  })
+        type: "CreateGame",
+        gameId: "game-1",
+        hostUid: "host-1",
+        gameCode: "",
+      })
+    ).toEqual({ ok: false, reason: "gameCode is required" });
+  });
 
-  it('configures Prizes for ranks 1–3 during Setup', () => {
+  it("configures Prizes for ranks 1–3 during Setup", () => {
     const result = applyCommand(createdGame(), {
-      type: 'ConfigurePrizes',
+      type: "ConfigurePrizes",
       prizes,
-    })
+    });
 
     expect(result).toEqual({
       ok: true,
       game: createdGame({ prizes }),
-    })
-  })
+    });
+  });
 
-  it('rejects ConfigurePrizes outside Setup', () => {
-    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
-      type: 'ConfigurePrizes',
+  it("rejects ConfigurePrizes outside Setup", () => {
+    const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
+      type: "ConfigurePrizes",
       prizes: [
-        { rank: 1, name: 'A' },
-        { rank: 2, name: 'B' },
-        { rank: 3, name: 'C' },
+        { rank: 1, name: "A" },
+        { rank: 2, name: "B" },
+        { rank: 3, name: "C" },
       ],
-    })
+    });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'Prizes can only be configured during Setup',
-    })
-  })
+      reason: "Prizes can only be configured during Setup",
+    });
+  });
 
-  it('rejects ConfigurePrizes when ranks 1–3 names are incomplete', () => {
+  it("rejects ConfigurePrizes when ranks 1–3 names are incomplete", () => {
     const result = applyCommand(createdGame(), {
-      type: 'ConfigurePrizes',
+      type: "ConfigurePrizes",
       prizes: [
-        { rank: 1, name: 'Gold' },
-        { rank: 2, name: '  ' },
-        { rank: 3, name: 'Bronze' },
+        { rank: 1, name: "Gold" },
+        { rank: 2, name: "  " },
+        { rank: 3, name: "Bronze" },
       ],
-    })
+    });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'Prize name is required for ranks 1–3',
-    })
-  })
+      reason: "Prize name is required for ranks 1–3",
+    });
+  });
 
-  it('opens Lobby from Setup after create', () => {
+  it("opens Lobby from Setup after create", () => {
     const result = applyCommand(createdGame({ prizes }), {
-      type: 'OpenLobby',
-    })
+      type: "OpenLobby",
+    });
 
     expect(result).toEqual({
       ok: true,
-      game: createdGame({ phase: 'Lobby', prizes }),
-    })
-  })
+      game: createdGame({ phase: "Lobby", prizes }),
+    });
+  });
 
-  it('rejects OpenLobby when phase is not Setup', () => {
+  it("rejects OpenLobby when phase is not Setup", () => {
     expect(
-      applyCommand(createdGame({ phase: 'Lobby', prizes }), {
-        type: 'OpenLobby',
-      }),
+      applyCommand(createdGame({ phase: "Lobby", prizes }), {
+        type: "OpenLobby",
+      })
     ).toEqual({
       ok: false,
-      reason: 'Lobby can only be opened from Setup',
-    })
+      reason: "Lobby can only be opened from Setup",
+    });
 
     expect(
-      applyCommand(createdGame({ phase: 'InProgress', prizes }), {
-        type: 'OpenLobby',
-      }),
+      applyCommand(createdGame({ phase: "InProgress", prizes }), {
+        type: "OpenLobby",
+      })
     ).toEqual({
       ok: false,
-      reason: 'Lobby can only be opened from Setup',
-    })
-  })
+      reason: "Lobby can only be opened from Setup",
+    });
+  });
 
-  it('rejects OpenLobby when Prizes are not configured', () => {
-    const result = applyCommand(createdGame(), { type: 'OpenLobby' })
+  it("rejects OpenLobby when Prizes are not configured", () => {
+    const result = applyCommand(createdGame(), { type: "OpenLobby" });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'Prizes for ranks 1–3 are required before Lobby',
-    })
-  })
+      reason: "Prizes for ranks 1–3 are required before Lobby",
+    });
+  });
 
-  it('rejects commands that require an existing Game', () => {
-    expect(applyCommand(null, { type: 'OpenLobby' })).toEqual({
+  it("rejects commands that require an existing Game", () => {
+    expect(applyCommand(null, { type: "OpenLobby" })).toEqual({
       ok: false,
-      reason: 'Game does not exist',
-    })
+      reason: "Game does not exist",
+    });
 
     expect(
       applyCommand(null, {
-        type: 'ConfigurePrizes',
+        type: "ConfigurePrizes",
         prizes,
-      }),
+      })
     ).toEqual({
       ok: false,
-      reason: 'Game does not exist',
-    })
-  })
+      reason: "Game does not exist",
+    });
+  });
 
-  it('rejects StartGame when phase is not Lobby', () => {
-    const result = applyCommand(createdGame({ phase: 'Setup', prizes }), {
-      type: 'StartGame',
+  it("rejects StartGame when phase is not Lobby", () => {
+    const result = applyCommand(createdGame({ phase: "Setup", prizes }), {
+      type: "StartGame",
       players: [
         {
-          id: 'alice',
-          uid: 'u1',
-          nickname: 'Alice',
-          avatarId: 'holly',
+          id: "alice",
+          uid: "u1",
+          nickname: "Alice",
+          avatarId: "holly",
           score: 0,
         },
       ],
       missionBank: [],
-    })
+    });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'Game can only be started from Lobby',
-    })
-  })
+      reason: "Game can only be started from Lobby",
+    });
+  });
 
-  it('rejects StartGame when there are no Players', () => {
-    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
-      type: 'StartGame',
+  it("rejects StartGame when there are no Players", () => {
+    const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
+      type: "StartGame",
       players: [],
       missionBank: [],
-    })
+    });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'At least one Player is required to start',
-    })
-  })
+      reason: "At least one Player is required to start",
+    });
+  });
 
-  it('rejects StartGame when Mission Bank cannot cover one E/M/H per Player', () => {
-    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
-      type: 'StartGame',
-      players: [player('alice'), player('bob')],
+  it("rejects StartGame when Mission Bank cannot cover one E/M/H per Player", () => {
+    const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
+      type: "StartGame",
+      players: [player("alice"), player("bob")],
       missionBank: [
-        bankEntry('E0', 'Easy', 10),
-        bankEntry('M0', 'Medium', 20),
-        bankEntry('M1', 'Medium', 20),
-        bankEntry('H0', 'Hard', 30),
-        bankEntry('H1', 'Hard', 30),
+        bankEntry("E0", "Easy", 10),
+        bankEntry("M0", "Medium", 20),
+        bankEntry("M1", "Medium", 20),
+        bankEntry("H0", "Hard", 30),
+        bankEntry("H1", "Hard", 30),
       ],
-    })
+    });
 
     expect(result).toEqual({
       ok: false,
-      reason: 'Mission Bank does not have enough Missions for every Player',
-    })
-  })
+      reason: "Mission Bank does not have enough Missions for every Player",
+    });
+  });
 
-  it('starts In Progress with one Easy, Medium, and Hard Mission per Player and no reused texts', () => {
-    const players = [player('alice'), player('bob')]
-    const missionBank = bankForPlayers(2)
-    let tick = 0
+  it("starts In Progress with one Easy, Medium, and Hard Mission per Player and no reused texts", () => {
+    const players = [player("alice"), player("bob")];
+    const missionBank = bankForPlayers(2);
+    let tick = 0;
     const random = () => {
-      tick += 1
-      return (tick % 10) / 10
-    }
+      tick += 1;
+      return (tick % 10) / 10;
+    };
 
-    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
-      type: 'StartGame',
+    const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
+      type: "StartGame",
       players,
       missionBank,
       random,
       nowMs: 1_700_000_000_000,
-    })
+    });
 
-    expect(result.ok).toBe(true)
+    expect(result.ok).toBe(true);
     if (!result.ok) {
-      return
+      return;
     }
 
-    expect(result.game.phase).toBe('InProgress')
-    expect(result.game.startedAtMs).toBe(1_700_000_000_000)
-    expect(result.game.suggestedDurationMinutes).toBe(60)
-    expect(result.missions).toHaveLength(6)
+    expect(result.game.phase).toBe("InProgress");
+    expect(result.game.startedAtMs).toBe(1_700_000_000_000);
+    expect(result.game.suggestedDurationMinutes).toBe(60);
+    expect(result.missions).toHaveLength(6);
 
-    const bankIds = result.missions!.map((mission) => mission.bankId)
-    expect(new Set(bankIds).size).toBe(6)
+    const bankIds = result.missions!.map((mission) => mission.bankId);
+    expect(new Set(bankIds).size).toBe(6);
 
     for (const seat of players) {
-      const held = result.missions!.filter(
-        (mission) => mission.holderPlayerId === seat.id,
-      )
-      expect(held.map((mission) => mission.difficulty).sort()).toEqual([
-        'Easy',
-        'Hard',
-        'Medium',
-      ])
-      expect(held.every((mission) => mission.voided === false)).toBe(true)
+      const held = result.missions!.filter((mission) => mission.holderPlayerId === seat.id);
+      expect(held.map((mission) => mission.difficulty).sort()).toEqual(["Easy", "Hard", "Medium"]);
+      expect(held.every((mission) => mission.voided === false)).toBe(true);
     }
 
     for (const mission of result.missions!) {
-      const source = missionBank.find((entry) => entry.id === mission.bankId)
-      expect(source).toBeTruthy()
+      const source = missionBank.find((entry) => entry.id === mission.bankId);
+      expect(source).toBeTruthy();
       expect(mission).toMatchObject({
         id: mission.bankId,
         difficulty: source!.difficulty,
@@ -322,7 +312,7 @@ describe('applyCommand', () => {
         descriptionEn: source!.descriptionEn,
         descriptionZh: source!.descriptionZh,
         voided: false,
-      })
+      });
     }
-  })
-})
+  });
+});

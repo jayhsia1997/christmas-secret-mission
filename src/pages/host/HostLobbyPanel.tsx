@@ -58,14 +58,20 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
         <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">{t("host.lobby.gameCode")}</p>
-        <p className="mt-2 font-[family-name:var(--font-display)] text-4xl tracking-[0.2em] text-[var(--ink)]">{game.gameCode}</p>
+        <p className="mt-2 font-[family-name:var(--font-display)] text-4xl tracking-[0.2em] text-[var(--ink)]">
+          {game.gameCode}
+        </p>
         <p className="mt-3 break-all text-sm text-[var(--muted)]">{joinUrl}</p>
       </div>
 
       <div className="flex flex-col items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
         <p className="text-sm font-semibold text-[var(--ink)]">{t("host.lobby.qrTitle")}</p>
         {qrDataUrl ? (
-          <img src={qrDataUrl} alt={t("host.lobby.qrAlt", { code: game.gameCode })} className="h-60 w-60 rounded-lg bg-[var(--ink)]" />
+          <img
+            src={qrDataUrl}
+            alt={t("host.lobby.qrAlt", { code: game.gameCode })}
+            className="h-60 w-60 rounded-lg bg-[var(--ink)]"
+          />
         ) : qrError ? (
           <p className="text-sm text-red-300" role="alert">
             {qrError}
@@ -76,7 +82,9 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
       </div>
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">{t("host.lobby.playersTitle", { count: players.length })}</p>
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {t("host.lobby.playersTitle", { count: players.length })}
+        </p>
         {players.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{t("host.lobby.waiting")}</p>
         ) : (
@@ -86,7 +94,9 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
                 <div className="flex items-center gap-3">
                   <AvatarBadge avatarId={player.avatarId} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-[family-name:var(--font-display)] text-xl text-[var(--ink)]">{player.nickname}</p>
+                    <p className="truncate font-[family-name:var(--font-display)] text-xl text-[var(--ink)]">
+                      {player.nickname}
+                    </p>
                     <p className="text-xs text-[var(--muted)]">
                       {player.uid === null ? t("host.lobby.reissueOpen") : t("host.lobby.bound")}
                     </p>
@@ -153,9 +163,7 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
         >
           {busy ? t("host.lobby.starting") : t("host.lobby.start")}
         </button>
-        {players.length === 0 ? (
-          <p className="mt-2 text-xs text-[var(--muted)]">{t("host.lobby.startHint")}</p>
-        ) : null}
+        {players.length === 0 ? <p className="mt-2 text-xs text-[var(--muted)]">{t("host.lobby.startHint")}</p> : null}
       </div>
     </section>
   );

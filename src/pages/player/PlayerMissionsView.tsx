@@ -53,7 +53,7 @@ export function PlayerMissionsView({
 
   const orderedMissions = useMemo(
     () => [...missions].sort((a, b) => DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty)),
-    [missions],
+    [missions]
   );
 
   const orderedCatalog = useMemo(
@@ -65,17 +65,20 @@ export function PlayerMissionsView({
         }
         return a.id.localeCompare(b.id);
       }),
-    [catalog],
+    [catalog]
   );
 
   const targets = useMemo(
     () => players.filter((player) => player.id !== selfId).sort((a, b) => a.nickname.localeCompare(b.nickname)),
-    [players, selfId],
+    [players, selfId]
   );
 
   const ownAccusations = useMemo(
-    () => accusations.filter((accusation) => accusation.accuserPlayerId === selfId).sort((a, b) => a.id.localeCompare(b.id)),
-    [accusations, selfId],
+    () =>
+      accusations
+        .filter((accusation) => accusation.accuserPlayerId === selfId)
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    [accusations, selfId]
   );
 
   const filteredCatalog = useMemo(() => {
@@ -127,10 +130,14 @@ export function PlayerMissionsView({
                   <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
                     {t(`player.play.difficulty.${mission.difficulty}`)} · {mission.points}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">{missionDescription(mission, locale)}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
+                    {missionDescription(mission, locale)}
+                  </p>
                   {mission.voided ? <p className="mt-2 text-xs text-red-300">{t("player.play.voided")}</p> : null}
                   {submission ? (
-                    <p className="mt-2 text-xs text-[var(--muted)]">{t(`player.play.submission.${submission.status}`)}</p>
+                    <p className="mt-2 text-xs text-[var(--muted)]">
+                      {t(`player.play.submission.${submission.status}`)}
+                    </p>
                   ) : null}
                   {canSubmit ? (
                     <button
@@ -261,7 +268,10 @@ export function PlayerMissionsView({
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {orderedCatalog.map((mission) => (
-              <li key={mission.id} className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm text-[var(--ink)]">
+              <li
+                key={mission.id}
+                className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm text-[var(--ink)]"
+              >
                 <span className="text-xs text-[var(--muted)]">{t(`player.play.difficulty.${mission.difficulty}`)}</span>
                 <p className="mt-1 leading-relaxed">{missionDescription(mission, locale)}</p>
               </li>

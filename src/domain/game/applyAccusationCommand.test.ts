@@ -82,8 +82,8 @@ describe("applyAccusationCommand CreateAccusation", () => {
           accuserPlayerId: "alice",
           accusedPlayerId: "bob",
           missionId: "E0",
-        },
-      ),
+        }
+      )
     ).toEqual({
       ok: true,
       players: seats,
@@ -113,8 +113,8 @@ describe("applyAccusationCommand CreateAccusation", () => {
           accuserPlayerId: "alice",
           accusedPlayerId: "bob",
           missionId: "E0",
-        },
-      ),
+        }
+      )
     ).toEqual({
       ok: false,
       reason: `Each Player may make at most ${MAX_ACCUSATIONS_PER_PLAYER} Accusations per Game`,
@@ -132,11 +132,14 @@ describe("applyAccusationCommand ResolveAccusation", () => {
           missions: [mission()],
           accusations: [pendingAccusation()],
         },
-        { type: "ResolveAccusation", accusationId: "alice__0" },
-      ),
+        { type: "ResolveAccusation", accusationId: "alice__0" }
+      )
     ).toEqual({
       ok: true,
-      players: [player({ score: 5 + ACCUSATION_SUCCESS_POINTS }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
+      players: [
+        player({ score: 5 + ACCUSATION_SUCCESS_POINTS }),
+        player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 }),
+      ],
       missions: [mission({ voided: true })],
       accusations: [pendingAccusation({ status: "upheld" })],
     });
@@ -151,11 +154,14 @@ describe("applyAccusationCommand ResolveAccusation", () => {
           missions: [mission({ holderPlayerId: "alice" })],
           accusations: [pendingAccusation()],
         },
-        { type: "ResolveAccusation", accusationId: "alice__0" },
-      ),
+        { type: "ResolveAccusation", accusationId: "alice__0" }
+      )
     ).toEqual({
       ok: true,
-      players: [player({ score: 12 - ACCUSATION_FAILURE_POINTS }), player({ id: "bob", uid: "anon-2", nickname: "Bob" })],
+      players: [
+        player({ score: 12 - ACCUSATION_FAILURE_POINTS }),
+        player({ id: "bob", uid: "anon-2", nickname: "Bob" }),
+      ],
       missions: [mission({ holderPlayerId: "alice" })],
       accusations: [pendingAccusation({ status: "dismissed" })],
     });
@@ -170,11 +176,14 @@ describe("applyAccusationCommand ResolveAccusation", () => {
           missions: [mission({ voided: true })],
           accusations: [pendingAccusation()],
         },
-        { type: "ResolveAccusation", accusationId: "alice__0" },
-      ),
+        { type: "ResolveAccusation", accusationId: "alice__0" }
+      )
     ).toEqual({
       ok: true,
-      players: [player({ score: 12 - ACCUSATION_FAILURE_POINTS }), player({ id: "bob", uid: "anon-2", nickname: "Bob" })],
+      players: [
+        player({ score: 12 - ACCUSATION_FAILURE_POINTS }),
+        player({ id: "bob", uid: "anon-2", nickname: "Bob" }),
+      ],
       missions: [mission({ voided: true })],
       accusations: [pendingAccusation({ status: "dismissed" })],
     });

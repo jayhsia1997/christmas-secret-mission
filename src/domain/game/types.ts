@@ -214,7 +214,8 @@ export type DismissAccusationCommand = {
   accusationId: string;
 };
 
-export type AccusationCommand = CreateAccusationCommand | ResolveAccusationCommand | UpholdAccusationCommand | DismissAccusationCommand;
+export type AccusationCommand =
+  CreateAccusationCommand | ResolveAccusationCommand | UpholdAccusationCommand | DismissAccusationCommand;
 
 export type AccusationCommandRejection = {
   ok: false;

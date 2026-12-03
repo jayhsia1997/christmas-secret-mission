@@ -27,14 +27,16 @@ export function PlayerRevealView({ missions, players }: Props) {
         }
         return a.id.localeCompare(b.id);
       }),
-    [missions],
+    [missions]
   );
 
   return (
     <div className="flex flex-col gap-5">
       <div>
         <p className="text-sm font-medium text-[var(--accent)]">{t("player.reveal.phaseLabel")}</p>
-        <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--ink)]">{t("player.reveal.title")}</h2>
+        <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--ink)]">
+          {t("player.reveal.title")}
+        </h2>
         <p className="mt-2 text-sm text-[var(--muted)]">{t("player.reveal.intro")}</p>
       </div>
 
@@ -49,14 +51,15 @@ export function PlayerRevealView({ missions, players }: Props) {
             {orderedMissions.map((mission) => {
               const holder = playersById.get(mission.holderPlayerId);
               return (
-                <li key={mission.id} className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-3">
+                <li
+                  key={mission.id}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-3"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
                       {t(`player.play.difficulty.${mission.difficulty}`)} · {mission.points}
                     </p>
-                    {mission.voided ? (
-                      <span className="text-xs text-red-300">{t("player.reveal.voided")}</span>
-                    ) : null}
+                    {mission.voided ? <span className="text-xs text-red-300">{t("player.reveal.voided")}</span> : null}
                   </div>
                   <p className="mt-1 text-sm text-[var(--ink)]">{missionDescription(mission, locale)}</p>
                   <div className="mt-2 flex items-center gap-2 text-sm text-[var(--muted)]">

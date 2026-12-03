@@ -1,4 +1,14 @@
-import { collection, doc, getDocs, onSnapshot, query, runTransaction, where, type Firestore, type Unsubscribe } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDocs,
+  onSnapshot,
+  query,
+  runTransaction,
+  where,
+  type Firestore,
+  type Unsubscribe,
+} from "firebase/firestore";
 import { applySubmissionCommand } from "../../domain/game/applySubmissionCommand";
 import type { Game, GameMission, Player, Submission } from "../../domain/game/types";
 import { fromGameDocument, type GameDocument } from "../games/mapGame";
@@ -39,7 +49,7 @@ export function subscribeSubmissions(
   db: Firestore,
   gameId: string,
   onSubmissions: (submissions: Submission[]) => void,
-  playerUid?: string,
+  playerUid?: string
 ): Unsubscribe {
   const source = playerUid
     ? query(submissionsCollection(db, gameId), where("uid", "==", playerUid))
@@ -60,7 +70,7 @@ export async function createPlayerSubmission(
   input: {
     player: Player;
     mission: GameMission;
-  },
+  }
 ): Promise<Submission> {
   const submissionId = submissionSlotId(input.player.id, input.mission.id);
   const uid = input.player.uid?.trim();
@@ -88,7 +98,7 @@ export async function createPlayerSubmission(
       input.mission.id,
       input.player.id,
       catalogSnap.data() as CatalogDocument,
-      holderSnap.data() as PlayerMissionDocument,
+      holderSnap.data() as PlayerMissionDocument
     );
     const existingSnap = await tx.get(submissionRef(db, game.id, submissionId));
     const knownSubmissions = existingSnap.exists()
@@ -107,7 +117,7 @@ export async function createPlayerSubmission(
         submissionId,
         playerId: input.player.id,
         missionId: input.mission.id,
-      },
+      }
     );
     if (!result.ok) {
       throw new Error(result.reason);
@@ -126,7 +136,7 @@ export async function createPlayerSubmission(
 export async function approveHostSubmission(
   db: Firestore,
   game: Game,
-  submissionId: string,
+  submissionId: string
 ): Promise<{ submissions: Submission[]; players: Player[] }> {
   return runTransaction(db, async (tx) => {
     const gameSnap = await tx.get(gameRef(db, game.id));
@@ -153,7 +163,7 @@ export async function approveHostSubmission(
       existing.missionId,
       existing.playerId,
       catalogSnap.data() as CatalogDocument,
-      holderSnap.data() as PlayerMissionDocument,
+      holderSnap.data() as PlayerMissionDocument
     );
 
     const result = applySubmissionCommand(
@@ -163,7 +173,7 @@ export async function approveHostSubmission(
         missions: [liveMission],
         submissions: [existing],
       },
-      { type: "ApproveSubmission", submissionId },
+      { type: "ApproveSubmission", submissionId }
     );
     if (!result.ok) {
       throw new Error(result.reason);
@@ -186,7 +196,7 @@ export async function approveHostSubmission(
 export async function rejectHostSubmission(
   db: Firestore,
   game: Game,
-  submissionId: string,
+  submissionId: string
 ): Promise<{ submissions: Submission[]; players: Player[] }> {
   return runTransaction(db, async (tx) => {
     const gameSnap = await tx.get(gameRef(db, game.id));
@@ -213,7 +223,7 @@ export async function rejectHostSubmission(
       existing.missionId,
       existing.playerId,
       catalogSnap.data() as CatalogDocument,
-      holderSnap.data() as PlayerMissionDocument,
+      holderSnap.data() as PlayerMissionDocument
     );
 
     const result = applySubmissionCommand(
@@ -223,7 +233,7 @@ export async function rejectHostSubmission(
         missions: [liveMission],
         submissions: [existing],
       },
-      { type: "RejectSubmission", submissionId },
+      { type: "RejectSubmission", submissionId }
     );
     if (!result.ok) {
       throw new Error(result.reason);

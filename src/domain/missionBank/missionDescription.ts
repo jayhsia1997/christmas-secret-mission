@@ -1,8 +1,8 @@
-import type { AppLocale } from '../../i18n/resolveLocale'
+import type { AppLocale } from "../../i18n/resolveLocale";
 
 export function missionDescription(
   mission: { descriptionEn: string; descriptionZh: string },
-  locale: AppLocale,
+  locale: AppLocale
 ): string {
-  return locale === 'zh-Hant' ? mission.descriptionZh : mission.descriptionEn
+  return locale === "zh-Hant" ? mission.descriptionZh : mission.descriptionEn;
 }
