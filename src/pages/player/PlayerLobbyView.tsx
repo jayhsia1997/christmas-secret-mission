@@ -1,116 +1,80 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { AvatarBadge } from "../../components/AvatarBadge";
+import { Icon } from "../../components/Icon";
+import { PresetAvatar } from "../../components/PresetAvatar";
 import type { Game, Player } from "../../domain/game/types";
+import { entryLabelSm } from "./entryStyles";
+
+type SeatState = "you" | "reclaimOpen" | "joined";
+
+const SEAT_TONE: Record<SeatState, string> = {
+  you: "text-[var(--primary)]",
+  reclaimOpen: "text-[var(--secondary)]",
+  joined: "text-[var(--on-surface-variant)]",
+};
 
 type Props = {
   self: Player;
   players: Player[];
   game: Game;
-  busy?: boolean;
-  onSwitchPlayer?: () => Promise<void>;
 };
 
-export function PlayerLobbyView({ self, players, game, busy, onSwitchPlayer }: Props) {
+export function PlayerLobbyView({ self, players, game }: Props) {
   const { t } = useTranslation();
+  const rosterHeadingId = useId();
+  const ordered = [self, ...players.filter((player) => player.id !== self.id)];
+  const othersCount = ordered.length - 1;
 
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-surface-variant)]">
-            {t("player.lobby.phaseEyebrow")}
-          </p>
-          <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">
-            {t("player.lobby.heading")}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.lobby.intro")}</p>
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--primary-container)] p-4 text-[var(--on-primary-container)]">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className={entryLabelSm}>{t("player.entry.lobby.connected", { code: game.gameCode })}</span>
+          <h2 className="player-entry__headline">{t("player.entry.lobby.heading")}</h2>
+          <span className="text-[14px] leading-[21px]">{t("player.entry.lobby.unlock")}</span>
         </div>
-        <span className="shrink-0 rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
-          {t("player.lobby.waitingBadge")}
-        </span>
-      </header>
+        <Icon name="hourglass_top" className="text-[30px] text-[var(--primary)]" />
+      </div>
 
-      <article className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-surface-variant)]">
-          {t("player.lobby.you")}
-        </p>
-        <div className="mt-3 flex items-center gap-3">
-          <AvatarBadge avatarId={self.avatarId} size="lg" />
-          <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">{self.nickname}</p>
-            <p className="mt-1 font-[family-name:var(--font-mono)] text-sm tracking-[0.08em] text-[var(--primary)] tabular-nums">
-              {t("player.lobby.gameCode", { code: game.gameCode })}
-            </p>
-          </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 id={rosterHeadingId} className="player-entry__section-title">
+            {t("player.entry.lobby.playersTitle", { count: ordered.length })}
+          </h3>
+          <span className="font-[family-name:var(--font-mono)] text-[13px] leading-[18px] font-medium tracking-[0.3px] text-[var(--on-surface-variant)]">
+            {t("player.entry.lobby.live")}
+          </span>
         </div>
-        {onSwitchPlayer ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onSwitchPlayer()}
-            className="mt-4 w-full rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-2 text-sm font-semibold text-[var(--on-surface)] disabled:opacity-50"
-          >
-            {t("player.lobby.switchPlayer")}
-          </button>
-        ) : null}
-      </article>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold text-[var(--on-surface)]">{t("player.lobby.rulesTitle")}</h3>
-        <article className="flex flex-col gap-3 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-[var(--on-surface)]">{t("player.lobby.missionsPerPlayer")}</span>
-            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
-              {t("player.lobby.missionsPerPlayerValue")}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
-            <span className="text-sm text-[var(--on-surface)]">{t("player.lobby.missionPoints")}</span>
-            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
-              {t("player.lobby.missionPointsValue")}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
-            <span className="text-sm text-[var(--on-surface)]">{t("player.lobby.accusationRules")}</span>
-            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--on-surface-variant)]">
-              {t("player.lobby.accusationRulesValue", {
-                success: game.accusationSuccessPoints,
-                failure: game.accusationFailurePoints,
-                limit: game.accusationLimit,
-              })}
-            </span>
-          </div>
-        </article>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold text-[var(--on-surface)]">
-          {t("player.lobby.playersTitle", { count: players.length })}
-        </h3>
-        <ul className="flex flex-col gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
-          {players.map((player) => (
-            <li
-              key={player.id}
-              className="flex items-center gap-3 rounded border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2"
-            >
-              <AvatarBadge avatarId={player.avatarId} size="sm" />
-              <span className="truncate text-sm font-semibold text-[var(--on-surface)]">
-                {player.nickname}
-                {player.id === self.id ? ` ${t("player.lobby.youSuffix")}` : ""}
-              </span>
-              {player.uid === null ? (
-                <span className="ml-auto shrink-0 text-xs font-semibold text-[var(--secondary)]">
-                  {t("player.lobby.reissueOpen")}
+        <ul aria-labelledby={rosterHeadingId} className="m-0 grid list-none grid-cols-2 gap-2 p-0">
+          {ordered.map((player) => {
+            const isSelf = player.id === self.id;
+            const seat: SeatState = isSelf ? "you" : player.uid === null ? "reclaimOpen" : "joined";
+            return (
+              <li
+                key={player.id}
+                className={`flex min-w-0 items-center gap-2 rounded-[var(--radius-md)] border bg-[var(--surface-container-lowest)] p-3 ${
+                  isSelf ? "border-[var(--primary)]" : "border-[var(--outline-variant)]"
+                }`}
+              >
+                <PresetAvatar avatarId={player.avatarId} emphasized={isSelf} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-[14px] leading-[18px] font-semibold tracking-[0.1px] [overflow-wrap:anywhere] text-[var(--on-surface)]">
+                    {player.nickname}
+                  </span>
+                  <span className={`${entryLabelSm} ${SEAT_TONE[seat]}`}>{t(`player.entry.lobby.${seat}`)}</span>
                 </span>
-              ) : null}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
-      </section>
 
-      <p className="rounded border border-[var(--outline-variant)] bg-[var(--primary-container)] px-3 py-2 text-sm text-[var(--on-primary-container)]">
-        {t("player.lobby.waiting")}
-      </p>
+        {othersCount === 0 ? (
+          <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--outline-variant)] px-3 py-4 text-center text-[14px] leading-[21px] text-[var(--on-surface-variant)]">
+            {t("player.entry.lobby.empty")}
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

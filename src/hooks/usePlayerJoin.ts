@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { findPlayerByUid } from "../domain/game/applyPlayerCommand";
 import type { Game, Player } from "../domain/game/types";
-import { ensureAnonymousUser, switchAnonymousUser } from "../firebase/auth/anonymous";
-import { firebaseInit } from "../firebase/client";
-import {
-  findSeatForUid,
-  getOpenGame,
-  joinOrClaimPlayer,
-  lookupGameByCode,
-  subscribeJoinableGame,
-  subscribePlayers,
-} from "../firebase/players/repository";
+import { useAppServices } from "../app/services";
 
 export type PlayerJoinErrorCode = "codeRequired" | "codeNotFound" | "lobbyClosed" | "unknown";
 
@@ -63,6 +54,7 @@ type ResolvedJoin = {
 };
 
 export function usePlayerJoin(initialCode: string | null) {
+  const gateway = useAppServices().playerJoin;
   const normalizedInitial = initialCode ? normalizeCode(initialCode) : null;
   const [codeInput, setCodeInput] = useState(normalizedInitial ?? "");
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
@@ -74,7 +66,7 @@ export function usePlayerJoin(initialCode: string | null) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!firebaseInit.ok || !activeCode) {
+    if (!gateway || !activeCode) {
       return;
     }
 
@@ -82,19 +74,19 @@ export function usePlayerJoin(initialCode: string | null) {
 
     void (async () => {
       try {
-        const user = await ensureAnonymousUser(firebaseInit.clients.auth);
+        const uid = await gateway.ensureUser();
         if (cancelled) {
           return;
         }
 
-        const lookup = await lookupGameByCode(firebaseInit.clients.db, activeCode);
+        const lookup = await gateway.lookupGameByCode(activeCode);
         if (cancelled) {
           return;
         }
         if (!lookup) {
           setResolved({
             code: activeCode,
-            uid: user.uid,
+            uid,
             gameId: "",
             game: null,
             error: "codeNotFound",
@@ -102,7 +94,7 @@ export function usePlayerJoin(initialCode: string | null) {
           return;
         }
 
-        const openGame = await getOpenGame(firebaseInit.clients.db, lookup.gameId);
+        const openGame = await gateway.getOpenGame(lookup.gameId);
         if (cancelled) {
           return;
         }
@@ -110,7 +102,7 @@ export function usePlayerJoin(initialCode: string | null) {
         if (!openGame) {
           setResolved({
             code: activeCode,
-            uid: user.uid,
+            uid,
             gameId: lookup.gameId,
             game: null,
             error: "lobbyClosed",
@@ -120,14 +112,14 @@ export function usePlayerJoin(initialCode: string | null) {
         }
 
         if (openGame.phase !== "Lobby") {
-          const seat = await findSeatForUid(firebaseInit.clients.db, lookup.gameId, user.uid);
+          const seat = await gateway.findSeatForUid(lookup.gameId, uid);
           if (cancelled) {
             return;
           }
           if (!seat) {
             setResolved({
               code: activeCode,
-              uid: user.uid,
+              uid,
               gameId: lookup.gameId,
               game: null,
               error: "lobbyClosed",
@@ -139,7 +131,7 @@ export function usePlayerJoin(initialCode: string | null) {
 
         setResolved({
           code: activeCode,
-          uid: user.uid,
+          uid,
           gameId: lookup.gameId,
           game: openGame,
           error: null,
@@ -161,19 +153,19 @@ export function usePlayerJoin(initialCode: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [activeCode]);
+  }, [activeCode, gateway]);
 
   const gameId = resolved?.code === activeCode ? resolved.gameId : null;
 
   useEffect(() => {
-    if (!gameId || !firebaseInit.ok) {
+    if (!gameId || !gateway) {
       return;
     }
 
-    const unsubGame = subscribeJoinableGame(firebaseInit.clients.db, gameId, (next) => {
+    const unsubGame = gateway.subscribeGame(gameId, (next) => {
       setLiveGame(next);
     });
-    const unsubPlayers = subscribePlayers(firebaseInit.clients.db, gameId, (next) => {
+    const unsubPlayers = gateway.subscribePlayers(gameId, (next) => {
       setPlayers(next);
     });
 
@@ -181,7 +173,7 @@ export function usePlayerJoin(initialCode: string | null) {
       unsubGame();
       unsubPlayers();
     };
-  }, [gameId]);
+  }, [gameId, gateway]);
 
   const submitCode = useCallback((rawCode: string) => {
     const next = normalizeCode(rawCode);
@@ -209,13 +201,13 @@ export function usePlayerJoin(initialCode: string | null) {
 
   const joinWithProfile = useCallback(
     async (input: { nickname: string; avatarId: string }) => {
-      if (!firebaseInit.ok || !game || !uid) {
+      if (!gateway || !game || !uid) {
         throw new Error("Join is not ready");
       }
 
       setBusy(true);
       try {
-        const joined = await joinOrClaimPlayer(firebaseInit.clients.db, game, {
+        const joined = await gateway.joinOrClaimPlayer(game, {
           uid,
           nickname: input.nickname,
           avatarId: input.avatarId,
@@ -230,17 +222,17 @@ export function usePlayerJoin(initialCode: string | null) {
         setBusy(false);
       }
     },
-    [game, uid]
+    [game, gateway, uid]
   );
 
   const switchPlayer = useCallback(async () => {
-    if (!firebaseInit.ok || !activeCode) {
+    if (!gateway || !activeCode) {
       throw new Error("Join is not ready");
     }
 
     setBusy(true);
     try {
-      const user = await switchAnonymousUser(firebaseInit.clients.auth);
+      const uid = await gateway.switchUser();
       const nextGameId = game?.id ?? gameId;
       if (!nextGameId || !game) {
         throw new Error("Join is not ready");
@@ -248,7 +240,7 @@ export function usePlayerJoin(initialCode: string | null) {
       setPlayers([]);
       setResolved({
         code: activeCode,
-        uid: user.uid,
+        uid,
         gameId: nextGameId,
         game,
         error: null,
@@ -257,7 +249,7 @@ export function usePlayerJoin(initialCode: string | null) {
     } finally {
       setBusy(false);
     }
-  }, [activeCode, game, gameId]);
+  }, [activeCode, game, gameId, gateway]);
 
   const self = useMemo(() => {
     if (!uid) {
@@ -266,7 +258,7 @@ export function usePlayerJoin(initialCode: string | null) {
     return findPlayerByUid(players, uid);
   }, [players, uid]);
 
-  const state: PlayerJoinState = !firebaseInit.ok
+  const state: PlayerJoinState = !gateway
     ? { status: "unconfigured" }
     : !activeCode
       ? resolveError === "codeRequired"

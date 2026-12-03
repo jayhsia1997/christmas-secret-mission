@@ -5,7 +5,7 @@ description: "Crisp, festive party-game design system for Secret Mission Christm
 
 # Winterberry & Evergreen
 
-Canonical design system for **Secret Mission Christmas**. Runtime CSS variables in `src/index.css` are the source of truth for tokens; this doc is the human-readable contract. Stitch HTML under `temp/stitch_secret_mission_christmas/` is the visual and interaction baseline for the UI redesign, including page composition, hierarchy, cards, spacing, page headers, and bottom navigation or action bars. Departures require an explicit reason, such as adapting a mock to existing gameplay or a different viewport. When a mock conflicts with `CONTEXT.md` or a gameplay ADR, the domain decision wins.
+Canonical design system for **Secret Mission Christmas**. Runtime CSS variables in `src/index.css` are the source of truth for tokens; this doc is the human-readable contract. Stitch HTML under `docs/design/stitch/` is the visual and interaction baseline for the UI redesign, including page composition, hierarchy, cards, spacing, page headers, and bottom navigation or action bars. Departures require an explicit reason, such as adapting a mock to existing gameplay or a different viewport. When a mock conflicts with `CONTEXT.md` or a gameplay ADR, the domain decision wins.
 
 ## Redesign decisions (2026-12-03)
 
@@ -25,7 +25,7 @@ Canonical design system for **Secret Mission Christmas**. Runtime CSS variables 
 
 ## Stitch screen mapping
 
-Paths below are relative to `temp/stitch_secret_mission_christmas/`. Reference markup describes design intent; its sample data, scripts, and unsupported features do not override the product rules.
+Paths below are relative to `docs/design/stitch/`. Reference markup describes design intent; its sample data, scripts, and unsupported features do not override the product rules.
 
 | Reference           | Redesign surface                       | Required adaptation                                                                                                        |
 | ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -39,6 +39,12 @@ Paths below are relative to `temp/stitch_secret_mission_christmas/`. Reference m
 | `_8/code.html`      | Rules                                  | Reuse the rules presentation; omit the notification center.                                                                |
 | `_9/code.html`      | Host Setup                             | Preserve existing configuration fields and rules, including Accusation Rewards and Limit.                                  |
 | `qr_code/code.html` | Host invitation and Lobby              | Use existing Game Code, QR join link, Player list, and phase controls.                                                     |
+
+Owner review notes and intentional deviations for each representative prototype live in `docs/design/prototype-review.md`.
+
+## Icons
+
+Use **Material Symbols Outlined** (as in the Stitch screens) through the `Icon` component. `index.html` loads a subset via `icon_names`, which must stay alphabetical; add every new symbol there or it renders as plain text. Icons are decorative (`aria-hidden`), so pair each with visible text or an accessible label.
 
 Home and Host Email Link authentication have no dedicated screen in this export. Extend the same tokens, card treatments, typography, and action hierarchy to these surfaces while preserving their existing functions.
 

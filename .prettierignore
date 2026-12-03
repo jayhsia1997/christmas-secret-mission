@@ -5,3 +5,7 @@ node_modules
 .pnpm-store
 pnpm-lock.yaml
 temp
+docs/design/stitch/**/*.html
+docs/design/stitch/secret_mission_christmas_design_system.md
+playwright-report
+test-results

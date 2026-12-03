@@ -8,12 +8,16 @@ import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { usePlayerJoin } from "../hooks/usePlayerJoin";
 import { usePlayerMissions } from "../hooks/usePlayerMissions";
 import { useRevealMissions } from "../hooks/useRevealMissions";
+import { Icon } from "../components/Icon";
 import { PlayerCodeForm } from "./player/PlayerCodeForm";
+import { EntryAlert } from "./player/EntryAlert";
+import { PlayerEntryLayout } from "./player/PlayerEntryLayout";
 import { PlayerLobbyView } from "./player/PlayerLobbyView";
 import { PlayerMissionsView } from "./player/PlayerMissionsView";
 import { PlayerProfileForm } from "./player/PlayerProfileForm";
 import { PlayerRevealView } from "./player/PlayerRevealView";
 import { ResultsView } from "./shared/ResultsView";
+import { entryLabelSm } from "./player/entryStyles";
 
 export function PlayerPage() {
   const { t } = useTranslation();
@@ -53,6 +57,69 @@ export function PlayerPage() {
     return t(`player.errors.${code}`);
   }
 
+  if (
+    state.status === "unconfigured" ||
+    state.status === "needCode" ||
+    state.status === "loading" ||
+    state.status === "error" ||
+    state.status === "notJoinable" ||
+    state.status === "needProfile" ||
+    state.status === "inLobby"
+  ) {
+    const entryGame = state.status === "needProfile" || state.status === "inLobby" ? state.game : null;
+    return (
+      <section className="mx-auto w-full max-w-md">
+        <PlayerEntryLayout
+          step={state.status === "inLobby" ? "lobby" : "join"}
+          lobbyCount={state.status === "inLobby" ? state.players.length : null}
+          game={entryGame}
+          footerAction={
+            state.status === "inLobby" ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void switchPlayer()}
+                className={`inline-flex items-center gap-1 self-start border-0 bg-transparent p-0 ${entryLabelSm} text-[var(--primary)] disabled:opacity-50`}
+              >
+                <Icon name="person_add" className="text-[16px]" />
+                {t("player.entry.lobby.switchPlayer")}
+              </button>
+            ) : null
+          }
+        >
+          {state.status === "unconfigured" ? <EntryAlert>{t("firebase.unconfigured")}</EntryAlert> : null}
+
+          {state.status === "needCode" ||
+          state.status === "loading" ||
+          state.status === "error" ||
+          state.status === "notJoinable" ? (
+            <PlayerCodeForm
+              code={codeInput}
+              onCodeChange={setCodeInput}
+              onSubmit={onSubmitCode}
+              checking={state.status === "loading"}
+              error={state.status === "error" || state.status === "notJoinable" ? errorMessage(state.code) : null}
+            />
+          ) : null}
+
+          {state.status === "needProfile" ? (
+            <PlayerProfileForm
+              gameCode={state.game.gameCode}
+              busy={busy}
+              onSubmit={async (input) => {
+                await joinWithProfile(input);
+              }}
+            />
+          ) : null}
+
+          {state.status === "inLobby" ? (
+            <PlayerLobbyView self={state.self} players={state.players} game={state.game} />
+          ) : null}
+        </PlayerEntryLayout>
+      </section>
+    );
+  }
+
   return (
     <section className="page player-flow mx-auto w-full max-w-md">
       {hidePlayerChrome ? null : (
@@ -66,61 +133,6 @@ export function PlayerPage() {
           <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.subtitle")}</p>
         </header>
       )}
-
-      {state.status === "unconfigured" ? (
-        <p className="text-sm text-[var(--on-surface-variant)]">{t("firebase.unconfigured")}</p>
-      ) : null}
-
-      {state.status === "needCode" ? (
-        <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
-      ) : null}
-
-      {state.status === "loading" ? (
-        <p className="text-sm text-[var(--on-surface-variant)]">{t("player.join.loading")}</p>
-      ) : null}
-
-      {state.status === "error" ? (
-        <div className="flex flex-col gap-4">
-          <p
-            className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)]"
-            role="alert"
-          >
-            {errorMessage(state.code)}
-          </p>
-          <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
-        </div>
-      ) : null}
-
-      {state.status === "notJoinable" ? (
-        <div className="flex flex-col gap-4">
-          <p
-            className="rounded border border-[var(--error)]/40 bg-[var(--error-container)] px-3 py-2 text-sm text-[var(--on-error-container)]"
-            role="alert"
-          >
-            {errorMessage(state.code)}
-          </p>
-          <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
-        </div>
-      ) : null}
-
-      {state.status === "needProfile" ? (
-        <PlayerProfileForm
-          busy={busy}
-          onSubmit={async (input) => {
-            await joinWithProfile(input);
-          }}
-        />
-      ) : null}
-
-      {state.status === "inLobby" ? (
-        <PlayerLobbyView
-          self={state.self}
-          players={state.players}
-          game={state.game}
-          busy={busy}
-          onSwitchPlayer={switchPlayer}
-        />
-      ) : null}
 
       {state.status === "inProgress" && inProgressGame && inProgressSelf ? (
         <div className="flex flex-col gap-4">
