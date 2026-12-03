@@ -180,7 +180,7 @@ service cloud.firestore {
     }
 
     function validSubmissionCreate(gameId, submissionId) {
-      return request.resource.data.keys().hasOnly(['playerId', 'missionId', 'status'])
+      return request.resource.data.keys().hasOnly(['playerId', 'missionId', 'status', 'uid'])
         && request.resource.data.playerId is string
         && request.resource.data.playerId.size() > 0
         && request.resource.data.playerId.size() <= 24
@@ -188,6 +188,7 @@ service cloud.firestore {
         && request.resource.data.missionId.size() > 0
         && request.resource.data.missionId.size() <= 64
         && request.resource.data.status == 'pending'
+        && request.resource.data.uid == request.auth.uid
         && validSubmissionSlotId(
           submissionId,
           request.resource.data.playerId,
@@ -206,6 +207,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.playerId == resource.data.playerId
         && request.resource.data.missionId == resource.data.missionId
+        && request.resource.data.uid == resource.data.uid
+        && resource.data.uid == request.auth.uid
         && isOwnPlayerSeat(gameId, resource.data.playerId)
         && ownsActiveMission(gameId, resource.data.playerId, resource.data.missionId);
     }
@@ -213,6 +216,7 @@ service cloud.firestore {
     function validHostSubmissionResolve() {
       return request.resource.data.playerId == resource.data.playerId
         && request.resource.data.missionId == resource.data.missionId
+        && request.resource.data.uid == resource.data.uid
         && resource.data.status == 'pending'
         && request.resource.data.status in ['approved', 'rejected'];
     }
@@ -335,12 +339,27 @@ service cloud.firestore {
       }
 
       match /submissions/{submissionId} {
-        allow read: if isSignedIn()
+        // get of a missing doc (resource == null) is required for create transactions.
+        allow get: if isSignedIn()
           && (
             isHost(gameDoc(gameId))
             || (
               isAnonymousPlayer()
-              && isOwnPlayerSeat(gameId, resource.data.playerId)
+              && isInProgressPhase(gameDoc(gameId))
+              && (
+                resource == null
+                || resource.data.uid == request.auth.uid
+              )
+            )
+          );
+
+        // Query-compatible: Player must use where('uid', '==', request.auth.uid).
+        allow list: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || (
+              isAnonymousPlayer()
+              && resource.data.uid == request.auth.uid
             )
           );
 

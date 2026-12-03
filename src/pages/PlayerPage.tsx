@@ -21,7 +21,7 @@ export function PlayerPage() {
   const { missions, catalog } = usePlayerMissions(inProgressGameId, inProgressSelf?.id ?? null);
   const { submissions, busy: submissionsBusy, createSubmission } = useGameSubmissions(
     inProgressGameId,
-    inProgressSelf?.id ?? null,
+    inProgressSelf?.uid ?? null,
   );
   const [actionError, setActionError] = useState<string | null>(null);
 

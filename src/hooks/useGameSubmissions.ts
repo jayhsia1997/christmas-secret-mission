@@ -1,85 +1,66 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { Game, GameMission, Player, Submission } from '../domain/game/types'
-import { firebaseInit } from '../firebase/client'
+import { useCallback, useEffect, useState } from "react";
+import type { Game, GameMission, Player, Submission } from "../domain/game/types";
+import { firebaseInit } from "../firebase/client";
 import {
   approveHostSubmission,
   createPlayerSubmission,
   rejectHostSubmission,
   subscribeSubmissions,
-} from '../firebase/submissions/repository'
+} from "../firebase/submissions/repository";
 
-export function useGameSubmissions(
-  gameId: string | null,
-  playerId?: string | null,
-) {
-  const [submissions, setSubmissions] = useState<Submission[]>([])
-  const [busy, setBusy] = useState(false)
+export function useGameSubmissions(gameId: string | null, playerUid?: string | null) {
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!gameId || !firebaseInit.ok) {
-      return
+      return;
     }
 
-    return subscribeSubmissions(
-      firebaseInit.clients.db,
-      gameId,
-      setSubmissions,
-      playerId ?? undefined,
-    )
-  }, [gameId, playerId])
+    return subscribeSubmissions(firebaseInit.clients.db, gameId, setSubmissions, playerUid ?? undefined);
+  }, [gameId, playerUid]);
 
-  const createSubmission = useCallback(
-    async (game: Game, player: Player, mission: GameMission) => {
-      if (!firebaseInit.ok) {
-        throw new Error('Firebase is not configured')
-      }
+  const createSubmission = useCallback(async (game: Game, player: Player, mission: GameMission) => {
+    if (!firebaseInit.ok) {
+      throw new Error("Firebase is not configured");
+    }
 
-      setBusy(true)
-      try {
-        return await createPlayerSubmission(firebaseInit.clients.db, game, {
-          player,
-          mission,
-        })
-      } finally {
-        setBusy(false)
-      }
-    },
-    [],
-  )
+    setBusy(true);
+    try {
+      return await createPlayerSubmission(firebaseInit.clients.db, game, {
+        player,
+        mission,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   const approveSubmission = useCallback(async (game: Game, submissionId: string) => {
     if (!firebaseInit.ok) {
-      throw new Error('Firebase is not configured')
+      throw new Error("Firebase is not configured");
     }
 
-    setBusy(true)
+    setBusy(true);
     try {
-      return await approveHostSubmission(
-        firebaseInit.clients.db,
-        game,
-        submissionId,
-      )
+      return await approveHostSubmission(firebaseInit.clients.db, game, submissionId);
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }, [])
+  }, []);
 
   const rejectSubmission = useCallback(async (game: Game, submissionId: string) => {
     if (!firebaseInit.ok) {
-      throw new Error('Firebase is not configured')
+      throw new Error("Firebase is not configured");
     }
 
-    setBusy(true)
+    setBusy(true);
     try {
-      return await rejectHostSubmission(
-        firebaseInit.clients.db,
-        game,
-        submissionId,
-      )
+      return await rejectHostSubmission(firebaseInit.clients.db, game, submissionId);
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }, [])
+  }, []);
 
   return {
     submissions: gameId ? submissions : [],
@@ -87,5 +68,5 @@ export function useGameSubmissions(
     createSubmission,
     approveSubmission,
     rejectSubmission,
-  }
+  };
 }
