@@ -6,6 +6,7 @@ Mobile-first static SPA for a one-shot Christmas party Game (Vite + React + Type
 
 ```bash
 pnpm install
+./scripts/install-git-hooks.sh
 cp .env.example .env.local
 # fill Firebase web app config values in .env.local
 pnpm dev
@@ -18,9 +19,14 @@ pnpm dev
 | `pnpm dev`                 | Local Vite dev server                                                 |
 | `pnpm build`               | Typecheck + production static build to `dist/`                        |
 | `pnpm preview`             | Serve `dist/` locally                                                 |
+| `pnpm format`              | Apply Prettier                                                        |
+| `pnpm format:check`        | Check Prettier formatting (CI gate)                                   |
+| `pnpm lint`                | Full-tree ESLint (optional locally; not a CI gate)                    |
 | `pnpm test`                | Unit tests (domain commands, locale, CSV mapping)                     |
 | `pnpm typecheck`           | TypeScript project build check                                        |
 | `pnpm import:mission-bank` | Idempotent CSV → Firestore Mission Bank import (Admin SDK; see below) |
+
+After clone, run `./scripts/install-git-hooks.sh` once so commits format staged files (Prettier + `eslint --fix`) and pushes validate branch names. See [ADR-0008](./docs/adr/0008-prettier-is-the-formatter.md).
 
 ### Mission Bank import
 

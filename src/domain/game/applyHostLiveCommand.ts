@@ -1,11 +1,4 @@
-import type {
-  Accusation,
-  Game,
-  HostLiveCommand,
-  HostLiveCommandResult,
-  Player,
-  Submission,
-} from "./types";
+import type { Accusation, Game, HostLiveCommand, HostLiveCommandResult, Player, Submission } from "./types";
 
 export type HostLiveCommandContext = {
   game: Game;
@@ -29,24 +22,24 @@ function hasPendingQueues(submissions: Submission[], accusations: Accusation[]):
   );
 }
 
-function bulkDismissPending(submissions: Submission[], accusations: Accusation[]): {
+function bulkDismissPending(
+  submissions: Submission[],
+  accusations: Accusation[]
+): {
   submissions: Submission[];
   accusations: Accusation[];
 } {
   return {
     submissions: submissions.map((submission) =>
-      submission.status === "pending" ? { ...submission, status: "rejected" } : submission,
+      submission.status === "pending" ? { ...submission, status: "rejected" } : submission
     ),
     accusations: accusations.map((accusation) =>
-      accusation.status === "pending" ? { ...accusation, status: "dismissed" } : accusation,
+      accusation.status === "pending" ? { ...accusation, status: "dismissed" } : accusation
     ),
   };
 }
 
-export function applyHostLiveCommand(
-  context: HostLiveCommandContext,
-  command: HostLiveCommand,
-): HostLiveCommandResult {
+export function applyHostLiveCommand(context: HostLiveCommandContext, command: HostLiveCommand): HostLiveCommandResult {
   const { game, players, submissions, accusations } = context;
 
   switch (command.type) {

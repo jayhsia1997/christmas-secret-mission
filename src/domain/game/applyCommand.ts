@@ -7,81 +7,77 @@ import type {
   MissionBankEntry,
   Player,
   Prize,
-} from './types'
-import { DEFAULT_SUGGESTED_DURATION_MINUTES } from './types'
+} from "./types";
+import { DEFAULT_SUGGESTED_DURATION_MINUTES } from "./types";
 
 function normalizePrizes(prizes: Prize[]): Prize[] | null {
   if (prizes.length !== 3) {
-    return null
+    return null;
   }
 
-  const byRank = new Map(prizes.map((prize) => [prize.rank, prize]))
-  const ranks: Array<1 | 2 | 3> = [1, 2, 3]
-  const normalized: Prize[] = []
+  const byRank = new Map(prizes.map((prize) => [prize.rank, prize]));
+  const ranks: Array<1 | 2 | 3> = [1, 2, 3];
+  const normalized: Prize[] = [];
 
   for (const rank of ranks) {
-    const prize = byRank.get(rank)
-    const name = prize?.name.trim() ?? ''
+    const prize = byRank.get(rank);
+    const name = prize?.name.trim() ?? "";
     if (!prize || name.length === 0) {
-      return null
+      return null;
     }
 
-    const description = prize.description?.trim()
-    normalized.push(
-      description
-        ? { rank, name, description }
-        : { rank, name },
-    )
+    const description = prize.description?.trim();
+    normalized.push(description ? { rank, name, description } : { rank, name });
   }
 
-  return normalized
+  return normalized;
 }
 
 function hasConfiguredPrizes(prizes: Prize[]): boolean {
-  return normalizePrizes(prizes) !== null
+  return normalizePrizes(prizes) !== null;
 }
 
-const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard']
+const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"];
 
 function shuffleInPlace<T>(items: T[], random: () => number): void {
   for (let i = items.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1))
-    const tmp = items[i]!
-    items[i] = items[j]!
-    items[j] = tmp
+    const j = Math.floor(random() * (i + 1));
+    const tmp = items[i]!;
+    items[i] = items[j]!;
+    items[j] = tmp;
   }
 }
 
 function assignMissions(input: {
-  players: Player[]
-  missionBank: MissionBankEntry[]
-  random: () => number
+  players: Player[];
+  missionBank: MissionBankEntry[];
+  random: () => number;
 }): GameMission[] | null {
   const byDifficulty: Record<Difficulty, MissionBankEntry[]> = {
     Easy: [],
     Medium: [],
     Hard: [],
-  }
+  };
 
   for (const entry of input.missionBank) {
-    byDifficulty[entry.difficulty].push(entry)
+    byDifficulty[entry.difficulty].push(entry);
   }
 
   for (const difficulty of DIFFICULTIES) {
     if (byDifficulty[difficulty].length < input.players.length) {
-      return null
+      return null;
     }
-    shuffleInPlace(byDifficulty[difficulty], input.random)
+    shuffleInPlace(byDifficulty[difficulty], input.random);
   }
 
-  const seats = [...input.players]
-  shuffleInPlace(seats, input.random)
+  const seats = [...input.players];
+  shuffleInPlace(seats, input.random);
 
-  const missions: GameMission[] = []
+  const missions: GameMission[] = [];
   for (let i = 0; i < seats.length; i += 1) {
-    const holder = seats[i]!
+    const holder = seats[i]!;
     for (const difficulty of DIFFICULTIES) {
-      const entry = byDifficulty[difficulty][i]!
+      const entry = byDifficulty[difficulty][i]!;
       missions.push({
         id: entry.id,
         bankId: entry.id,
@@ -91,35 +87,32 @@ function assignMissions(input: {
         descriptionZh: entry.descriptionZh,
         holderPlayerId: holder.id,
         voided: false,
-      })
+      });
     }
   }
 
-  return missions
+  return missions;
 }
 
-export function applyCommand(
-  game: Game | null,
-  command: GameCommand,
-): GameCommandResult {
+export function applyCommand(game: Game | null, command: GameCommand): GameCommandResult {
   switch (command.type) {
-    case 'CreateGame': {
+    case "CreateGame": {
       if (game) {
-        return { ok: false, reason: 'Game already exists' }
+        return { ok: false, reason: "Game already exists" };
       }
 
-      const hostUid = command.hostUid.trim()
-      const gameCode = command.gameCode.trim()
-      const gameId = command.gameId.trim()
+      const hostUid = command.hostUid.trim();
+      const gameCode = command.gameCode.trim();
+      const gameId = command.gameId.trim();
 
       if (!hostUid) {
-        return { ok: false, reason: 'hostUid is required' }
+        return { ok: false, reason: "hostUid is required" };
       }
       if (!gameCode) {
-        return { ok: false, reason: 'gameCode is required' }
+        return { ok: false, reason: "gameCode is required" };
       }
       if (!gameId) {
-        return { ok: false, reason: 'gameId is required' }
+        return { ok: false, reason: "gameId is required" };
       }
 
       return {
@@ -128,103 +121,103 @@ export function applyCommand(
           id: gameId,
           hostUid,
           gameCode,
-          phase: 'Setup',
+          phase: "Setup",
           prizes: [],
           prizeRecipients: null,
           paused: false,
           startedAtMs: null,
           suggestedDurationMinutes: DEFAULT_SUGGESTED_DURATION_MINUTES,
         },
-      }
+      };
     }
 
-    case 'ConfigurePrizes': {
+    case "ConfigurePrizes": {
       if (!game) {
-        return { ok: false, reason: 'Game does not exist' }
+        return { ok: false, reason: "Game does not exist" };
       }
-      if (game.phase !== 'Setup') {
+      if (game.phase !== "Setup") {
         return {
           ok: false,
-          reason: 'Prizes can only be configured during Setup',
-        }
+          reason: "Prizes can only be configured during Setup",
+        };
       }
 
-      const prizes = normalizePrizes(command.prizes)
+      const prizes = normalizePrizes(command.prizes);
       if (!prizes) {
         return {
           ok: false,
-          reason: 'Prize name is required for ranks 1–3',
-        }
+          reason: "Prize name is required for ranks 1–3",
+        };
       }
 
       return {
         ok: true,
         game: { ...game, prizes },
-      }
+      };
     }
 
-    case 'OpenLobby': {
+    case "OpenLobby": {
       if (!game) {
-        return { ok: false, reason: 'Game does not exist' }
+        return { ok: false, reason: "Game does not exist" };
       }
-      if (game.phase !== 'Setup') {
+      if (game.phase !== "Setup") {
         return {
           ok: false,
-          reason: 'Lobby can only be opened from Setup',
-        }
+          reason: "Lobby can only be opened from Setup",
+        };
       }
       if (!hasConfiguredPrizes(game.prizes)) {
         return {
           ok: false,
-          reason: 'Prizes for ranks 1–3 are required before Lobby',
-        }
+          reason: "Prizes for ranks 1–3 are required before Lobby",
+        };
       }
 
       return {
         ok: true,
-        game: { ...game, phase: 'Lobby' },
-      }
+        game: { ...game, phase: "Lobby" },
+      };
     }
 
-    case 'StartGame': {
+    case "StartGame": {
       if (!game) {
-        return { ok: false, reason: 'Game does not exist' }
+        return { ok: false, reason: "Game does not exist" };
       }
-      if (game.phase !== 'Lobby') {
+      if (game.phase !== "Lobby") {
         return {
           ok: false,
-          reason: 'Game can only be started from Lobby',
-        }
+          reason: "Game can only be started from Lobby",
+        };
       }
       if (command.players.length === 0) {
         return {
           ok: false,
-          reason: 'At least one Player is required to start',
-        }
+          reason: "At least one Player is required to start",
+        };
       }
 
       const missions = assignMissions({
         players: command.players,
         missionBank: command.missionBank,
         random: command.random ?? Math.random,
-      })
+      });
       if (!missions) {
         return {
           ok: false,
-          reason: 'Mission Bank does not have enough Missions for every Player',
-        }
+          reason: "Mission Bank does not have enough Missions for every Player",
+        };
       }
 
       return {
         ok: true,
         game: {
           ...game,
-          phase: 'InProgress',
+          phase: "InProgress",
           startedAtMs: command.nowMs ?? Date.now(),
           suggestedDurationMinutes: game.suggestedDurationMinutes || DEFAULT_SUGGESTED_DURATION_MINUTES,
         },
         missions,
-      }
+      };
     }
   }
 }

@@ -51,19 +51,19 @@ export function HostLiveDashboard({
 
   const pendingSubmissions = useMemo(
     () => submissions.filter((submission) => submission.status === "pending").sort((a, b) => a.id.localeCompare(b.id)),
-    [submissions],
+    [submissions]
   );
 
   const pendingAccusations = useMemo(
     () => accusations.filter((accusation) => accusation.status === "pending"),
-    [accusations],
+    [accusations]
   );
 
   const pendingCount = pendingSubmissions.length + pendingAccusations.length;
 
   const rankedPlayers = useMemo(
     () => [...players].sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname)),
-    [players],
+    [players]
   );
 
   const remainingMs = suggestedRemainingMs(game, nowMs);
@@ -128,9 +128,7 @@ export function HostLiveDashboard({
 
       {confirmEnd ? (
         <div className="rounded-xl border border-amber-700/60 bg-[var(--bg-elevated)] p-4">
-          <p className="text-sm text-[var(--ink)]">
-            {t("host.play.endPendingWarning", { count: pendingCount })}
-          </p>
+          <p className="text-sm text-[var(--ink)]">{t("host.play.endPendingWarning", { count: pendingCount })}</p>
           <div className="mt-3 flex gap-2">
             <button
               type="button"
@@ -153,7 +151,9 @@ export function HostLiveDashboard({
       ) : null}
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">{t("host.play.scoresTitle", { count: rankedPlayers.length })}</p>
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {t("host.play.scoresTitle", { count: rankedPlayers.length })}
+        </p>
         {rankedPlayers.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{t("host.play.scoresEmpty")}</p>
         ) : (
@@ -197,7 +197,9 @@ export function HostLiveDashboard({
       </div>
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">{t("host.play.queueTitle", { count: pendingSubmissions.length })}</p>
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {t("host.play.queueTitle", { count: pendingSubmissions.length })}
+        </p>
         {pendingSubmissions.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{t("host.play.queueEmpty")}</p>
         ) : (
@@ -209,7 +211,9 @@ export function HostLiveDashboard({
                 <li key={submission.id} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3">
                   <p className="text-sm font-medium text-[var(--ink)]">{seat?.nickname ?? submission.playerId}</p>
                   <p className="mt-1 text-xs text-[var(--muted)]">
-                    {mission ? `${t(`host.play.difficulty.${mission.difficulty}`)} · ${mission.points}` : submission.missionId}
+                    {mission
+                      ? `${t(`host.play.difficulty.${mission.difficulty}`)} · ${mission.points}`
+                      : submission.missionId}
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
                     {mission ? missionDescription(mission, locale) : t("host.play.missionMissing")}

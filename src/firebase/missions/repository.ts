@@ -1,75 +1,64 @@
-import {
-  collection,
-  onSnapshot,
-  type Firestore,
-  type Unsubscribe,
-} from 'firebase/firestore'
-import type { GameMission } from '../../domain/game/types'
+import { collection, onSnapshot, type Firestore, type Unsubscribe } from "firebase/firestore";
+import type { GameMission } from "../../domain/game/types";
 import {
   fromCatalogAndPlayerMission,
   fromCatalogDocument,
   type CatalogDocument,
   type CatalogMission,
   type PlayerMissionDocument,
-} from './mapMission'
+} from "./mapMission";
 
 function catalogCollection(db: Firestore, gameId: string) {
-  return collection(db, 'games', gameId, 'catalog')
+  return collection(db, "games", gameId, "catalog");
 }
 
 function playerMissionItems(db: Firestore, gameId: string, playerId: string) {
-  return collection(db, 'games', gameId, 'playerMissions', playerId, 'items')
+  return collection(db, "games", gameId, "playerMissions", playerId, "items");
 }
 
 export function subscribeCatalog(
   db: Firestore,
   gameId: string,
-  onCatalog: (missions: CatalogMission[]) => void,
+  onCatalog: (missions: CatalogMission[]) => void
 ): Unsubscribe {
   return onSnapshot(catalogCollection(db, gameId), (snapshot) => {
-    onCatalog(
-      snapshot.docs.map((item) =>
-        fromCatalogDocument(item.id, item.data() as CatalogDocument),
-      ),
-    )
-  })
+    onCatalog(snapshot.docs.map((item) => fromCatalogDocument(item.id, item.data() as CatalogDocument)));
+  });
 }
 
 export function subscribePlayerMissionItems(
   db: Firestore,
   gameId: string,
   playerId: string,
-  onItems: (items: Array<{ id: string; data: PlayerMissionDocument }>) => void,
+  onItems: (items: Array<{ id: string; data: PlayerMissionDocument }>) => void
 ): Unsubscribe {
   return onSnapshot(playerMissionItems(db, gameId, playerId), (snapshot) => {
     onItems(
       snapshot.docs.map((item) => ({
         id: item.id,
         data: item.data() as PlayerMissionDocument,
-      })),
-    )
-  })
+      }))
+    );
+  });
 }
 
 export function mergePlayerMissions(
   catalog: CatalogMission[],
   items: Array<{ id: string; data: PlayerMissionDocument }>,
-  playerId: string,
+  playerId: string
 ): GameMission[] {
-  const catalogById = new Map(catalog.map((mission) => [mission.id, mission]))
-  const missions: GameMission[] = []
+  const catalogById = new Map(catalog.map((mission) => [mission.id, mission]));
+  const missions: GameMission[] = [];
 
   for (const item of items) {
-    const catalogMission = catalogById.get(item.id)
+    const catalogMission = catalogById.get(item.id);
     if (!catalogMission) {
-      continue
+      continue;
     }
-    missions.push(
-      fromCatalogAndPlayerMission(item.id, playerId, catalogMission, item.data),
-    )
+    missions.push(fromCatalogAndPlayerMission(item.id, playerId, catalogMission, item.data));
   }
 
-  return missions
+  return missions;
 }
 
 /** Subscribe to every Player's holder Missions (Reveal / Results). */
@@ -77,37 +66,35 @@ export function subscribeAllPlayerMissionItems(
   db: Firestore,
   gameId: string,
   playerIds: string[],
-  onItemsByPlayer: (
-    itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>>,
-  ) => void,
+  onItemsByPlayer: (itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>>) => void
 ): Unsubscribe {
   if (playerIds.length === 0) {
-    onItemsByPlayer({})
-    return () => {}
+    onItemsByPlayer({});
+    return () => {};
   }
 
-  const itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = {}
+  const itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = {};
   const unsubscribes = playerIds.map((playerId) =>
     subscribePlayerMissionItems(db, gameId, playerId, (items) => {
-      itemsByPlayer[playerId] = items
-      onItemsByPlayer({ ...itemsByPlayer })
-    }),
-  )
+      itemsByPlayer[playerId] = items;
+      onItemsByPlayer({ ...itemsByPlayer });
+    })
+  );
 
   return () => {
     for (const unsubscribe of unsubscribes) {
-      unsubscribe()
+      unsubscribe();
     }
-  }
+  };
 }
 
 export function mergeAllPlayerMissions(
   catalog: CatalogMission[],
-  itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>>,
+  itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>>
 ): GameMission[] {
-  const missions: GameMission[] = []
+  const missions: GameMission[] = [];
   for (const [playerId, items] of Object.entries(itemsByPlayer)) {
-    missions.push(...mergePlayerMissions(catalog, items, playerId))
+    missions.push(...mergePlayerMissions(catalog, items, playerId));
   }
-  return missions
+  return missions;
 }

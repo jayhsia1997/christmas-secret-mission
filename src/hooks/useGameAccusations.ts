@@ -16,22 +16,25 @@ export function useGameAccusations(gameId: string | null, playerUid?: string | n
     return subscribeAccusations(firebaseInit.clients.db, gameId, setAccusations, playerUid ?? undefined);
   }, [gameId, playerUid]);
 
-  const createAccusation = useCallback(async (game: Game, accuser: Player, accused: Player, catalogMission: CatalogMission) => {
-    if (!firebaseInit.ok) {
-      throw new Error("Firebase is not configured");
-    }
+  const createAccusation = useCallback(
+    async (game: Game, accuser: Player, accused: Player, catalogMission: CatalogMission) => {
+      if (!firebaseInit.ok) {
+        throw new Error("Firebase is not configured");
+      }
 
-    setBusy(true);
-    try {
-      return await createPlayerAccusation(firebaseInit.clients.db, game, {
-        accuser,
-        accused,
-        catalogMission,
-      });
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+      setBusy(true);
+      try {
+        return await createPlayerAccusation(firebaseInit.clients.db, game, {
+          accuser,
+          accused,
+          catalogMission,
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    []
+  );
 
   return {
     accusations: gameId ? accusations : [],

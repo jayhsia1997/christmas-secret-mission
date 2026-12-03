@@ -19,19 +19,22 @@ export function PlayerPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const initialCode = useMemo(() => params.get("code"), [params]);
-  const { state, codeInput, setCodeInput, submitCode, joinWithProfile, switchPlayer, busy } = usePlayerJoin(initialCode);
+  const { state, codeInput, setCodeInput, submitCode, joinWithProfile, switchPlayer, busy } =
+    usePlayerJoin(initialCode);
   const inProgressSelf = state.status === "inProgress" ? state.self : null;
   const inProgressGame = state.status === "inProgress" ? state.game : null;
   const inProgressGameId = inProgressGame?.id ?? null;
   const { missions, catalog } = usePlayerMissions(inProgressGameId, inProgressSelf?.id ?? null);
-  const { submissions, busy: submissionsBusy, createSubmission } = useGameSubmissions(
-    inProgressGameId,
-    inProgressSelf?.uid ?? null,
-  );
-  const { accusations, busy: accusationsBusy, createAccusation } = useGameAccusations(
-    inProgressGameId,
-    inProgressSelf?.uid ?? null,
-  );
+  const {
+    submissions,
+    busy: submissionsBusy,
+    createSubmission,
+  } = useGameSubmissions(inProgressGameId, inProgressSelf?.uid ?? null);
+  const {
+    accusations,
+    busy: accusationsBusy,
+    createAccusation,
+  } = useGameAccusations(inProgressGameId, inProgressSelf?.uid ?? null);
   const revealGameId = state.status === "inReveal" ? state.game.id : null;
   const revealPlayerIds = state.status === "inReveal" ? state.players.map((player) => player.id) : [];
   const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
@@ -54,9 +57,13 @@ export function PlayerPage() {
       <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">{t("player.title")}</h1>
       <p className="mt-2 mb-5 text-sm text-[var(--muted)]">{t("player.subtitle")}</p>
 
-      {state.status === "unconfigured" ? <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p> : null}
+      {state.status === "unconfigured" ? (
+        <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p>
+      ) : null}
 
-      {state.status === "needCode" ? <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} /> : null}
+      {state.status === "needCode" ? (
+        <PlayerCodeForm code={codeInput} onCodeChange={setCodeInput} onSubmit={onSubmitCode} />
+      ) : null}
 
       {state.status === "loading" ? <p className="text-sm text-[var(--muted)]">{t("player.join.loading")}</p> : null}
 
@@ -134,9 +141,7 @@ export function PlayerPage() {
         </div>
       ) : null}
 
-      {state.status === "inReveal" ? (
-        <PlayerRevealView missions={revealMissions} players={state.players} />
-      ) : null}
+      {state.status === "inReveal" ? <PlayerRevealView missions={revealMissions} players={state.players} /> : null}
 
       {state.status === "inResults" ? (
         <ResultsView

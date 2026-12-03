@@ -59,7 +59,7 @@ describe("applyHostLiveCommand", () => {
         submissions: [],
         accusations: [],
       },
-      { type: "PauseGame" },
+      { type: "PauseGame" }
     );
 
     expect(result).toEqual({
@@ -80,8 +80,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [],
           accusations: [],
         },
-        { type: "PauseGame" },
-      ),
+        { type: "PauseGame" }
+      )
     ).toEqual({
       ok: false,
       reason: "Game can only be paused while In Progress",
@@ -97,8 +97,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [],
           accusations: [],
         },
-        { type: "PauseGame" },
-      ),
+        { type: "PauseGame" }
+      )
     ).toEqual({
       ok: false,
       reason: "Game is already paused",
@@ -113,7 +113,7 @@ describe("applyHostLiveCommand", () => {
         submissions: [],
         accusations: [],
       },
-      { type: "ResumeGame" },
+      { type: "ResumeGame" }
     );
 
     expect(result).toEqual({
@@ -134,8 +134,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [],
           accusations: [],
         },
-        { type: "ResumeGame" },
-      ),
+        { type: "ResumeGame" }
+      )
     ).toEqual({
       ok: false,
       reason: "Game is not paused",
@@ -150,7 +150,7 @@ describe("applyHostLiveCommand", () => {
         submissions: [],
         accusations: [],
       },
-      { type: "AdjustScore", playerId: "alice", delta: -5 },
+      { type: "AdjustScore", playerId: "alice", delta: -5 }
     );
 
     expect(result).toEqual({
@@ -171,8 +171,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [],
           accusations: [],
         },
-        { type: "AdjustScore", playerId: "alice", delta: 0 },
-      ),
+        { type: "AdjustScore", playerId: "alice", delta: 0 }
+      )
     ).toEqual({
       ok: false,
       reason: "Score adjustment delta must be a non-zero integer",
@@ -188,8 +188,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [],
           accusations: [],
         },
-        { type: "AdjustScore", playerId: "missing", delta: 1 },
-      ),
+        { type: "AdjustScore", playerId: "missing", delta: 1 }
+      )
     ).toEqual({
       ok: false,
       reason: "Player does not exist",
@@ -205,8 +205,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [pendingSubmission("s1")],
           accusations: [pendingAccusation("a1")],
         },
-        { type: "EndInProgress", bulkDismissPending: false },
-      ),
+        { type: "EndInProgress", bulkDismissPending: false }
+      )
     ).toEqual({
       ok: false,
       reason: "Pending Submissions or Accusations remain",
@@ -229,7 +229,7 @@ describe("applyHostLiveCommand", () => {
           },
         ],
       },
-      { type: "EndInProgress", bulkDismissPending: false },
+      { type: "EndInProgress", bulkDismissPending: false }
     );
 
     expect(result).toEqual({
@@ -260,7 +260,7 @@ describe("applyHostLiveCommand", () => {
         ],
         accusations: [pendingAccusation("a1")],
       },
-      { type: "EndInProgress", bulkDismissPending: true },
+      { type: "EndInProgress", bulkDismissPending: true }
     );
 
     expect(result).toEqual({
@@ -292,8 +292,8 @@ describe("applyHostLiveCommand", () => {
           submissions: [],
           accusations: [],
         },
-        { type: "EndInProgress", bulkDismissPending: true },
-      ),
+        { type: "EndInProgress", bulkDismissPending: true }
+      )
     ).toEqual({
       ok: false,
       reason: "Game can only be ended while In Progress",

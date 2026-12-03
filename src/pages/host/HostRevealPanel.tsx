@@ -28,7 +28,7 @@ export function HostRevealPanel({ game, players, missions, busy, onShowResults }
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
   const assignablePrizes = useMemo(
     () => game.prizes.filter((prize) => prize.rank <= Math.min(3, Math.max(players.length, 0))),
-    [game.prizes, players.length],
+    [game.prizes, players.length]
   );
 
   const orderedMissions = useMemo(
@@ -40,7 +40,7 @@ export function HostRevealPanel({ game, players, missions, busy, onShowResults }
         }
         return a.id.localeCompare(b.id);
       }),
-    [missions],
+    [missions]
   );
 
   function setRecipient(rank: 1 | 2 | 3, playerId: string) {
@@ -58,12 +58,16 @@ export function HostRevealPanel({ game, players, missions, busy, onShowResults }
     <div className="flex flex-col gap-5">
       <div>
         <p className="text-sm font-medium text-[var(--accent)]">{t("host.reveal.phaseLabel")}</p>
-        <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--ink)]">{t("host.reveal.title")}</h2>
+        <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--ink)]">
+          {t("host.reveal.title")}
+        </h2>
         <p className="mt-2 text-sm text-[var(--muted)]">{t("host.reveal.intro")}</p>
       </div>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold text-[var(--ink)]">{t("host.reveal.missionsTitle", { count: orderedMissions.length })}</h3>
+        <h3 className="text-sm font-semibold text-[var(--ink)]">
+          {t("host.reveal.missionsTitle", { count: orderedMissions.length })}
+        </h3>
         {orderedMissions.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">{t("host.reveal.missionsLoading")}</p>
         ) : (
@@ -71,14 +75,15 @@ export function HostRevealPanel({ game, players, missions, busy, onShowResults }
             {orderedMissions.map((mission) => {
               const holder = playersById.get(mission.holderPlayerId);
               return (
-                <li key={mission.id} className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-3">
+                <li
+                  key={mission.id}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-3"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
                       {t(`host.play.difficulty.${mission.difficulty}`)} · {mission.points}
                     </p>
-                    {mission.voided ? (
-                      <span className="text-xs text-red-300">{t("host.reveal.voided")}</span>
-                    ) : null}
+                    {mission.voided ? <span className="text-xs text-red-300">{t("host.reveal.voided")}</span> : null}
                   </div>
                   <p className="mt-1 text-sm text-[var(--ink)]">{missionDescription(mission, locale)}</p>
                   <div className="mt-2 flex items-center gap-2 text-sm text-[var(--muted)]">

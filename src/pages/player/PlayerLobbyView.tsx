@@ -39,7 +39,9 @@ export function PlayerLobbyView({ self, players, gameCode, busy, onSwitchPlayer 
       </div>
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-        <p className="text-sm font-semibold text-[var(--ink)]">{t("player.lobby.playersTitle", { count: players.length })}</p>
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {t("player.lobby.playersTitle", { count: players.length })}
+        </p>
         <ul className="mt-3 flex flex-col gap-2">
           {players.map((player) => (
             <li key={player.id} className="flex items-center gap-3 rounded-lg border border-[var(--line)] px-3 py-2">
@@ -48,7 +50,9 @@ export function PlayerLobbyView({ self, players, gameCode, busy, onSwitchPlayer 
                 {player.nickname}
                 {player.id === self.id ? ` ${t("player.lobby.youSuffix")}` : ""}
               </span>
-              {player.uid === null ? <span className="ml-auto text-xs text-[var(--focus)]">{t("player.lobby.reissueOpen")}</span> : null}
+              {player.uid === null ? (
+                <span className="ml-auto text-xs text-[var(--focus)]">{t("player.lobby.reissueOpen")}</span>
+              ) : null}
             </li>
           ))}
         </ul>

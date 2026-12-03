@@ -1,11 +1,11 @@
-import type { Player } from '../../domain/game/types'
+import type { Player } from "../../domain/game/types";
 
 export type PlayerDocument = {
-  uid: string | null
-  nickname: string
-  avatarId: string
-  score: number
-}
+  uid: string | null;
+  nickname: string;
+  avatarId: string;
+  score: number;
+};
 
 export function toPlayerDocument(player: Player): PlayerDocument {
   return {
@@ -13,7 +13,7 @@ export function toPlayerDocument(player: Player): PlayerDocument {
     nickname: player.nickname,
     avatarId: player.avatarId,
     score: player.score,
-  }
+  };
 }
 
 export function fromPlayerDocument(id: string, data: PlayerDocument): Player {
@@ -22,6 +22,6 @@ export function fromPlayerDocument(id: string, data: PlayerDocument): Player {
     uid: data.uid,
     nickname: data.nickname,
     avatarId: data.avatarId,
-    score: typeof data.score === 'number' ? data.score : 0,
-  }
+    score: typeof data.score === "number" ? data.score : 0,
+  };
 }

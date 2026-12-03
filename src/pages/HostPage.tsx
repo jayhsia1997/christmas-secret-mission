@@ -57,7 +57,10 @@ export function HostPage() {
   const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
   const { accusations, busy: accusationsBusy } = useGameAccusations(playGameId);
   const revealGameId = state.status === "ready" && state.game?.phase === "Reveal" ? state.game.id : null;
-  const revealPlayerIds = useMemo(() => (revealGameId ? players.map((player) => player.id) : []), [players, revealGameId]);
+  const revealPlayerIds = useMemo(
+    () => (revealGameId ? players.map((player) => player.id) : []),
+    [players, revealGameId]
+  );
   const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -136,7 +139,9 @@ export function HostPage() {
         ) : null}
       </div>
 
-      {auth.status === "unconfigured" ? <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p> : null}
+      {auth.status === "unconfigured" ? (
+        <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p>
+      ) : null}
 
       {auth.status === "loading" ? <p className="text-sm text-[var(--muted)]">{t("host.auth.checking")}</p> : null}
 
@@ -148,7 +153,9 @@ export function HostPage() {
 
       {auth.status === "signedOut" ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-[var(--muted)]">{needEmailForLink ? t("host.auth.confirmEmail") : t("host.auth.intro")}</p>
+          <p className="text-sm text-[var(--muted)]">
+            {needEmailForLink ? t("host.auth.confirmEmail") : t("host.auth.intro")}
+          </p>
           <HostEmailLinkForm needEmailForLink={needEmailForLink} />
         </div>
       ) : null}

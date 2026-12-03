@@ -1,16 +1,16 @@
-import type { Game, GamePhase, Prize, PrizeRecipient } from '../../domain/game/types'
-import { DEFAULT_SUGGESTED_DURATION_MINUTES } from '../../domain/game/types'
+import type { Game, GamePhase, Prize, PrizeRecipient } from "../../domain/game/types";
+import { DEFAULT_SUGGESTED_DURATION_MINUTES } from "../../domain/game/types";
 
 export type GameDocument = {
-  hostUid: string
-  gameCode: string
-  phase: GamePhase
-  prizes: Prize[]
-  prizeRecipients: PrizeRecipient[] | null
-  paused: boolean
-  startedAtMs: number | null
-  suggestedDurationMinutes: number
-}
+  hostUid: string;
+  gameCode: string;
+  phase: GamePhase;
+  prizes: Prize[];
+  prizeRecipients: PrizeRecipient[] | null;
+  paused: boolean;
+  startedAtMs: number | null;
+  suggestedDurationMinutes: number;
+};
 
 export function toGameDocument(game: Game): GameDocument {
   return {
@@ -22,7 +22,7 @@ export function toGameDocument(game: Game): GameDocument {
     paused: game.paused,
     startedAtMs: game.startedAtMs,
     suggestedDurationMinutes: game.suggestedDurationMinutes,
-  }
+  };
 }
 
 export function fromGameDocument(id: string, data: GameDocument): Game {
@@ -35,7 +35,6 @@ export function fromGameDocument(id: string, data: GameDocument): Game {
     prizeRecipients: data.prizeRecipients ?? null,
     paused: data.paused ?? false,
     startedAtMs: data.startedAtMs ?? null,
-    suggestedDurationMinutes:
-      data.suggestedDurationMinutes ?? DEFAULT_SUGGESTED_DURATION_MINUTES,
-  }
+    suggestedDurationMinutes: data.suggestedDurationMinutes ?? DEFAULT_SUGGESTED_DURATION_MINUTES,
+  };
 }

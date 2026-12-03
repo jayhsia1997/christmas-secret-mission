@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { Game, Prize, PrizeRecipient } from '../domain/game/types'
-import { firebaseInit } from '../firebase/client'
+import { useCallback, useEffect, useState } from "react";
+import type { Game, Prize, PrizeRecipient } from "../domain/game/types";
+import { firebaseInit } from "../firebase/client";
 import {
   adjustHostPlayerScore,
   configureHostPrizes,
@@ -13,223 +13,210 @@ import {
   showHostResults,
   startHostGame,
   subscribeHostGame,
-} from '../firebase/games/repository'
+} from "../firebase/games/repository";
 
 export type HostGameState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'ready'; game: Game | null }
-  | { status: 'error'; message: string }
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; game: Game | null }
+  | { status: "error"; message: string };
 
 export function useHostGame(hostUid: string | null) {
-  const [gameId, setGameId] = useState<string | null>(null)
-  const [loadedForUid, setLoadedForUid] = useState<string | null>(null)
-  const [game, setGame] = useState<Game | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [gameId, setGameId] = useState<string | null>(null);
+  const [loadedForUid, setLoadedForUid] = useState<string | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!hostUid || !firebaseInit.ok) {
-      return
+      return;
     }
 
-    let cancelled = false
+    let cancelled = false;
 
     void findGameForHost(firebaseInit.clients.db, hostUid)
       .then((found) => {
         if (cancelled) {
-          return
+          return;
         }
-        setGameId(found?.id ?? null)
-        setGame(found)
-        setError(null)
-        setLoadedForUid(hostUid)
+        setGameId(found?.id ?? null);
+        setGame(found);
+        setError(null);
+        setLoadedForUid(hostUid);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : String(err))
-          setLoadedForUid(hostUid)
+          setError(err instanceof Error ? err.message : String(err));
+          setLoadedForUid(hostUid);
         }
-      })
+      });
 
     return () => {
-      cancelled = true
-    }
-  }, [hostUid])
+      cancelled = true;
+    };
+  }, [hostUid]);
 
   useEffect(() => {
     if (!gameId || !firebaseInit.ok) {
-      return
+      return;
     }
 
     return subscribeHostGame(firebaseInit.clients.db, gameId, (next) => {
-      setGame(next)
-      setError(null)
-    })
-  }, [gameId])
+      setGame(next);
+      setError(null);
+    });
+  }, [gameId]);
 
   const state: HostGameState = !hostUid
-    ? { status: 'idle' }
+    ? { status: "idle" }
     : error
-      ? { status: 'error', message: error }
+      ? { status: "error", message: error }
       : loadedForUid !== hostUid
-        ? { status: 'loading' }
-        : { status: 'ready', game }
+        ? { status: "loading" }
+        : { status: "ready", game };
 
   const createGame = useCallback(async () => {
     if (!hostUid || !firebaseInit.ok) {
-      throw new Error('Host is not signed in')
+      throw new Error("Host is not signed in");
     }
 
-    setBusy(true)
+    setBusy(true);
     try {
-      const created = await createHostGame(firebaseInit.clients.db, { hostUid })
-      setGameId(created.id)
-      setGame(created)
-      setError(null)
-      setLoadedForUid(hostUid)
-      return created
+      const created = await createHostGame(firebaseInit.clients.db, { hostUid });
+      setGameId(created.id);
+      setGame(created);
+      setError(null);
+      setLoadedForUid(hostUid);
+      return created;
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }, [hostUid])
+  }, [hostUid]);
 
   const savePrizes = useCallback(
     async (prizes: Prize[]) => {
       if (!firebaseInit.ok || !game) {
-        throw new Error('Game is not ready')
+        throw new Error("Game is not ready");
       }
 
-      setBusy(true)
+      setBusy(true);
       try {
-        return await configureHostPrizes(firebaseInit.clients.db, game, prizes)
+        return await configureHostPrizes(firebaseInit.clients.db, game, prizes);
       } finally {
-        setBusy(false)
+        setBusy(false);
       }
     },
-    [game],
-  )
+    [game]
+  );
 
   const openLobby = useCallback(
     async (currentGame = game) => {
       if (!firebaseInit.ok || !currentGame) {
-        throw new Error('Game is not ready')
+        throw new Error("Game is not ready");
       }
 
-      setBusy(true)
+      setBusy(true);
       try {
-        return await openHostLobby(firebaseInit.clients.db, currentGame)
+        return await openHostLobby(firebaseInit.clients.db, currentGame);
       } finally {
-        setBusy(false)
+        setBusy(false);
       }
     },
-    [game],
-  )
+    [game]
+  );
 
   const startGame = useCallback(
     async (currentGame = game) => {
       if (!firebaseInit.ok || !currentGame) {
-        throw new Error('Game is not ready')
+        throw new Error("Game is not ready");
       }
 
-      setBusy(true)
+      setBusy(true);
       try {
-        return await startHostGame(firebaseInit.clients.db, currentGame)
+        return await startHostGame(firebaseInit.clients.db, currentGame);
       } finally {
-        setBusy(false)
+        setBusy(false);
       }
     },
-    [game],
-  )
+    [game]
+  );
 
   const pauseGame = useCallback(
     async (currentGame = game) => {
       if (!firebaseInit.ok || !currentGame) {
-        throw new Error('Game is not ready')
+        throw new Error("Game is not ready");
       }
 
-      setBusy(true)
+      setBusy(true);
       try {
-        return await pauseHostGame(firebaseInit.clients.db, currentGame)
+        return await pauseHostGame(firebaseInit.clients.db, currentGame);
       } finally {
-        setBusy(false)
+        setBusy(false);
       }
     },
-    [game],
-  )
+    [game]
+  );
 
   const resumeGame = useCallback(
     async (currentGame = game) => {
       if (!firebaseInit.ok || !currentGame) {
-        throw new Error('Game is not ready')
+        throw new Error("Game is not ready");
       }
 
-      setBusy(true)
+      setBusy(true);
       try {
-        return await resumeHostGame(firebaseInit.clients.db, currentGame)
+        return await resumeHostGame(firebaseInit.clients.db, currentGame);
       } finally {
-        setBusy(false)
+        setBusy(false);
       }
     },
-    [game],
-  )
+    [game]
+  );
 
-  const adjustScore = useCallback(
-    async (currentGame: Game, playerId: string, delta: number) => {
-      if (!firebaseInit.ok) {
-        throw new Error('Game is not ready')
-      }
+  const adjustScore = useCallback(async (currentGame: Game, playerId: string, delta: number) => {
+    if (!firebaseInit.ok) {
+      throw new Error("Game is not ready");
+    }
 
-      setBusy(true)
-      try {
-        return await adjustHostPlayerScore(firebaseInit.clients.db, currentGame, {
-          playerId,
-          delta,
-        })
-      } finally {
-        setBusy(false)
-      }
-    },
-    [],
-  )
+    setBusy(true);
+    try {
+      return await adjustHostPlayerScore(firebaseInit.clients.db, currentGame, {
+        playerId,
+        delta,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
-  const endInProgress = useCallback(
-    async (currentGame: Game, bulkDismissPending: boolean) => {
-      if (!firebaseInit.ok) {
-        throw new Error('Game is not ready')
-      }
+  const endInProgress = useCallback(async (currentGame: Game, bulkDismissPending: boolean) => {
+    if (!firebaseInit.ok) {
+      throw new Error("Game is not ready");
+    }
 
-      setBusy(true)
-      try {
-        return await endHostInProgress(firebaseInit.clients.db, currentGame, {
-          bulkDismissPending,
-        })
-      } finally {
-        setBusy(false)
-      }
-    },
-    [],
-  )
+    setBusy(true);
+    try {
+      return await endHostInProgress(firebaseInit.clients.db, currentGame, {
+        bulkDismissPending,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
-  const showResults = useCallback(
-    async (currentGame: Game, recipients?: PrizeRecipient[]) => {
-      if (!firebaseInit.ok) {
-        throw new Error('Game is not ready')
-      }
+  const showResults = useCallback(async (currentGame: Game, recipients?: PrizeRecipient[]) => {
+    if (!firebaseInit.ok) {
+      throw new Error("Game is not ready");
+    }
 
-      setBusy(true)
-      try {
-        return await showHostResults(
-          firebaseInit.clients.db,
-          currentGame,
-          recipients,
-        )
-      } finally {
-        setBusy(false)
-      }
-    },
-    [],
-  )
+    setBusy(true);
+    try {
+      return await showHostResults(firebaseInit.clients.db, currentGame, recipients);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   return {
     state,
@@ -243,5 +230,5 @@ export function useHostGame(hostUid: string | null) {
     adjustScore,
     endInProgress,
     showResults,
-  }
+  };
 }

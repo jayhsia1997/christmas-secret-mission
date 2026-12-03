@@ -50,7 +50,7 @@ describe("areMissionHoldersVisible", () => {
         submissions: [],
         accusations: [],
       },
-      { type: "EndInProgress", bulkDismissPending: false },
+      { type: "EndInProgress", bulkDismissPending: false }
     );
     expect(ended.ok).toBe(true);
     if (!ended.ok) {
@@ -58,10 +58,7 @@ describe("areMissionHoldersVisible", () => {
     }
     expect(areMissionHoldersVisible(ended.game.phase)).toBe(true);
 
-    const results = applyRevealResultsCommand(
-      { game: ended.game, players: ended.players },
-      { type: "ShowResults" },
-    );
+    const results = applyRevealResultsCommand({ game: ended.game, players: ended.players }, { type: "ShowResults" });
     expect(results.ok).toBe(true);
     if (!results.ok) {
       return;

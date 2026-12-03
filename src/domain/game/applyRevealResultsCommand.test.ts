@@ -43,7 +43,7 @@ describe("applyRevealResultsCommand", () => {
           { rank: 2, playerId: "alice" },
           { rank: 3, playerId: "bob" },
         ],
-      },
+      }
     );
 
     expect(result).toEqual({
@@ -73,8 +73,8 @@ describe("applyRevealResultsCommand", () => {
             { rank: 2, playerId: "bob" },
             { rank: 3, playerId: "cara" },
           ],
-        },
-      ),
+        }
+      )
     ).toEqual({
       ok: false,
       reason: "Prize recipients can only be overridden during Reveal",
@@ -95,8 +95,8 @@ describe("applyRevealResultsCommand", () => {
             { rank: 2, playerId: "alice" },
             { rank: 3, playerId: "missing" },
           ],
-        },
-      ),
+        }
+      )
     ).toEqual({
       ok: false,
       reason: "Prize recipients must name distinct existing Players for ranks 1–3",
@@ -152,7 +152,7 @@ describe("applyRevealResultsCommand", () => {
           { rank: 2, playerId: "alice" },
           { rank: 3, playerId: "bob" },
         ],
-      },
+      }
     );
 
     expect(result).toEqual({
@@ -176,8 +176,8 @@ describe("applyRevealResultsCommand", () => {
           game: game({ phase: "InProgress" }),
           players: [player("alice"), player("bob"), player("cara")],
         },
-        { type: "ShowResults" },
-      ),
+        { type: "ShowResults" }
+      )
     ).toEqual({
       ok: false,
       reason: "Results can only be shown from Reveal",

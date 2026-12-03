@@ -1,11 +1,11 @@
-import type { Difficulty, MissionBankEntry } from '../../domain/game/types'
+import type { Difficulty, MissionBankEntry } from "../../domain/game/types";
 
 export type MissionBankDocument = {
-  difficulty: Difficulty
-  points: number
-  descriptionEn: string
-  descriptionZh: string
-}
+  difficulty: Difficulty;
+  points: number;
+  descriptionEn: string;
+  descriptionZh: string;
+};
 
 export function toMissionBankDocument(entry: MissionBankEntry): MissionBankDocument {
   return {
@@ -13,18 +13,15 @@ export function toMissionBankDocument(entry: MissionBankEntry): MissionBankDocum
     points: entry.points,
     descriptionEn: entry.descriptionEn,
     descriptionZh: entry.descriptionZh,
-  }
+  };
 }
 
-export function fromMissionBankDocument(
-  id: string,
-  data: MissionBankDocument,
-): MissionBankEntry {
+export function fromMissionBankDocument(id: string, data: MissionBankDocument): MissionBankEntry {
   return {
     id,
     difficulty: data.difficulty,
     points: data.points,
     descriptionEn: data.descriptionEn,
     descriptionZh: data.descriptionZh,
-  }
+  };
 }
