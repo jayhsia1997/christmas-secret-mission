@@ -48,6 +48,10 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/games/$(gameId)).data;
     }
 
+    function gameDocAfter(gameId) {
+      return getAfter(/databases/$(database)/documents/games/$(gameId)).data;
+    }
+
     function playerDoc(gameId, playerId) {
       return get(/databases/$(database)/documents/games/$(gameId)/players/$(playerId)).data;
     }
@@ -74,14 +78,20 @@ service cloud.firestore {
     }
 
     function validGameCreate() {
-      return request.resource.data.keys().hasAll(['hostUid', 'gameCode', 'phase', 'prizes', 'paused'])
+      return request.resource.data.keys().hasAll([
+          'hostUid', 'gameCode', 'phase', 'prizes', 'paused',
+          'startedAtMs', 'suggestedDurationMinutes'
+        ])
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.gameCode is string
         && request.resource.data.gameCode.size() == 6
         && isSetupPhase(request.resource.data)
         && request.resource.data.prizes is list
         && request.resource.data.prizes.size() == 0
-        && request.resource.data.paused == false;
+        && request.resource.data.paused == false
+        && request.resource.data.startedAtMs == null
+        && request.resource.data.suggestedDurationMinutes is int
+        && request.resource.data.suggestedDurationMinutes > 0;
     }
 
     function samePaused(data) {
@@ -89,11 +99,26 @@ service cloud.firestore {
         == (('paused' in request.resource.data) ? request.resource.data.paused : false);
     }
 
+    function sameTimerFields(data) {
+      return request.resource.data.suggestedDurationMinutes
+          == (('suggestedDurationMinutes' in data)
+            ? data.suggestedDurationMinutes
+            : request.resource.data.suggestedDurationMinutes)
+        && (
+          (
+            !('startedAtMs' in data)
+            && request.resource.data.startedAtMs == null
+          )
+          || request.resource.data.startedAtMs == data.startedAtMs
+        );
+    }
+
     function validHostSetupUpdate() {
       return isHost(resource.data)
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && samePaused(resource.data)
+        && sameTimerFields(resource.data)
         && (
           (
             isSetupPhase(resource.data)
@@ -115,7 +140,33 @@ service cloud.firestore {
         && request.resource.data.prizes == resource.data.prizes
         && samePaused(resource.data)
         && isLobbyPhase(resource.data)
-        && isInProgressPhase(request.resource.data);
+        && isInProgressPhase(request.resource.data)
+        && request.resource.data.startedAtMs is int
+        && request.resource.data.suggestedDurationMinutes
+          == resource.data.suggestedDurationMinutes;
+    }
+
+    function validHostPauseUpdate() {
+      return isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameCode == resource.data.gameCode
+        && request.resource.data.prizes == resource.data.prizes
+        && request.resource.data.phase == resource.data.phase
+        && isInProgressPhase(resource.data)
+        && sameTimerFields(resource.data)
+        && request.resource.data.paused is bool
+        && request.resource.data.paused != resource.data.paused;
+    }
+
+    function validHostEndUpdate() {
+      return isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameCode == resource.data.gameCode
+        && request.resource.data.prizes == resource.data.prizes
+        && isInProgressPhase(resource.data)
+        && request.resource.data.phase == 'Reveal'
+        && request.resource.data.paused == false
+        && sameTimerFields(resource.data);
     }
 
     function validPresetAvatar(avatarId) {
@@ -219,6 +270,15 @@ service cloud.firestore {
         && request.resource.data.uid == resource.data.uid
         && resource.data.status == 'pending'
         && request.resource.data.status in ['approved', 'rejected'];
+    }
+
+    function validHostAccusationForceDismiss() {
+      return request.resource.data.accuserPlayerId == resource.data.accuserPlayerId
+        && request.resource.data.accusedPlayerId == resource.data.accusedPlayerId
+        && request.resource.data.missionId == resource.data.missionId
+        && request.resource.data.uid == resource.data.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'dismissed';
     }
 
     function catalogPath(gameId, missionId) {
@@ -384,7 +444,12 @@ service cloud.firestore {
       allow list: if isHost(resource.data);
       allow create: if isEmailLinkHost() && validGameCreate();
       allow update: if isEmailLinkHost()
-        && (validHostSetupUpdate() || validHostStartUpdate());
+        && (
+          validHostSetupUpdate()
+          || validHostStartUpdate()
+          || validHostPauseUpdate()
+          || validHostEndUpdate()
+        );
       allow delete: if false;
 
       match /players/{playerId} {
@@ -513,12 +578,21 @@ service cloud.firestore {
           && !isPaused(gameDoc(gameId))
           && validAccusationCreate(gameId, accusationId);
 
-        allow update: if isAnonymousPlayer()
-          && isInProgressPhase(gameDoc(gameId))
-          && !isPaused(gameDoc(gameId))
-          && (
-            validPlayerAccusationUphold(gameId)
-            || validPlayerAccusationDismiss()
+        allow update: if (
+            isAnonymousPlayer()
+            && isInProgressPhase(gameDoc(gameId))
+            && !isPaused(gameDoc(gameId))
+            && (
+              validPlayerAccusationUphold(gameId)
+              || validPlayerAccusationDismiss()
+            )
+          )
+          || (
+            isEmailLinkHost()
+            && isHost(gameDoc(gameId))
+            && isInProgressPhase(gameDoc(gameId))
+            && gameDocAfter(gameId).phase == 'Reveal'
+            && validHostAccusationForceDismiss()
           );
 
         allow delete: if false;
