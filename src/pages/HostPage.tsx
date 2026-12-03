@@ -26,22 +26,10 @@ export function HostPage() {
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
-  const {
-    state,
-    busy,
-    createGame,
-    savePrizes,
-    openLobby,
-    startGame,
-    pauseGame,
-    resumeGame,
-    adjustScore,
-    endInProgress,
-  } = useHostGame(hostUid);
+  const { state, busy, createGame, savePrizes, openLobby, startGame, pauseGame, resumeGame, adjustScore, endInProgress } =
+    useHostGame(hostUid);
   const trackedGameId =
-    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress")
-      ? state.game.id
-      : null;
+    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress") ? state.game.id : null;
   const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
   const playGameId = state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
   const catalog = useGameCatalog(playGameId);

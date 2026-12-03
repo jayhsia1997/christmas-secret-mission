@@ -19,9 +19,9 @@ import { createGameCode } from "../../domain/game/gameCode";
 import type { Accusation, Game, GameMission, MissionBankEntry, Player, Prize, Submission } from "../../domain/game/types";
 import { fromAccusationDocument, type AccusationDocument } from "../accusations/mapAccusation";
 import { listMissionBank } from "../missionBank/repository";
+import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
 import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
 import { listPlayers } from "../players/repository";
-import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
 import { fromSubmissionDocument, type SubmissionDocument } from "../submissions/mapSubmission";
 import { fromGameDocument, toGameDocument, type GameDocument } from "./mapGame";
 
@@ -160,10 +160,7 @@ async function listGameAccusations(db: Firestore, gameId: string): Promise<Accus
 }
 
 export async function pauseHostGame(db: Firestore, game: Game): Promise<Game> {
-  const result = applyHostLiveCommand(
-    { game, players: [], submissions: [], accusations: [] },
-    { type: "PauseGame" },
-  );
+  const result = applyHostLiveCommand({ game, players: [], submissions: [], accusations: [] }, { type: "PauseGame" });
   if (!result.ok) {
     throw new Error(result.reason);
   }
@@ -172,10 +169,7 @@ export async function pauseHostGame(db: Firestore, game: Game): Promise<Game> {
 }
 
 export async function resumeHostGame(db: Firestore, game: Game): Promise<Game> {
-  const result = applyHostLiveCommand(
-    { game, players: [], submissions: [], accusations: [] },
-    { type: "ResumeGame" },
-  );
+  const result = applyHostLiveCommand({ game, players: [], submissions: [], accusations: [] }, { type: "ResumeGame" });
   if (!result.ok) {
     throw new Error(result.reason);
   }
@@ -183,11 +177,7 @@ export async function resumeHostGame(db: Firestore, game: Game): Promise<Game> {
   return result.game;
 }
 
-export async function adjustHostPlayerScore(
-  db: Firestore,
-  game: Game,
-  input: { playerId: string; delta: number },
-): Promise<Player[]> {
+export async function adjustHostPlayerScore(db: Firestore, game: Game, input: { playerId: string; delta: number }): Promise<Player[]> {
   return runTransaction(db, async (tx) => {
     const gameSnap = await tx.get(gameRef(db, game.id));
     if (!gameSnap.exists()) {
