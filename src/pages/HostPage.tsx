@@ -76,7 +76,8 @@ export function HostPage() {
   const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
   const phase = state.status === "ready" ? state.game?.phase : undefined;
-  const hideHostChrome = phase === "Setup" || phase === "Lobby" || phase === "Reveal" || phase === "Results";
+  const hideHostChrome =
+    phase === "Setup" || phase === "Lobby" || phase === "InProgress" || phase === "Reveal" || phase === "Results";
   const showCompactSignOut = phase === "Setup" || phase === "Lobby";
 
   useEffect(() => {
@@ -138,7 +139,7 @@ export function HostPage() {
   }
 
   return (
-    <section className="page host-flow mx-auto w-full max-w-md">
+    <section className={`page host-flow mx-auto w-full ${phase === "InProgress" ? "max-w-none" : "max-w-md"}`}>
       {hideHostChrome ? null : (
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
@@ -274,6 +275,7 @@ export function HostPage() {
                       accusations={accusations}
                       activityLog={activityLog}
                       busy={busy || playersBusy || submissionsBusy || accusationsBusy}
+                      onSignOut={() => void onSignOut()}
                       onApprove={async (submissionId) => {
                         setActionError(null);
                         try {

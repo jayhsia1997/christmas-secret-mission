@@ -45,6 +45,7 @@
   --gutter-sm: 8px;
   --gutter-md: 12px;
   --gutter-lg: 16px;
+  --app-header-sticky-offset: 4.25rem;
 
   --font-display: "Playfair Display", "Noto Serif TC", "Iowan Old Style", Palatino, serif;
   --font-body: "DM Sans", "Noto Sans TC", "Segoe UI", sans-serif;
@@ -338,6 +339,25 @@ p {
   flex: 1;
 }
 
+.app-main:has(.host-live-dashboard) {
+  width: min(72rem, 100%);
+}
+
+.host-phase-status {
+  position: sticky;
+  top: var(--app-header-sticky-offset, 4.25rem);
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+  margin: -0.25rem calc(-1 * var(--page-margin)) 0;
+  padding: 0.75rem var(--page-margin);
+  border-bottom: 1px solid var(--outline-variant);
+  background: color-mix(in srgb, var(--surface-container-lowest) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+
 .page h1 {
   font-size: clamp(1.8rem, 6vw, 2.5rem);
 }
@@ -398,6 +418,10 @@ p {
 }
 
 @media (min-width: 720px) {
+  :root {
+    --app-header-sticky-offset: 4rem;
+  }
+
   .app-header {
     display: flex;
     align-items: center;
