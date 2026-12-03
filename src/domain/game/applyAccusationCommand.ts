@@ -1,9 +1,5 @@
 import type { Accusation, AccusationCommand, AccusationCommandResult, Game, GameMission, Player } from "./types";
 
-export const ACCUSATION_SUCCESS_POINTS = 5;
-export const ACCUSATION_FAILURE_POINTS = 10;
-export const MAX_ACCUSATIONS_PER_PLAYER = 3;
-
 export type AccusationCommandContext = {
   game: Game;
   players: Player[];
@@ -99,10 +95,10 @@ export function applyAccusationCommand(
       if (findAccusation(accusations, accusationId)) {
         return { ok: false, reason: "Accusation already exists" };
       }
-      if (accusationCountForPlayer(accusations, accuserPlayerId) >= MAX_ACCUSATIONS_PER_PLAYER) {
+      if (accusationCountForPlayer(accusations, accuserPlayerId) >= game.accusationLimit) {
         return {
           ok: false,
-          reason: `Each Player may make at most ${MAX_ACCUSATIONS_PER_PLAYER} Accusations per Game`,
+          reason: `Each Player may make at most ${game.accusationLimit} Accusations per Game`,
         };
       }
 
@@ -154,7 +150,7 @@ export function applyAccusationCommand(
           ok: true,
           players: replacePlayer(players, {
             ...accuser,
-            score: accuser.score + ACCUSATION_SUCCESS_POINTS,
+            score: accuser.score + game.accusationSuccessPoints,
           }),
           missions: replaceMission(missions, {
             ...caught,
@@ -171,7 +167,7 @@ export function applyAccusationCommand(
         ok: true,
         players: replacePlayer(players, {
           ...accuser,
-          score: accuser.score - ACCUSATION_FAILURE_POINTS,
+          score: accuser.score - game.accusationFailurePoints,
         }),
         missions,
         accusations: replaceAccusation(accusations, {
@@ -217,7 +213,7 @@ export function applyAccusationCommand(
         ok: true,
         players: replacePlayer(players, {
           ...accuser,
-          score: accuser.score + ACCUSATION_SUCCESS_POINTS,
+          score: accuser.score + game.accusationSuccessPoints,
         }),
         missions: replaceMission(missions, {
           ...caught,
@@ -258,7 +254,7 @@ export function applyAccusationCommand(
         ok: true,
         players: replacePlayer(players, {
           ...accuser,
-          score: accuser.score - ACCUSATION_FAILURE_POINTS,
+          score: accuser.score - game.accusationFailurePoints,
         }),
         missions,
         accusations: replaceAccusation(accusations, {

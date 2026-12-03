@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AvatarBadge } from "../../components/AvatarBadge";
-import { MAX_ACCUSATIONS_PER_PLAYER } from "../../domain/game/applyAccusationCommand";
 import type { Accusation, GameMission, Player, Submission } from "../../domain/game/types";
 import { missionDescription } from "../../domain/missionBank/missionDescription";
 import type { CatalogMission } from "../../firebase/missions/mapMission";
@@ -20,6 +19,9 @@ type Props = {
   onSubmit: (mission: GameMission) => Promise<void>;
   onAccuse: (accused: Player, mission: CatalogMission) => Promise<void>;
   score: number;
+  accusationSuccessPoints: number;
+  accusationFailurePoints: number;
+  accusationLimit: number;
 };
 
 const DIFFICULTY_ORDER = ["Easy", "Medium", "Hard"] as const;
@@ -44,6 +46,9 @@ export function PlayerMissionsView({
   onSubmit,
   onAccuse,
   score,
+  accusationSuccessPoints,
+  accusationFailurePoints,
+  accusationLimit,
 }: Props) {
   const { t, i18n } = useTranslation();
   const locale: AppLocale = isAppLocale(i18n.language) ? i18n.language : "en";
@@ -92,7 +97,7 @@ export function PlayerMissionsView({
     });
   }, [orderedCatalog, missionQuery, locale]);
 
-  const remaining = MAX_ACCUSATIONS_PER_PLAYER - ownAccusations.length;
+  const remaining = accusationLimit - ownAccusations.length;
   const canAccuse = !paused && remaining > 0 && targets.length > 0;
 
   async function handleAccuse() {
@@ -161,7 +166,9 @@ export function PlayerMissionsView({
         <p className="mt-1 text-xs text-[var(--muted)]">
           {t("player.play.accuseHint", {
             remaining: Math.max(remaining, 0),
-            max: MAX_ACCUSATIONS_PER_PLAYER,
+            max: accusationLimit,
+            success: accusationSuccessPoints,
+            failure: accusationFailurePoints,
           })}
         </p>
         {targets.length === 0 ? (
@@ -252,7 +259,12 @@ export function PlayerMissionsView({
                   <p className="mt-1 text-xs text-[var(--muted)]">
                     {catalogMission ? missionDescription(catalogMission, locale) : accusation.missionId}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">{t(`player.play.accusation.${accusation.status}`)}</p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {t(`player.play.accusation.${accusation.status}`, {
+                      success: accusationSuccessPoints,
+                      failure: accusationFailurePoints,
+                    })}
+                  </p>
                 </li>
               );
             })}

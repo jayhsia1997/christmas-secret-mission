@@ -3,6 +3,7 @@ import type { Game, Prize, PrizeRecipient } from "../domain/game/types";
 import { firebaseInit } from "../firebase/client";
 import {
   adjustHostPlayerScore,
+  configureHostAccusationRewards,
   configureHostPrizes,
   createHostGame,
   endHostInProgress,
@@ -95,14 +96,37 @@ export function useHostGame(hostUid: string | null) {
   }, [hostUid]);
 
   const savePrizes = useCallback(
-    async (prizes: Prize[]) => {
-      if (!firebaseInit.ok || !game) {
+    async (prizes: Prize[], currentGame = game) => {
+      if (!firebaseInit.ok || !currentGame) {
         throw new Error("Game is not ready");
       }
 
       setBusy(true);
       try {
-        return await configureHostPrizes(firebaseInit.clients.db, game, prizes);
+        return await configureHostPrizes(firebaseInit.clients.db, currentGame, prizes);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [game]
+  );
+
+  const saveAccusationRewards = useCallback(
+    async (
+      input: {
+        successPoints: number;
+        failurePoints: number;
+        accusationLimit: number;
+      },
+      currentGame = game
+    ) => {
+      if (!firebaseInit.ok || !currentGame) {
+        throw new Error("Game is not ready");
+      }
+
+      setBusy(true);
+      try {
+        return await configureHostAccusationRewards(firebaseInit.clients.db, currentGame, input);
       } finally {
         setBusy(false);
       }
@@ -223,6 +247,7 @@ export function useHostGame(hostUid: string | null) {
     busy,
     createGame,
     savePrizes,
+    saveAccusationRewards,
     openLobby,
     startGame,
     pauseGame,

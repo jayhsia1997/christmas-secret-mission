@@ -15,6 +15,15 @@ export type PrizeRecipient = {
 /** Suggested In Progress length shown on the Live Dashboard; Host alone ends the phase. */
 export const DEFAULT_SUGGESTED_DURATION_MINUTES = 60;
 
+/** Default Accusation Rewards success delta (correct catch). */
+export const DEFAULT_ACCUSATION_SUCCESS_POINTS = 5;
+/** Default Accusation Rewards failure magnitude (failed catch deducted from accuser). */
+export const DEFAULT_ACCUSATION_FAILURE_POINTS = 10;
+/** Default per-Player Accusation Limit. */
+export const DEFAULT_ACCUSATION_LIMIT = 3;
+/** Upper bound for Accusation Limit (Firestore slot checks need a fixed max). */
+export const MAX_ACCUSATION_LIMIT = 10;
+
 export type Game = {
   id: string;
   hostUid: string;
@@ -29,6 +38,12 @@ export type Game = {
   startedAtMs: number | null;
   /** Display-only suggested duration; never auto-ends the Game. */
   suggestedDurationMinutes: number;
+  /** Score awarded to the accuser on a successful Accusation; frozen after Setup. */
+  accusationSuccessPoints: number;
+  /** Score deducted from the accuser on a failed Accusation; frozen after Setup. */
+  accusationFailurePoints: number;
+  /** Max Accusations each Player may make; frozen after Setup. */
+  accusationLimit: number;
 };
 
 export type Player = {
@@ -58,6 +73,13 @@ export type CreateGameCommand = {
 export type ConfigurePrizesCommand = {
   type: "ConfigurePrizes";
   prizes: Prize[];
+};
+
+export type ConfigureAccusationRewardsCommand = {
+  type: "ConfigureAccusationRewards";
+  successPoints: number;
+  failurePoints: number;
+  accusationLimit: number;
 };
 
 export type OpenLobbyCommand = {
@@ -95,7 +117,8 @@ export type StartGameCommand = {
   nowMs?: number;
 };
 
-export type GameCommand = CreateGameCommand | ConfigurePrizesCommand | OpenLobbyCommand | StartGameCommand;
+export type GameCommand =
+  CreateGameCommand | ConfigurePrizesCommand | ConfigureAccusationRewardsCommand | OpenLobbyCommand | StartGameCommand;
 
 export type JoinPlayerCommand = {
   type: "JoinPlayer";

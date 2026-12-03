@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyPlayerCommand } from "./applyPlayerCommand";
 import type { Game, Player, Prize } from "./types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+} from "./types";
 
 const prizes: Prize[] = [
   { rank: 1, name: "Gold cocoa" },
@@ -19,6 +24,9 @@ function lobbyGame(overrides: Partial<Game> = {}): Game {
     paused: false,
     startedAtMs: null,
     suggestedDurationMinutes: 60,
+    accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+    accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+    accusationLimit: DEFAULT_ACCUSATION_LIMIT,
     ...overrides,
   };
 }

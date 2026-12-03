@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { formatSuggestedRemaining, suggestedRemainingMs } from "./suggestedTimer";
 import type { Game } from "./types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+} from "./types";
 
 const baseGame: Game = {
   id: "game-1",
@@ -12,6 +17,9 @@ const baseGame: Game = {
   paused: false,
   startedAtMs: 1_000_000,
   suggestedDurationMinutes: 60,
+  accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+  accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+  accusationLimit: DEFAULT_ACCUSATION_LIMIT,
 };
 
 describe("suggestedTimer", () => {

@@ -8,12 +8,7 @@ import {
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
-import {
-  ACCUSATION_FAILURE_POINTS,
-  ACCUSATION_SUCCESS_POINTS,
-  applyAccusationCommand,
-  MAX_ACCUSATIONS_PER_PLAYER,
-} from "../../domain/game/applyAccusationCommand";
+import { applyAccusationCommand } from "../../domain/game/applyAccusationCommand";
 import type { Accusation, Game, GameMission, Player } from "../../domain/game/types";
 import { fromGameDocument, type GameDocument } from "../games/mapGame";
 import type { CatalogMission } from "../missions/mapMission";
@@ -121,7 +116,7 @@ export async function createPlayerAccusation(
     };
 
     const slotSnaps = await Promise.all(
-      Array.from({ length: MAX_ACCUSATIONS_PER_PLAYER }, (_, slot) =>
+      Array.from({ length: liveGame.accusationLimit }, (_, slot) =>
         tx.get(accusationRef(db, game.id, accusationSlotId(input.accuser.id, slot)))
       )
     );
@@ -130,7 +125,7 @@ export async function createPlayerAccusation(
       .map((snap) => fromAccusationDocument(snap.id, snap.data() as AccusationDocument));
     const freeSlot = slotSnaps.findIndex((snap) => !snap.exists());
     if (freeSlot < 0) {
-      throw new Error(`Each Player may make at most ${MAX_ACCUSATIONS_PER_PLAYER} Accusations per Game`);
+      throw new Error(`Each Player may make at most ${liveGame.accusationLimit} Accusations per Game`);
     }
     const accusationId = accusationSlotId(input.accuser.id, freeSlot);
 
@@ -222,7 +217,7 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
       status: upheld.status,
     });
     tx.update(playerRef(db, game.id, scored.id), {
-      score: liveAccuser.score + ACCUSATION_SUCCESS_POINTS,
+      score: liveAccuser.score + liveGame.accusationSuccessPoints,
     });
     tx.update(playerMissionRef(db, game.id, existing.accusedPlayerId, existing.missionId), { voided: true });
     return upheld;
@@ -283,7 +278,7 @@ async function finalizeFailedAccusation(db: Firestore, game: Game, pending: Accu
       status: dismissed.status,
     });
     tx.update(playerRef(db, game.id, scored.id), {
-      score: liveAccuser.score - ACCUSATION_FAILURE_POINTS,
+      score: liveAccuser.score - liveGame.accusationFailurePoints,
     });
     return dismissed;
   });

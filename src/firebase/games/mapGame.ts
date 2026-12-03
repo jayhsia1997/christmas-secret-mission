@@ -1,5 +1,10 @@
 import type { Game, GamePhase, Prize, PrizeRecipient } from "../../domain/game/types";
-import { DEFAULT_SUGGESTED_DURATION_MINUTES } from "../../domain/game/types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+  DEFAULT_SUGGESTED_DURATION_MINUTES,
+} from "../../domain/game/types";
 
 export type GameDocument = {
   hostUid: string;
@@ -10,6 +15,9 @@ export type GameDocument = {
   paused: boolean;
   startedAtMs: number | null;
   suggestedDurationMinutes: number;
+  accusationSuccessPoints: number;
+  accusationFailurePoints: number;
+  accusationLimit: number;
 };
 
 export function toGameDocument(game: Game): GameDocument {
@@ -22,6 +30,9 @@ export function toGameDocument(game: Game): GameDocument {
     paused: game.paused,
     startedAtMs: game.startedAtMs,
     suggestedDurationMinutes: game.suggestedDurationMinutes,
+    accusationSuccessPoints: game.accusationSuccessPoints,
+    accusationFailurePoints: game.accusationFailurePoints,
+    accusationLimit: game.accusationLimit,
   };
 }
 
@@ -36,5 +47,8 @@ export function fromGameDocument(id: string, data: GameDocument): Game {
     paused: data.paused ?? false,
     startedAtMs: data.startedAtMs ?? null,
     suggestedDurationMinutes: data.suggestedDurationMinutes ?? DEFAULT_SUGGESTED_DURATION_MINUTES,
+    accusationSuccessPoints: data.accusationSuccessPoints ?? DEFAULT_ACCUSATION_SUCCESS_POINTS,
+    accusationFailurePoints: data.accusationFailurePoints ?? DEFAULT_ACCUSATION_FAILURE_POINTS,
+    accusationLimit: data.accusationLimit ?? DEFAULT_ACCUSATION_LIMIT,
   };
 }

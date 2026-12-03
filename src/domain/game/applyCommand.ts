@@ -8,7 +8,21 @@ import type {
   Player,
   Prize,
 } from "./types";
-import { DEFAULT_SUGGESTED_DURATION_MINUTES } from "./types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+  DEFAULT_SUGGESTED_DURATION_MINUTES,
+  MAX_ACCUSATION_LIMIT,
+} from "./types";
+
+function isNonNegativeInt(value: number): boolean {
+  return Number.isInteger(value) && value >= 0;
+}
+
+function isValidAccusationLimit(value: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= MAX_ACCUSATION_LIMIT;
+}
 
 function normalizePrizes(prizes: Prize[]): Prize[] | null {
   if (prizes.length !== 3) {
@@ -127,6 +141,41 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
           paused: false,
           startedAtMs: null,
           suggestedDurationMinutes: DEFAULT_SUGGESTED_DURATION_MINUTES,
+          accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+          accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+          accusationLimit: DEFAULT_ACCUSATION_LIMIT,
+        },
+      };
+    }
+
+    case "ConfigureAccusationRewards": {
+      if (!game) {
+        return { ok: false, reason: "Game does not exist" };
+      }
+      if (game.phase !== "Setup") {
+        return {
+          ok: false,
+          reason: "Accusation Rewards can only be configured during Setup",
+        };
+      }
+      if (
+        !isNonNegativeInt(command.successPoints) ||
+        !isNonNegativeInt(command.failurePoints) ||
+        !isValidAccusationLimit(command.accusationLimit)
+      ) {
+        return {
+          ok: false,
+          reason: "Accusation Rewards and Limit must be valid integers",
+        };
+      }
+
+      return {
+        ok: true,
+        game: {
+          ...game,
+          accusationSuccessPoints: command.successPoints,
+          accusationFailurePoints: command.failurePoints,
+          accusationLimit: command.accusationLimit,
         },
       };
     }
