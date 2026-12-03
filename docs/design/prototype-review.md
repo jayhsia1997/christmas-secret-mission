@@ -12,20 +12,26 @@ Open the printed URL (for example `http://localhost:5173/player`). This runs the
 
 The dashed **Fixture** button (bottom left) opens developer controls:
 
-| Control                           | Use it to show                                                      |
-| --------------------------------- | ------------------------------------------------------------------- |
-| Phase of `XMAS26`                 | Host starting the Game (Lobby → In Progress), Reveal, Results       |
-| Game Code lookup: hold / fail     | Loading ("Checking Game Code…") and lookup error                    |
-| Join command: hold / fail         | Busy join button and join error                                     |
-| Release held requests             | Finish a held lookup or join                                        |
-| Add Player / Remove other Players | Long or empty Lobby                                                 |
-| Open as new device                | A different device (new anonymous identity)                         |
-| Reset fixture                     | Start over                                                          |
-| QR link · Lobby / In Progress     | QR join links for `XMAS26` (open Lobby) and `LATE42` (not joinable) |
+| Control                             | Use it to show                                                      |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| Phase of `XMAS26`                   | Host starting the Game (Lobby → In Progress), Reveal, Results       |
+| Paused                              | Paused In Progress notice and disabled submission actions           |
+| Game Code lookup: hold / fail       | Loading ("Checking Game Code…") and lookup error                    |
+| Join command: hold / fail           | Busy join button and join error                                     |
+| Submission command: hold / fail     | Busy submit button ("Submitting…") and submission error             |
+| Release held requests               | Finish a held lookup, join, or submission                           |
+| Approve / Reject pending Submission | Host approving (+points) or rejecting (retryable) a Submission      |
+| Void / Restore Hard Mission         | Voided Mission state (caught by an Accusation)                      |
+| Mixed Mission states                | One-click approved + rejected + voided cards for visual review      |
+| Jump to In Progress (missions)      | Open `XMAS26` directly in In Progress as Kevin Wu                   |
+| Add Player / Remove other Players   | Long or empty Lobby                                                 |
+| Open as new device                  | A different device (new anonymous identity)                         |
+| Reset fixture                       | Start over                                                          |
+| QR link · Lobby / In Progress       | QR join links for `XMAS26` (open Lobby) and `LATE42` (not joinable) |
 
 Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to reclaim); `LATE42` is In Progress. Any other code is "not found". Use the global header's language toggle for 繁體中文 / English. Fixture state lives in the tab's `sessionStorage`, so reloading keeps your seat (same-device rejoin).
 
-Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`).
+Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`).
 
 ## Player join and Lobby (#34) — Stitch `_1`
 
@@ -53,8 +59,35 @@ Intentional deviations from Stitch:
 
 Known limits:
 
-- After the Host starts the Game, the Player sees the existing (not yet redesigned) In Progress screen; #35 redesigns it. In fixture mode it shows no Missions because only join/Lobby data is faked so far.
-- Avatars use the new icon style (`PresetAvatar`) only on join/Lobby. Other screens still use `AvatarBadge` (initials) until their redesign tickets, so the same Player looks different after the Game starts.
+- Avatars use the new icon style (`PresetAvatar`) on join/Lobby and the Player missions header. Legacy panels (Accusations, Reveal, Results, Host) still use `AvatarBadge` (initials) until their redesign tickets.
 - The Lobby no longer shows the frozen rules card; the same values are in the help (?) sheet, and the Lobby banner says Missions appear when the Host starts.
 - "Not you? Join as another Player" has no hold/fail fixture control yet.
 - Join errors from the backend (for example "Nickname is already taken") are shown as the backend's English message, as before.
+
+## Player concealed missions (#35) — Stitch `_2`
+
+Status: prototype ready for owner review. Not yet accepted.
+
+States to review in both languages on a phone-sized window (`390×844`): three concealed Mission cards (Easy / Medium / Hard) with visible Difficulty, points, and status; independent reveal and manual conceal; conceal-all on bottom-nav switch, route navigation, and browser document visibility loss; eligible Submission, busy ("Submitting…"), pending, approved (+Score update), rejected + retry, voided, submission error, paused Game, long bilingual Mission text, Accusations destination (legacy functional UI), and Reveal/Results waiting state before Reveal.
+
+Intentional deviations from Stitch:
+
+| Stitch                                                    | Prototype                                                                          | Reason                                                                                                       |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Sticky page header (`Kevin Wu` + timer + notifications)   | Real sticky global App Header above a scrolling Stitch page header                 | Owner decision: keep the global header; only it stays sticky so stacked headers do not crowd mobile          |
+| Notifications bell button (`notifications`)               | Rules/help button (`help`) opening `PlayerRulesSheet`                              | No Player notification center exists in the product (`CONTEXT.md`)                                           |
+| Initials circle (`KW`) in page header                     | `PresetAvatar` (emphasized evergreen) matching join/Lobby                          | Keeps the Player's chosen preset badge consistent from Lobby into In Progress                                |
+| Host broadcast banner (`Host 廣播…`)                      | Omitted; replaced only by the conditional Paused banner when `game.paused` is true | Broadcasts are mock-only and out of scope (`CONTEXT.md`)                                                     |
+| One concealed card + separate "Mission progress log" card | Three independently concealed Mission cards (Easy 10 / Medium 20 / Hard 30)        | Existing gameplay assigns three Missions per Player; every card keeps Difficulty, points, and status visible |
+| Sample points `+150 pt` and `1 / 2 進行中`                | Actual Mission points (`+10` / `+20` / `+30 pt`) and `{{completed}} / 3 approved`  | Product scoring rules are authoritative                                                                      |
+| Mission title + separate detail paragraph                 | Single bilingual Mission description (`description_en` / `description_zh`)         | Mission Bank entries have one description string per locale; no schema change                                |
+| Clickable `<div role="button">` cover                     | Dedicated "Reveal Mission" button inside the concealed cover                       | Avoids nested interactive controls and improves keyboard/screen-reader accessibility                         |
+| Bottom nav links to static HTML files                     | In-page destinations (`Missions`, `Accuse`, `Reveal`) with `aria-current="page"`   | Keeps Player In Progress on `/player` under the authoritative phase router                                   |
+| Reveal/Results link opens leaderboard directly            | Before Reveal, the Reveal destination shows an informational waiting state only    | Existing visibility rules forbid disclosing Mission holders or final rankings before Reveal                  |
+| Not shown                                                 | Rejected/retry, voided, busy, error, and paused states                             | Required existing gameplay states                                                                            |
+
+Known limits:
+
+- The Accusation destination retains the existing functional Accusation + Mission Catalog UI until #41 redesigns it.
+- Switching to Reveal/Results via the Host phase control in fixture mode shows the existing Reveal/Results views; fixture `useRevealMissions` still reads Firebase directly, so fixture Reveal shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
+- Visibility-loss conceal uses browser `document.visibilitychange` (`hidden`) and `window.pagehide`; it is a visual privacy interaction, not screenshot prevention.

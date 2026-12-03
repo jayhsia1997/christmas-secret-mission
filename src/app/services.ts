@@ -1,5 +1,6 @@
 import { createContext, use } from "react";
-import type { Game, Player } from "../domain/game/types";
+import type { Accusation, Game, GameMission, Player, Submission } from "../domain/game/types";
+import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type Unsubscribe = () => void;
 
@@ -17,6 +18,24 @@ export type PlayerJoinGateway = {
   subscribePlayers(gameId: string, onPlayers: (players: Player[]) => void): Unsubscribe;
 };
 
+/** Data + command operations behind the Player In Progress experience. */
+export type PlayerPlayGateway = {
+  subscribeCatalog(gameId: string, onCatalog: (missions: CatalogMission[]) => void): Unsubscribe;
+  subscribePlayerMissions(gameId: string, playerId: string, onMissions: (missions: GameMission[]) => void): Unsubscribe;
+  subscribeSubmissions(
+    gameId: string,
+    playerUid: string,
+    onSubmissions: (submissions: Submission[]) => void
+  ): Unsubscribe;
+  createSubmission(game: Game, player: Player, mission: GameMission): Promise<Submission>;
+  subscribeAccusations(
+    gameId: string,
+    playerUid: string,
+    onAccusations: (accusations: Accusation[]) => void
+  ): Unsubscribe;
+  createAccusation(game: Game, accuser: Player, accused: Player, catalogMission: CatalogMission): Promise<Accusation>;
+};
+
 /**
  * Outer data/auth boundary of the Web App. Production wires Firebase; the fixture
  * preview (`vite --mode fixture`) wires reproducible in-memory data instead.
@@ -24,6 +43,8 @@ export type PlayerJoinGateway = {
 export type AppServices = {
   /** Null when Firebase is not configured. */
   playerJoin: PlayerJoinGateway | null;
+  /** Null when Firebase is not configured. */
+  playerPlay: PlayerPlayGateway | null;
 };
 
 export const AppServicesContext = createContext<AppServices | null>(null);

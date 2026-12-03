@@ -1,30 +1,34 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AvatarBadge } from "../../components/AvatarBadge";
-import type { Accusation, GameMission, Player, Submission } from "../../domain/game/types";
-import { missionDescription } from "../../domain/missionBank/missionDescription";
+import { Icon } from "../../components/Icon";
+import { PresetAvatar } from "../../components/PresetAvatar";
+import { formatSuggestedRemaining, suggestedRemainingMs } from "../../domain/game/suggestedTimer";
+import type { Accusation, Game, GameMission, Player, Submission } from "../../domain/game/types";
 import type { CatalogMission } from "../../firebase/missions/mapMission";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
+import { EntryAlert } from "./EntryAlert";
+import { PlayerAccusationLegacyPanel } from "./PlayerAccusationLegacyPanel";
+import { PlayerBottomNav, type PlayerDestination } from "./PlayerBottomNav";
+import { DIFFICULTY_ORDER, PlayerMissionCard } from "./PlayerMissionCard";
+import { PlayerRevealWaitingView } from "./PlayerRevealWaitingView";
+import { PlayerRulesSheet } from "./PlayerRulesSheet";
+import { entryCard, entryLabelSm } from "./entryStyles";
 
 type Props = {
+  game: Game;
+  self: Player;
   missions: GameMission[];
   catalog: CatalogMission[];
   submissions: Submission[];
   accusations: Accusation[];
   players: Player[];
-  selfId: string;
-  paused: boolean;
   busy: boolean;
+  submittingMissionId: string | null;
+  actionError: string | null;
   onSubmit: (mission: GameMission) => Promise<void>;
   onAccuse: (accused: Player, mission: CatalogMission) => Promise<void>;
-  score: number;
-  accusationSuccessPoints: number;
-  accusationFailurePoints: number;
-  accusationLimit: number;
 };
-
-const DIFFICULTY_ORDER = ["Easy", "Medium", "Hard"] as const;
 
 function latestSubmissionForMission(submissions: Submission[], missionId: string): Submission | undefined {
   const matches = submissions.filter((submission) => submission.missionId === missionId);
@@ -34,323 +38,210 @@ function latestSubmissionForMission(submissions: Submission[], missionId: string
   return [...matches].sort((a, b) => a.id.localeCompare(b.id)).at(-1);
 }
 
-function difficultyTone(difficulty: (typeof DIFFICULTY_ORDER)[number]): string {
-  if (difficulty === "Easy") {
-    return "bg-[var(--primary-container)] text-[var(--on-primary-container)]";
-  }
-  if (difficulty === "Medium") {
-    return "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]";
-  }
-  return "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]";
-}
-
 export function PlayerMissionsView({
+  game,
+  self,
   missions,
   catalog,
   submissions,
   accusations,
   players,
-  selfId,
-  paused,
   busy,
+  submittingMissionId,
+  actionError,
   onSubmit,
   onAccuse,
-  score,
-  accusationSuccessPoints,
-  accusationFailurePoints,
-  accusationLimit,
 }: Props) {
   const { t, i18n } = useTranslation();
   const locale: AppLocale = isAppLocale(i18n.language) ? i18n.language : "en";
-  const [accusedId, setAccusedId] = useState("");
-  const [missionId, setMissionId] = useState("");
-  const [missionQuery, setMissionQuery] = useState("");
+
+  const [destination, setDestination] = useState<PlayerDestination>("missions");
+  const [revealedIds, setRevealedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const concealAll = useCallback(() => {
+    setRevealedIds((current) => (current.size === 0 ? current : new Set()));
+  }, []);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden" || document.hidden) {
+        concealAll();
+      }
+    };
+    const handlePageHide = () => {
+      concealAll();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [concealAll]);
+
+  useEffect(() => {
+    if (game.startedAtMs == null) {
+      return;
+    }
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [game.startedAtMs]);
 
   const orderedMissions = useMemo(
     () => [...missions].sort((a, b) => DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty)),
     [missions]
   );
 
-  const orderedCatalog = useMemo(
+  const approvedCount = useMemo(
     () =>
-      [...catalog].sort((a, b) => {
-        const byDifficulty = DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty);
-        if (byDifficulty !== 0) {
-          return byDifficulty;
-        }
-        return a.id.localeCompare(b.id);
-      }),
-    [catalog]
+      orderedMissions.filter(
+        (mission) => !mission.voided && latestSubmissionForMission(submissions, mission.id)?.status === "approved"
+      ).length,
+    [orderedMissions, submissions]
   );
 
-  const targets = useMemo(
-    () => players.filter((player) => player.id !== selfId).sort((a, b) => a.nickname.localeCompare(b.nickname)),
-    [players, selfId]
-  );
+  const remainingMs = suggestedRemainingMs(game, nowMs);
 
-  const ownAccusations = useMemo(
-    () =>
-      accusations
-        .filter((accusation) => accusation.accuserPlayerId === selfId)
-        .sort((a, b) => a.id.localeCompare(b.id)),
-    [accusations, selfId]
-  );
-
-  const filteredCatalog = useMemo(() => {
-    const needle = missionQuery.trim().toLowerCase();
-    if (!needle) {
-      return orderedCatalog;
+  function handleSelectDestination(next: PlayerDestination) {
+    if (next !== destination) {
+      concealAll();
+      setDestination(next);
     }
-    return orderedCatalog.filter((mission) => {
-      const text = missionDescription(mission, locale).toLowerCase();
-      return text.includes(needle);
+  }
+
+  function revealMission(missionId: string) {
+    setRevealedIds((current) => {
+      if (current.has(missionId)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.add(missionId);
+      return next;
     });
-  }, [orderedCatalog, missionQuery, locale]);
+  }
 
-  const remaining = accusationLimit - ownAccusations.length;
-  const canAccuse = !paused && remaining > 0 && targets.length > 0;
-
-  async function handleAccuse() {
-    const accused = targets.find((player) => player.id === accusedId);
-    const catalogMission = orderedCatalog.find((mission) => mission.id === missionId);
-    if (!accused || !catalogMission) {
-      return;
-    }
-    await onAccuse(accused, catalogMission);
-    setAccusedId("");
-    setMissionId("");
-    setMissionQuery("");
+  function hideMission(missionId: string) {
+    setRevealedIds((current) => {
+      if (!current.has(missionId)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.delete(missionId);
+      return next;
+    });
   }
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="player-play-status">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-surface-variant)]">
-            {t("player.play.phaseEyebrow")}
-          </p>
-          <p className="mt-1 text-sm text-[var(--on-surface-variant)]">{t("player.play.intro")}</p>
+    <div className="flex flex-col gap-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <header className="flex items-center justify-between gap-3 border-b border-[var(--outline-variant)] pb-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <PresetAvatar avatarId={self.avatarId} emphasized />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-[16px] leading-[22px] font-semibold text-[var(--on-surface)]">
+              {self.nickname}
+            </span>
+            <span className="font-[family-name:var(--font-mono)] text-[13px] leading-[18px] font-medium tracking-[0.3px] text-[var(--on-surface-variant)] tabular-nums">
+              {t("player.play.scoreLabel", { score: self.score })}
+            </span>
+          </div>
         </div>
-        <div className="shrink-0 text-right">
-          <p className="text-xs text-[var(--on-surface-variant)]">{t("player.play.scoreCaption")}</p>
-          <p className="font-[family-name:var(--font-mono)] text-[22px] font-semibold text-[var(--secondary)] tabular-nums">
-            {score}
-          </p>
-        </div>
-      </div>
 
-      {paused ? (
-        <p className="rounded border border-[var(--warning)]/50 bg-[var(--secondary-container)] px-3 py-2 text-sm text-[var(--on-secondary-container)]">
-          {t("player.play.paused")}
-        </p>
+        <div className="flex shrink-0 items-center gap-2">
+          {remainingMs !== null ? (
+            <span
+              aria-label={t("player.play.timerLabel")}
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] px-3 py-1 text-[var(--on-secondary-container)]"
+            >
+              <Icon name="timer" className="text-[16px]" />
+              <span className={`font-[family-name:var(--font-mono)] ${entryLabelSm} tabular-nums`}>
+                {formatSuggestedRemaining(remainingMs)}
+              </span>
+            </span>
+          ) : null}
+          <button
+            type="button"
+            aria-label={t("player.entry.rulesButton")}
+            aria-expanded={rulesOpen}
+            onClick={() => setRulesOpen((open) => !open)}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] transition-colors duration-100 hover:bg-[var(--surface-container-low)]"
+          >
+            <Icon name="help" className="text-[20px]" />
+          </button>
+        </div>
+      </header>
+
+      {rulesOpen ? <PlayerRulesSheet game={game} onClose={() => setRulesOpen(false)} /> : null}
+
+      {game.paused ? (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-[var(--radius)] border border-[var(--warning)]/50 bg-[var(--secondary-container)] px-3 py-2.5 text-[14px] leading-[20px] text-[var(--on-secondary-container)]"
+        >
+          <Icon name="pause_circle" className="mt-0.5 shrink-0 text-[18px]" />
+          <p className="player-entry__text">{t("player.play.paused")}</p>
+        </div>
       ) : null}
 
-      <div className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4">
-        <p className="text-sm font-semibold text-[var(--on-surface)]">{t("player.play.missionsTitle")}</p>
-        {orderedMissions.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.play.missionsLoading")}</p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-3">
-            {orderedMissions.map((mission) => {
-              const submission = latestSubmissionForMission(submissions, mission.id);
-              const canSubmit = !paused && !mission.voided && (!submission || submission.status === "rejected");
+      {actionError ? <EntryAlert>{actionError}</EntryAlert> : null}
 
-              return (
-                <li
-                  key={mission.id}
-                  className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface)] p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${difficultyTone(mission.difficulty)}`}
-                    >
-                      {t(`player.play.difficulty.${mission.difficulty}`)}
-                    </span>
-                    <span className="font-[family-name:var(--font-mono)] text-sm font-semibold text-[var(--secondary)] tabular-nums">
-                      {mission.points}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--on-surface)]">
-                    {missionDescription(mission, locale)}
-                  </p>
-                  {mission.voided ? (
-                    <p className="mt-2 text-xs font-semibold text-[var(--error)]">{t("player.play.voided")}</p>
-                  ) : null}
-                  {submission ? (
-                    <p className="mt-2 text-xs text-[var(--on-surface-variant)]">
-                      {t(`player.play.submission.${submission.status}`)}
-                    </p>
-                  ) : null}
-                  {canSubmit ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onSubmit(mission)}
-                      className="mt-3 w-full rounded bg-[var(--primary)] px-3 py-2 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
-                    >
-                      {busy ? t("player.play.submitting") : t("player.play.submit")}
-                    </button>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
-      <div className="rounded-md border border-[var(--tertiary)]/30 bg-[var(--surface-container-lowest)] p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-[var(--on-surface)]">{t("player.play.accuseTitle")}</p>
-            <p className="mt-1 text-xs text-[var(--on-surface-variant)]">
-              {t("player.play.accuseHint", {
-                remaining: Math.max(remaining, 0),
-                max: accusationLimit,
-                success: accusationSuccessPoints,
-                failure: accusationFailurePoints,
-              })}
-            </p>
-          </div>
-          <span className="shrink-0 rounded-sm bg-[var(--tertiary-container)] px-2 py-1 font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--on-tertiary-container)] tabular-nums">
-            {t("player.play.accuseRemaining", {
-              remaining: Math.max(remaining, 0),
-              max: accusationLimit,
-            })}
-          </span>
-        </div>
-        {targets.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.play.accuseNoTargets")}</p>
-        ) : remaining <= 0 ? (
-          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.play.accuseLimitReached")}</p>
-        ) : (
-          <div className="mt-3 flex flex-col gap-4">
-            <fieldset className="flex flex-col gap-2" disabled={busy || !canAccuse}>
-              <legend className="text-sm font-semibold text-[var(--on-surface)]">
-                {t("player.play.accuseTarget")}
-              </legend>
-              <div className="flex flex-col gap-2">
-                {targets.map((player) => {
-                  const selected = accusedId === player.id;
-                  return (
-                    <button
-                      key={player.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setAccusedId(player.id)}
-                      className={`flex items-center gap-2 rounded border px-3 py-2 text-left text-sm disabled:opacity-60 ${
-                        selected
-                          ? "border-[var(--tertiary)] bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]"
-                          : "border-[var(--outline-variant)] bg-[var(--surface)] text-[var(--on-surface-variant)]"
-                      }`}
-                    >
-                      <AvatarBadge avatarId={player.avatarId} size="sm" />
-                      <span className="truncate">{player.nickname}</span>
-                    </button>
-                  );
+      {destination === "missions" ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h1 className="player-entry__headline">{t("player.play.missionsTitle")}</h1>
+            {orderedMissions.length > 0 ? (
+              <span className="shrink-0 font-[family-name:var(--font-mono)] text-[13px] leading-[18px] font-medium text-[var(--on-surface-variant)] tabular-nums">
+                {t("player.play.missionsProgress", {
+                  completed: approvedCount,
+                  total: orderedMissions.length,
                 })}
-              </div>
-            </fieldset>
-            <fieldset className="flex flex-col gap-2" disabled={busy || !canAccuse || orderedCatalog.length === 0}>
-              <legend className="text-sm font-semibold text-[var(--on-surface)]">
-                {t("player.play.accuseMission")}
-              </legend>
-              <input
-                type="search"
-                value={missionQuery}
-                onChange={(event) => setMissionQuery(event.target.value)}
-                placeholder={t("player.play.accuseMissionSearch")}
-                className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-2 text-sm text-[var(--on-surface)] placeholder:text-[var(--outline)] outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] disabled:opacity-60"
-              />
-              <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
-                {filteredCatalog.length === 0 ? (
-                  <p className="text-sm text-[var(--on-surface-variant)]">{t("player.play.accuseMissionEmpty")}</p>
-                ) : (
-                  filteredCatalog.map((mission) => {
-                    const selected = missionId === mission.id;
-                    return (
-                      <button
-                        key={mission.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setMissionId(mission.id)}
-                        className={`rounded border px-3 py-2 text-left text-sm leading-relaxed disabled:opacity-60 ${
-                          selected
-                            ? "border-[var(--tertiary)] bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]"
-                            : "border-[var(--outline-variant)] bg-[var(--surface)] text-[var(--on-surface-variant)]"
-                        }`}
-                      >
-                        {missionDescription(mission, locale)}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </fieldset>
-            <button
-              type="button"
-              disabled={busy || !canAccuse || !accusedId || !missionId}
-              onClick={() => void handleAccuse()}
-              className="w-full rounded bg-[var(--tertiary)] px-3 py-2 text-sm font-semibold text-[var(--on-tertiary)] disabled:opacity-60"
-            >
-              {busy ? t("player.play.accusing") : t("player.play.accuse")}
-            </button>
+              </span>
+            ) : null}
           </div>
-        )}
-        {ownAccusations.length > 0 ? (
-          <ul className="mt-3 flex flex-col gap-2">
-            {ownAccusations.map((accusation) => {
-              const accused = players.find((player) => player.id === accusation.accusedPlayerId);
-              const catalogMission = orderedCatalog.find((mission) => mission.id === accusation.missionId);
-              return (
-                <li
-                  key={accusation.id}
-                  className="rounded border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--on-surface)]"
-                >
-                  <p className="font-medium">{accused?.nickname ?? accusation.accusedPlayerId}</p>
-                  <p className="mt-1 text-xs text-[var(--on-surface-variant)]">
-                    {catalogMission ? missionDescription(catalogMission, locale) : accusation.missionId}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--on-surface-variant)]">
-                    {t(`player.play.accusation.${accusation.status}`, {
-                      success: accusationSuccessPoints,
-                      failure: accusationFailurePoints,
-                    })}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-      </div>
 
-      <div className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4">
-        <p className="text-sm font-semibold text-[var(--on-surface)]">{t("player.play.catalogTitle")}</p>
-        <p className="mt-1 text-xs text-[var(--on-surface-variant)]">{t("player.play.catalogHint")}</p>
-        {orderedCatalog.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("player.play.catalogLoading")}</p>
-        ) : (
-          <ul className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto">
-            {orderedCatalog.map((mission) => (
-              <li
-                key={mission.id}
-                className="rounded border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--on-surface)]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${difficultyTone(mission.difficulty)}`}
-                  >
-                    {t(`player.play.difficulty.${mission.difficulty}`)}
-                  </span>
-                  <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--secondary)] tabular-nums">
-                    {mission.points}
-                  </span>
-                </div>
-                <p className="mt-1 leading-relaxed">{missionDescription(mission, locale)}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+          {orderedMissions.length === 0 ? (
+            <div className={entryCard}>
+              <p className="player-entry__intro">{t("player.play.missionsLoading")}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {orderedMissions.map((mission) => (
+                <PlayerMissionCard
+                  key={mission.id}
+                  mission={mission}
+                  submission={latestSubmissionForMission(submissions, mission.id)}
+                  locale={locale}
+                  revealed={revealedIds.has(mission.id)}
+                  paused={game.paused}
+                  busy={busy}
+                  submittingThis={submittingMissionId === mission.id}
+                  onReveal={() => revealMission(mission.id)}
+                  onHide={() => hideMission(mission.id)}
+                  onSubmit={onSubmit}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {destination === "accuse" ? (
+        <PlayerAccusationLegacyPanel
+          game={game}
+          catalog={catalog}
+          accusations={accusations}
+          players={players}
+          selfId={self.id}
+          locale={locale}
+          busy={busy}
+          onAccuse={onAccuse}
+        />
+      ) : null}
+
+      {destination === "reveal" ? <PlayerRevealWaitingView /> : null}
+
+      <PlayerBottomNav active={destination} onSelect={handleSelectDestination} />
+    </div>
   );
 }
