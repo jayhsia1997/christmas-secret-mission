@@ -14,7 +14,10 @@ import {
 } from "firebase/firestore";
 import { applyCommand } from "../../domain/game/applyCommand";
 import { createGameCode } from "../../domain/game/gameCode";
-import type { Game, Prize } from "../../domain/game/types";
+import type { Game, GameMission, MissionBankEntry, Player, Prize } from "../../domain/game/types";
+import { listMissionBank } from "../missionBank/repository";
+import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
+import { listPlayers } from "../players/repository";
 import { fromGameDocument, toGameDocument, type GameDocument } from "./mapGame";
 
 function gameRef(db: Firestore, gameId: string) {
@@ -74,6 +77,41 @@ export async function configureHostPrizes(db: Firestore, game: Game, prizes: Pri
 
 export async function openHostLobby(db: Firestore, game: Game): Promise<Game> {
   return persistCommandResult(db, game.id, applyCommand(game, { type: "OpenLobby" }));
+}
+
+export async function startHostGame(
+  db: Firestore,
+  game: Game,
+  input?: {
+    players?: Player[];
+    missionBank?: MissionBankEntry[];
+  },
+): Promise<{ game: Game; missions: GameMission[] }> {
+  const players = input?.players ?? (await listPlayers(db, game.id));
+  const missionBank = input?.missionBank ?? (await listMissionBank(db));
+  const result = applyCommand(game, {
+    type: "StartGame",
+    players,
+    missionBank,
+  });
+
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  if (!result.missions) {
+    throw new Error("StartGame did not produce Missions");
+  }
+
+  // Write Catalog + holder Missions while rules still see Lobby on get(), then flip phase.
+  const batch = writeBatch(db);
+  for (const mission of result.missions) {
+    batch.set(doc(db, "games", game.id, "catalog", mission.id), toCatalogDocument(mission));
+    batch.set(doc(db, "games", game.id, "playerMissions", mission.holderPlayerId, "items", mission.id), toPlayerMissionDocument(mission));
+  }
+  batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  await batch.commit();
+
+  return { game: result.game, missions: result.missions };
 }
 
 export async function getHostGame(db: Firestore, gameId: string): Promise<Game | null> {

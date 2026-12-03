@@ -13,13 +13,28 @@ pnpm dev
 
 ## Scripts
 
-| Script           | Purpose                                        |
-| ---------------- | ---------------------------------------------- |
-| `pnpm dev`       | Local Vite dev server                          |
-| `pnpm build`     | Typecheck + production static build to `dist/` |
-| `pnpm preview`   | Serve `dist/` locally                          |
-| `pnpm test`      | Unit tests (locale + Firebase env seams)       |
-| `pnpm typecheck` | TypeScript project build check                 |
+| Script                     | Purpose                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`                 | Local Vite dev server                                                 |
+| `pnpm build`               | Typecheck + production static build to `dist/`                        |
+| `pnpm preview`             | Serve `dist/` locally                                                 |
+| `pnpm test`                | Unit tests (domain commands, locale, CSV mapping)                     |
+| `pnpm typecheck`           | TypeScript project build check                                        |
+| `pnpm import:mission-bank` | Idempotent CSV → Firestore Mission Bank import (Admin SDK; see below) |
+
+### Mission Bank import
+
+Requires Application Default Credentials (or `GOOGLE_APPLICATION_CREDENTIALS` pointing at a service account JSON) and:
+
+```bash
+export FIRESTORE_DATABASE_ID=xmas-secret-mission
+export GCLOUD_PROJECT=christmas-secret-mission
+# needs Application Default Credentials with Firestore write access:
+#   gcloud auth application-default login
+pnpm import:mission-bank
+```
+
+Re-running merges the same Mission ids (safe to repeat after CSV edits).
 
 ## Firebase Hosting
 
@@ -30,7 +45,7 @@ pnpm build
 firebase deploy --only hosting
 ```
 
-Host Email Link sign-in, Game create/Setup Prizes, Game Code/QR, and Lobby are under `/host`. Players join at `/player` (or `/player?code=…`) with Anonymous Auth, nickname, and preset avatar; Host can kick or re-issue access from Lobby. Deploy Firestore rules with `firebase deploy --only firestore:rules` after configuring the Firebase project. Enable Anonymous Auth in the Firebase console.
+Host Email Link sign-in, Game create/Setup Prizes, Game Code/QR, Lobby, and Start Game are under `/host`. Players join at `/player` (or `/player?code=…`) with Anonymous Auth, nickname, and preset avatar; after start they see their Missions and the Mission Catalog. Deploy Firestore rules with `firebase deploy --only firestore:rules` after configuring the Firebase project. Enable Anonymous Auth in the Firebase console. Import the Mission Bank before the party (`pnpm import:mission-bank`).
 
 ## Domain language
 

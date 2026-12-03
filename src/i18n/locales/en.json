@@ -63,7 +63,14 @@
       "reissue": "Re-issue access",
       "kick": "Remove",
       "copyLink": "Copy join link",
-      "copied": "Join link copied"
+      "copied": "Join link copied",
+      "start": "Start Game",
+      "starting": "Starting Game…",
+      "startHint": "Need at least one Player before starting."
+    },
+    "play": {
+      "intro": "Game is In Progress. Missions are assigned. Live Dashboard comes in a later ticket.",
+      "playersTitle": "Players in play: {{count}}"
     }
   },
   "player": {
@@ -98,6 +105,20 @@
       "reissueOpen": "Reclaim open",
       "switchPlayer": "Not you? Join as a different Player",
       "waiting": "Missions unlock when the Host starts the Game."
+    },
+    "play": {
+      "intro": "The Game is In Progress. Keep your Missions secret.",
+      "missionsTitle": "Your Missions",
+      "missionsLoading": "Loading your Missions…",
+      "catalogTitle": "Mission Catalog",
+      "catalogHint": "Texts are public. Holders stay secret until Reveal.",
+      "catalogLoading": "Loading Mission Catalog…",
+      "voided": "Voided — cannot score",
+      "difficulty": {
+        "Easy": "Easy",
+        "Medium": "Medium",
+        "Hard": "Hard"
+      }
     },
     "avatars": {
       "holly": {

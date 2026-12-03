@@ -63,7 +63,14 @@
       "reissue": "重新發放存取",
       "kick": "移除",
       "copyLink": "複製加入連結",
-      "copied": "已複製加入連結"
+      "copied": "已複製加入連結",
+      "start": "開始 Game",
+      "starting": "開始中…",
+      "startHint": "至少要有一位 Player 才能開始。"
+    },
+    "play": {
+      "intro": "Game 進行中。Mission 已分配。Live Dashboard 會在之後的票處理。",
+      "playersTitle": "進行中的 Players：{{count}}"
     }
   },
   "player": {
@@ -98,6 +105,20 @@
       "reissueOpen": "可重新認領",
       "switchPlayer": "不是你？換成另一位 Player 加入",
       "waiting": "等 Host 開始 Game 後才會解鎖 Mission。"
+    },
+    "play": {
+      "intro": "Game 進行中。請保守你的 Mission 秘密。",
+      "missionsTitle": "你的 Missions",
+      "missionsLoading": "載入你的 Missions…",
+      "catalogTitle": "Mission Catalog",
+      "catalogHint": "文字公開；誰持有哪一張要到 Reveal 才揭曉。",
+      "catalogLoading": "載入 Mission Catalog…",
+      "voided": "已作廢 — 無法得分",
+      "difficulty": {
+        "Easy": "簡單",
+        "Medium": "中等",
+        "Hard": "困難"
+      }
     },
     "avatars": {
       "holly": {

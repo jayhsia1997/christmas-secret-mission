@@ -6,6 +6,7 @@ import {
   createHostGame,
   findGameForHost,
   openHostLobby,
+  startHostGame,
   subscribeHostGame,
 } from '../firebase/games/repository'
 
@@ -120,11 +121,28 @@ export function useHostGame(hostUid: string | null) {
     [game],
   )
 
+  const startGame = useCallback(
+    async (currentGame = game) => {
+      if (!firebaseInit.ok || !currentGame) {
+        throw new Error('Game is not ready')
+      }
+
+      setBusy(true)
+      try {
+        return await startHostGame(firebaseInit.clients.db, currentGame)
+      } finally {
+        setBusy(false)
+      }
+    },
+    [game],
+  )
+
   return {
     state,
     busy,
     createGame,
     savePrizes,
     openLobby,
+    startGame,
   }
 }
