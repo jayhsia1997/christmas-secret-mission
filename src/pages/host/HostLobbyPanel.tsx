@@ -5,6 +5,8 @@ import { AvatarBadge } from "../../components/AvatarBadge";
 import { buildJoinUrl } from "../../domain/game/gameCode";
 import type { Game, Player } from "../../domain/game/types";
 
+const PREVIEW_CHIP_LIMIT = 8;
+
 type Props = {
   game: Game;
   players: Player[];
@@ -21,6 +23,7 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
   const [qrError, setQrError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [managingRoster, setManagingRoster] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,14 +134,26 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold text-[var(--on-surface)]">
-          {t("host.lobby.playersTitle", { count: players.length })}
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-base font-semibold text-[var(--on-surface)]">
+            {t("host.lobby.playersTitle", { count: players.length })}
+          </h3>
+          {players.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setManagingRoster((current) => !current)}
+              className="text-xs font-semibold text-[var(--primary)]"
+            >
+              {managingRoster ? t("host.lobby.doneManaging") : t("host.lobby.manageRoster")}
+            </button>
+          ) : null}
+        </div>
+
         {players.length === 0 ? (
           <p className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 text-sm text-[var(--on-surface-variant)]">
             {t("host.lobby.waiting")}
           </p>
-        ) : (
+        ) : managingRoster ? (
           <ul className="flex flex-col gap-3">
             {players.map((player) => (
               <li
@@ -185,6 +200,26 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
               </li>
             ))}
           </ul>
+        ) : (
+          <div className="flex flex-wrap gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
+            {players.slice(0, PREVIEW_CHIP_LIMIT).map((player) => (
+              <span
+                key={player.id}
+                className={
+                  player.uid === null
+                    ? "rounded-full bg-[var(--surface-container)] px-2.5 py-1 text-xs font-semibold text-[var(--on-surface-variant)]"
+                    : "rounded-full bg-[var(--primary-container)] px-2.5 py-1 text-xs font-semibold text-[var(--on-primary-container)]"
+                }
+              >
+                {player.nickname}
+              </span>
+            ))}
+            {players.length > PREVIEW_CHIP_LIMIT ? (
+              <span className="rounded-full bg-[var(--surface-container)] px-2.5 py-1 text-xs font-semibold text-[var(--on-surface-variant)]">
+                {t("host.lobby.moreReady", { count: players.length - PREVIEW_CHIP_LIMIT })}
+              </span>
+            ) : null}
+          </div>
         )}
         {actionError ? (
           <p className="text-sm text-[var(--error)]" role="alert">
