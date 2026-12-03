@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyCommand } from './applyCommand'
-import type { Game, Prize } from './types'
+import type { Difficulty, Game, MissionBankEntry, Player, Prize } from './types'
 
 const prizes: Prize[] = [
   { rank: 1, name: 'Gold cocoa', description: 'Fancy mug' },
@@ -17,6 +17,39 @@ function createdGame(overrides: Partial<Game> = {}): Game {
     prizes: [],
     ...overrides,
   }
+}
+
+function player(id: string): Player {
+  return {
+    id,
+    uid: `uid-${id}`,
+    nickname: id,
+    avatarId: 'holly',
+  }
+}
+
+function bankEntry(
+  id: string,
+  difficulty: Difficulty,
+  points: number,
+): MissionBankEntry {
+  return {
+    id,
+    difficulty,
+    points,
+    descriptionEn: `${id} en`,
+    descriptionZh: `${id} zh`,
+  }
+}
+
+function bankForPlayers(playerCount: number): MissionBankEntry[] {
+  const entries: MissionBankEntry[] = []
+  for (let i = 0; i < playerCount; i += 1) {
+    entries.push(bankEntry(`E${i}`, 'Easy', 10))
+    entries.push(bankEntry(`M${i}`, 'Medium', 20))
+    entries.push(bankEntry(`H${i}`, 'Hard', 30))
+  }
+  return entries
 }
 
 describe('applyCommand', () => {
@@ -173,5 +206,103 @@ describe('applyCommand', () => {
       ok: false,
       reason: 'Game does not exist',
     })
+  })
+
+  it('rejects StartGame when phase is not Lobby', () => {
+    const result = applyCommand(createdGame({ phase: 'Setup', prizes }), {
+      type: 'StartGame',
+      players: [{ id: 'alice', uid: 'u1', nickname: 'Alice', avatarId: 'holly' }],
+      missionBank: [],
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'Game can only be started from Lobby',
+    })
+  })
+
+  it('rejects StartGame when there are no Players', () => {
+    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
+      type: 'StartGame',
+      players: [],
+      missionBank: [],
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'At least one Player is required to start',
+    })
+  })
+
+  it('rejects StartGame when Mission Bank cannot cover one E/M/H per Player', () => {
+    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
+      type: 'StartGame',
+      players: [player('alice'), player('bob')],
+      missionBank: [
+        bankEntry('E0', 'Easy', 10),
+        bankEntry('M0', 'Medium', 20),
+        bankEntry('M1', 'Medium', 20),
+        bankEntry('H0', 'Hard', 30),
+        bankEntry('H1', 'Hard', 30),
+      ],
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'Mission Bank does not have enough Missions for every Player',
+    })
+  })
+
+  it('starts In Progress with one Easy, Medium, and Hard Mission per Player and no reused texts', () => {
+    const players = [player('alice'), player('bob')]
+    const missionBank = bankForPlayers(2)
+    let tick = 0
+    const random = () => {
+      tick += 1
+      return (tick % 10) / 10
+    }
+
+    const result = applyCommand(createdGame({ phase: 'Lobby', prizes }), {
+      type: 'StartGame',
+      players,
+      missionBank,
+      random,
+    })
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) {
+      return
+    }
+
+    expect(result.game.phase).toBe('InProgress')
+    expect(result.missions).toHaveLength(6)
+
+    const bankIds = result.missions!.map((mission) => mission.bankId)
+    expect(new Set(bankIds).size).toBe(6)
+
+    for (const seat of players) {
+      const held = result.missions!.filter(
+        (mission) => mission.holderPlayerId === seat.id,
+      )
+      expect(held.map((mission) => mission.difficulty).sort()).toEqual([
+        'Easy',
+        'Hard',
+        'Medium',
+      ])
+      expect(held.every((mission) => mission.voided === false)).toBe(true)
+    }
+
+    for (const mission of result.missions!) {
+      const source = missionBank.find((entry) => entry.id === mission.bankId)
+      expect(source).toBeTruthy()
+      expect(mission).toMatchObject({
+        id: mission.bankId,
+        difficulty: source!.difficulty,
+        points: source!.points,
+        descriptionEn: source!.descriptionEn,
+        descriptionZh: source!.descriptionZh,
+        voided: false,
+      })
+    }
   })
 })

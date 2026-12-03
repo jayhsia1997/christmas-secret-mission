@@ -55,14 +55,19 @@ export async function lookupGameByCode(db: Firestore, gameCode: string): Promise
   return { gameId: data.gameId, hostUid: data.hostUid };
 }
 
-export async function getJoinableGame(db: Firestore, gameId: string): Promise<Game | null> {
+export async function getOpenGame(db: Firestore, gameId: string): Promise<Game | null> {
   const snapshot = await getDoc(gameRef(db, gameId));
   if (!snapshot.exists()) {
     return null;
   }
 
   const game = fromGameDocument(snapshot.id, snapshot.data() as GameDocument);
-  if (game.phase !== "Lobby") {
+  if (
+    game.phase !== "Lobby" &&
+    game.phase !== "InProgress" &&
+    game.phase !== "Reveal" &&
+    game.phase !== "Results"
+  ) {
     return null;
   }
 

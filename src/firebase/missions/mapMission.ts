@@ -1,0 +1,67 @@
+import type { Difficulty, GameMission } from '../../domain/game/types'
+
+export type CatalogDocument = {
+  bankId: string
+  difficulty: Difficulty
+  points: number
+  descriptionEn: string
+  descriptionZh: string
+}
+
+export type PlayerMissionDocument = {
+  voided: boolean
+}
+
+export function toCatalogDocument(mission: GameMission): CatalogDocument {
+  return {
+    bankId: mission.bankId,
+    difficulty: mission.difficulty,
+    points: mission.points,
+    descriptionEn: mission.descriptionEn,
+    descriptionZh: mission.descriptionZh,
+  }
+}
+
+export function toPlayerMissionDocument(mission: GameMission): PlayerMissionDocument {
+  return {
+    voided: mission.voided,
+  }
+}
+
+export function fromCatalogAndPlayerMission(
+  id: string,
+  holderPlayerId: string,
+  catalog: CatalogDocument,
+  playerMission: PlayerMissionDocument,
+): GameMission {
+  return {
+    id,
+    bankId: catalog.bankId,
+    difficulty: catalog.difficulty,
+    points: catalog.points,
+    descriptionEn: catalog.descriptionEn,
+    descriptionZh: catalog.descriptionZh,
+    holderPlayerId,
+    voided: playerMission.voided,
+  }
+}
+
+export type CatalogMission = {
+  id: string
+  bankId: string
+  difficulty: Difficulty
+  points: number
+  descriptionEn: string
+  descriptionZh: string
+}
+
+export function fromCatalogDocument(id: string, data: CatalogDocument): CatalogMission {
+  return {
+    id,
+    bankId: data.bankId,
+    difficulty: data.difficulty,
+    points: data.points,
+    descriptionEn: data.descriptionEn,
+    descriptionZh: data.descriptionZh,
+  }
+}

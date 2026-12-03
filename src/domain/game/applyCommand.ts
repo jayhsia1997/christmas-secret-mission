@@ -1,7 +1,11 @@
 import type {
+  Difficulty,
   Game,
   GameCommand,
   GameCommandResult,
+  GameMission,
+  MissionBankEntry,
+  Player,
   Prize,
 } from './types'
 
@@ -34,6 +38,63 @@ function normalizePrizes(prizes: Prize[]): Prize[] | null {
 
 function hasConfiguredPrizes(prizes: Prize[]): boolean {
   return normalizePrizes(prizes) !== null
+}
+
+const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard']
+
+function shuffleInPlace<T>(items: T[], random: () => number): void {
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1))
+    const tmp = items[i]!
+    items[i] = items[j]!
+    items[j] = tmp
+  }
+}
+
+function assignMissions(input: {
+  players: Player[]
+  missionBank: MissionBankEntry[]
+  random: () => number
+}): GameMission[] | null {
+  const byDifficulty: Record<Difficulty, MissionBankEntry[]> = {
+    Easy: [],
+    Medium: [],
+    Hard: [],
+  }
+
+  for (const entry of input.missionBank) {
+    byDifficulty[entry.difficulty].push(entry)
+  }
+
+  for (const difficulty of DIFFICULTIES) {
+    if (byDifficulty[difficulty].length < input.players.length) {
+      return null
+    }
+    shuffleInPlace(byDifficulty[difficulty], input.random)
+  }
+
+  const seats = [...input.players]
+  shuffleInPlace(seats, input.random)
+
+  const missions: GameMission[] = []
+  for (let i = 0; i < seats.length; i += 1) {
+    const holder = seats[i]!
+    for (const difficulty of DIFFICULTIES) {
+      const entry = byDifficulty[difficulty][i]!
+      missions.push({
+        id: entry.id,
+        bankId: entry.id,
+        difficulty: entry.difficulty,
+        points: entry.points,
+        descriptionEn: entry.descriptionEn,
+        descriptionZh: entry.descriptionZh,
+        holderPlayerId: holder.id,
+        voided: false,
+      })
+    }
+  }
+
+  return missions
 }
 
 export function applyCommand(
@@ -117,6 +178,42 @@ export function applyCommand(
       return {
         ok: true,
         game: { ...game, phase: 'Lobby' },
+      }
+    }
+
+    case 'StartGame': {
+      if (!game) {
+        return { ok: false, reason: 'Game does not exist' }
+      }
+      if (game.phase !== 'Lobby') {
+        return {
+          ok: false,
+          reason: 'Game can only be started from Lobby',
+        }
+      }
+      if (command.players.length === 0) {
+        return {
+          ok: false,
+          reason: 'At least one Player is required to start',
+        }
+      }
+
+      const missions = assignMissions({
+        players: command.players,
+        missionBank: command.missionBank,
+        random: command.random ?? Math.random,
+      })
+      if (!missions) {
+        return {
+          ok: false,
+          reason: 'Mission Bank does not have enough Missions for every Player',
+        }
+      }
+
+      return {
+        ok: true,
+        game: { ...game, phase: 'InProgress' },
+        missions,
       }
     }
   }

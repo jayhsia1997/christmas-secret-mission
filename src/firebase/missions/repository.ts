@@ -1,0 +1,73 @@
+import {
+  collection,
+  onSnapshot,
+  type Firestore,
+  type Unsubscribe,
+} from 'firebase/firestore'
+import type { GameMission } from '../../domain/game/types'
+import {
+  fromCatalogAndPlayerMission,
+  fromCatalogDocument,
+  type CatalogDocument,
+  type CatalogMission,
+  type PlayerMissionDocument,
+} from './mapMission'
+
+function catalogCollection(db: Firestore, gameId: string) {
+  return collection(db, 'games', gameId, 'catalog')
+}
+
+function playerMissionItems(db: Firestore, gameId: string, playerId: string) {
+  return collection(db, 'games', gameId, 'playerMissions', playerId, 'items')
+}
+
+export function subscribeCatalog(
+  db: Firestore,
+  gameId: string,
+  onCatalog: (missions: CatalogMission[]) => void,
+): Unsubscribe {
+  return onSnapshot(catalogCollection(db, gameId), (snapshot) => {
+    onCatalog(
+      snapshot.docs.map((item) =>
+        fromCatalogDocument(item.id, item.data() as CatalogDocument),
+      ),
+    )
+  })
+}
+
+export function subscribePlayerMissionItems(
+  db: Firestore,
+  gameId: string,
+  playerId: string,
+  onItems: (items: Array<{ id: string; data: PlayerMissionDocument }>) => void,
+): Unsubscribe {
+  return onSnapshot(playerMissionItems(db, gameId, playerId), (snapshot) => {
+    onItems(
+      snapshot.docs.map((item) => ({
+        id: item.id,
+        data: item.data() as PlayerMissionDocument,
+      })),
+    )
+  })
+}
+
+export function mergePlayerMissions(
+  catalog: CatalogMission[],
+  items: Array<{ id: string; data: PlayerMissionDocument }>,
+  playerId: string,
+): GameMission[] {
+  const catalogById = new Map(catalog.map((mission) => [mission.id, mission]))
+  const missions: GameMission[] = []
+
+  for (const item of items) {
+    const catalogMission = catalogById.get(item.id)
+    if (!catalogMission) {
+      continue
+    }
+    missions.push(
+      fromCatalogAndPlayerMission(item.id, playerId, catalogMission, item.data),
+    )
+  }
+
+  return missions
+}

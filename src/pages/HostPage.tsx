@@ -22,9 +22,12 @@ export function HostPage() {
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
-  const { state, busy, createGame, savePrizes, openLobby } = useHostGame(hostUid);
-  const lobbyGameId = state.status === "ready" && state.game?.phase === "Lobby" ? state.game.id : null;
-  const { players, busy: playersBusy, kick, reissue } = useGamePlayers(lobbyGameId);
+  const { state, busy, createGame, savePrizes, openLobby, startGame } = useHostGame(hostUid);
+  const trackedGameId =
+    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress")
+      ? state.game.id
+      : null;
+  const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -166,12 +169,29 @@ export function HostPage() {
                     onReissue={async (playerId) => {
                       await reissue(lobbyGame, playerId);
                     }}
+                    onStart={async () => {
+                      setActionError(null);
+                      await startGame(lobbyGame);
+                    }}
                   />
                 );
               })()
             : null}
 
-          {state.status === "ready" && state.game && state.game.phase !== "Setup" && state.game.phase !== "Lobby" ? (
+          {state.status === "ready" && state.game?.phase === "InProgress" ? (
+            <section className="flex max-w-md flex-col gap-3">
+              <p className="text-sm text-[var(--muted)]">{t("host.play.intro")}</p>
+              <p className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4 text-sm text-[var(--ink)]">
+                {t("host.play.playersTitle", { count: players.length })}
+              </p>
+            </section>
+          ) : null}
+
+          {state.status === "ready" &&
+          state.game &&
+          state.game.phase !== "Setup" &&
+          state.game.phase !== "Lobby" &&
+          state.game.phase !== "InProgress" ? (
             <p className="text-sm text-[var(--muted)]">{t("host.game.laterPhase", { phase: state.game.phase })}</p>
           ) : null}
         </div>

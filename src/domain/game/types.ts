@@ -42,10 +42,40 @@ export type OpenLobbyCommand = {
   type: 'OpenLobby'
 }
 
+export type Difficulty = 'Easy' | 'Medium' | 'Hard'
+
+export type MissionBankEntry = {
+  id: string
+  difficulty: Difficulty
+  points: number
+  descriptionEn: string
+  descriptionZh: string
+}
+
+export type GameMission = {
+  id: string
+  bankId: string
+  difficulty: Difficulty
+  points: number
+  descriptionEn: string
+  descriptionZh: string
+  holderPlayerId: string
+  voided: boolean
+}
+
+export type StartGameCommand = {
+  type: 'StartGame'
+  players: Player[]
+  missionBank: MissionBankEntry[]
+  /** Injected RNG in [0, 1); defaults to Math.random. */
+  random?: () => number
+}
+
 export type GameCommand =
   | CreateGameCommand
   | ConfigurePrizesCommand
   | OpenLobbyCommand
+  | StartGameCommand
 
 export type JoinPlayerCommand = {
   type: 'JoinPlayer'
@@ -84,6 +114,7 @@ export type GameCommandRejection = {
 export type GameCommandSuccess = {
   ok: true
   game: Game
+  missions?: GameMission[]
 }
 
 export type GameCommandResult = GameCommandSuccess | GameCommandRejection

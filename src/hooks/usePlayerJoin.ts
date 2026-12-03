@@ -4,7 +4,8 @@ import type { Game, Player } from "../domain/game/types";
 import { ensureAnonymousUser, switchAnonymousUser } from "../firebase/auth/anonymous";
 import { firebaseInit } from "../firebase/client";
 import {
-  getJoinableGame,
+  findSeatForUid,
+  getOpenGame,
   joinOrClaimPlayer,
   lookupGameByCode,
   subscribeJoinableGame,
@@ -21,6 +22,13 @@ export type PlayerJoinState =
   | { status: "needProfile"; game: Game; uid: string }
   | {
       status: "inLobby";
+      game: Game;
+      uid: string;
+      self: Player;
+      players: Player[];
+    }
+  | {
+      status: "inProgress";
       game: Game;
       uid: string;
       self: Player;
@@ -80,19 +88,49 @@ export function usePlayerJoin(initialCode: string | null) {
           return;
         }
 
-        const joinable = await getJoinableGame(firebaseInit.clients.db, lookup.gameId);
+        const openGame = await getOpenGame(firebaseInit.clients.db, lookup.gameId);
         if (cancelled) {
           return;
+        }
+
+        if (!openGame) {
+          setResolved({
+            code: activeCode,
+            uid: user.uid,
+            gameId: lookup.gameId,
+            game: null,
+            error: "lobbyClosed",
+          });
+          setLiveGame(null);
+          return;
+        }
+
+        if (openGame.phase !== "Lobby") {
+          const seat = await findSeatForUid(firebaseInit.clients.db, lookup.gameId, user.uid);
+          if (cancelled) {
+            return;
+          }
+          if (!seat) {
+            setResolved({
+              code: activeCode,
+              uid: user.uid,
+              gameId: lookup.gameId,
+              game: null,
+              error: "lobbyClosed",
+            });
+            setLiveGame(null);
+            return;
+          }
         }
 
         setResolved({
           code: activeCode,
           uid: user.uid,
           gameId: lookup.gameId,
-          game: joinable,
-          error: joinable ? null : "lobbyClosed",
+          game: openGame,
+          error: null,
         });
-        setLiveGame(joinable);
+        setLiveGame(openGame);
       } catch {
         if (!cancelled) {
           setResolved({
@@ -227,7 +265,9 @@ export function usePlayerJoin(initialCode: string | null) {
             ? { status: "notJoinable", code: resolveError }
             : { status: "error", code: resolveError }
           : game && self
-            ? { status: "inLobby", game, uid, self, players }
+            ? game.phase === "Lobby"
+              ? { status: "inLobby", game, uid, self, players }
+              : { status: "inProgress", game, uid, self, players }
             : game
               ? game.phase === "Lobby"
                 ? { status: "needProfile", game, uid }

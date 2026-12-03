@@ -2,8 +2,10 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { usePlayerJoin } from "../hooks/usePlayerJoin";
+import { usePlayerMissions } from "../hooks/usePlayerMissions";
 import { PlayerCodeForm } from "./player/PlayerCodeForm";
 import { PlayerLobbyView } from "./player/PlayerLobbyView";
+import { PlayerMissionsView } from "./player/PlayerMissionsView";
 import { PlayerProfileForm } from "./player/PlayerProfileForm";
 
 export function PlayerPage() {
@@ -11,6 +13,9 @@ export function PlayerPage() {
   const [params, setParams] = useSearchParams();
   const initialCode = useMemo(() => params.get("code"), [params]);
   const { state, codeInput, setCodeInput, submitCode, joinWithProfile, switchPlayer, busy } = usePlayerJoin(initialCode);
+  const inProgressSelf = state.status === "inProgress" ? state.self : null;
+  const inProgressGameId = state.status === "inProgress" ? state.game.id : null;
+  const { missions, catalog } = usePlayerMissions(inProgressGameId, inProgressSelf?.id ?? null);
 
   function onSubmitCode(code: string) {
     const next = submitCode(code);
@@ -71,6 +76,8 @@ export function PlayerPage() {
           onSwitchPlayer={switchPlayer}
         />
       ) : null}
+
+      {state.status === "inProgress" ? <PlayerMissionsView missions={missions} catalog={catalog} /> : null}
     </section>
   );
 }

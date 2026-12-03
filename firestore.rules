@@ -29,6 +29,14 @@ service cloud.firestore {
       return data.phase == 'Lobby';
     }
 
+    function isInProgressPhase(data) {
+      return data.phase == 'InProgress';
+    }
+
+    function isRevealOrLater(data) {
+      return data.phase == 'Reveal' || data.phase == 'Results';
+    }
+
     function isOpenGamePhase(data) {
       return data.phase == 'Lobby'
         || data.phase == 'InProgress'
@@ -38,6 +46,10 @@ service cloud.firestore {
 
     function gameDoc(gameId) {
       return get(/databases/$(database)/documents/games/$(gameId)).data;
+    }
+
+    function playerDoc(gameId, playerId) {
+      return get(/databases/$(database)/documents/games/$(gameId)/players/$(playerId)).data;
     }
 
     function validPrize(prize, rank) {
@@ -85,6 +97,15 @@ service cloud.firestore {
         );
     }
 
+    function validHostStartUpdate() {
+      return isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameCode == resource.data.gameCode
+        && request.resource.data.prizes == resource.data.prizes
+        && isLobbyPhase(resource.data)
+        && isInProgressPhase(request.resource.data);
+    }
+
     function validPresetAvatar(avatarId) {
       return avatarId in ['holly', 'bell', 'gift', 'tree', 'star', 'candle', 'mitten', 'sled'];
     }
@@ -118,12 +139,44 @@ service cloud.firestore {
         && request.resource.data.avatarId == resource.data.avatarId;
     }
 
+    function validCatalogCreate() {
+      return request.resource.data.keys().hasOnly([
+          'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh'
+        ])
+        && request.resource.data.bankId is string
+        && request.resource.data.difficulty in ['Easy', 'Medium', 'Hard']
+        && request.resource.data.points is int
+        && request.resource.data.descriptionEn is string
+        && request.resource.data.descriptionZh is string;
+    }
+
+    function validPlayerMissionCreate() {
+      return request.resource.data.keys().hasOnly(['voided'])
+        && request.resource.data.voided == false;
+    }
+
+    function canReadPlayerMissions(gameId, playerId) {
+      return isHost(gameDoc(gameId))
+        || isRevealOrLater(gameDoc(gameId))
+        || (
+          isSignedIn()
+          && exists(/databases/$(database)/documents/games/$(gameId)/players/$(playerId))
+          && playerDoc(gameId, playerId).uid == request.auth.uid
+        );
+    }
+
+    match /missionBank/{missionId} {
+      allow read: if isEmailLinkHost();
+      allow write: if false;
+    }
+
     match /games/{gameId} {
       allow get: if isHost(resource.data)
         || (isSignedIn() && isOpenGamePhase(resource.data));
       allow list: if isHost(resource.data);
       allow create: if isEmailLinkHost() && validGameCreate();
-      allow update: if isEmailLinkHost() && validHostSetupUpdate();
+      allow update: if isEmailLinkHost()
+        && (validHostSetupUpdate() || validHostStartUpdate());
       allow delete: if false;
 
       match /players/{playerId} {
@@ -172,6 +225,29 @@ service cloud.firestore {
           );
 
         allow update: if false;
+      }
+
+      match /catalog/{missionId} {
+        allow read: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || gameDoc(gameId).phase == 'InProgress'
+            || isRevealOrLater(gameDoc(gameId))
+          );
+        allow create: if isEmailLinkHost()
+          && isHost(gameDoc(gameId))
+          && isLobbyPhase(gameDoc(gameId))
+          && validCatalogCreate();
+        allow update, delete: if false;
+      }
+
+      match /playerMissions/{playerId}/items/{missionId} {
+        allow read: if isSignedIn() && canReadPlayerMissions(gameId, playerId);
+        allow create: if isEmailLinkHost()
+          && isHost(gameDoc(gameId))
+          && isLobbyPhase(gameDoc(gameId))
+          && validPlayerMissionCreate();
+        allow update, delete: if false;
       }
     }
 

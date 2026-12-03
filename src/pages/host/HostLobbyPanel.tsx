@@ -11,9 +11,10 @@ type Props = {
   busy?: boolean;
   onKick: (playerId: string) => Promise<void>;
   onReissue: (playerId: string) => Promise<void>;
+  onStart: () => Promise<void>;
 };
 
-export function HostLobbyPanel({ game, players, busy, onKick, onReissue }: Props) {
+export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart }: Props) {
   const { t } = useTranslation();
   const joinUrl = buildJoinUrl(window.location.origin, game.gameCode);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -135,10 +136,26 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue }: Props
         <button
           type="button"
           onClick={() => void copyJoinLink()}
-          className="mt-4 w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)]"
+          className="mt-4 w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-base font-semibold text-[var(--ink)]"
         >
           {copied ? t("host.lobby.copied") : t("host.lobby.copyLink")}
         </button>
+        <button
+          type="button"
+          disabled={busy || players.length === 0}
+          onClick={() => {
+            setActionError(null);
+            void onStart().catch((error: unknown) => {
+              setActionError(error instanceof Error ? error.message : String(error));
+            });
+          }}
+          className="mt-3 w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+        >
+          {busy ? t("host.lobby.starting") : t("host.lobby.start")}
+        </button>
+        {players.length === 0 ? (
+          <p className="mt-2 text-xs text-[var(--muted)]">{t("host.lobby.startHint")}</p>
+        ) : null}
       </div>
     </section>
   );
