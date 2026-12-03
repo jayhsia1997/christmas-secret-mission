@@ -106,10 +106,7 @@ export async function startHostGame(
   const batch = writeBatch(db);
   for (const mission of result.missions) {
     batch.set(doc(db, "games", game.id, "catalog", mission.id), toCatalogDocument(mission));
-    batch.set(
-      doc(db, "games", game.id, "playerMissions", mission.holderPlayerId, "items", mission.id),
-      toPlayerMissionDocument(mission),
-    );
+    batch.set(doc(db, "games", game.id, "playerMissions", mission.holderPlayerId, "items", mission.id), toPlayerMissionDocument(mission));
   }
   batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
   await batch.commit();

@@ -13,13 +13,13 @@ pnpm dev
 
 ## Scripts
 
-| Script                     | Purpose                                                              |
-| -------------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`                 | Local Vite dev server                                                |
-| `pnpm build`               | Typecheck + production static build to `dist/`                       |
-| `pnpm preview`             | Serve `dist/` locally                                                |
-| `pnpm test`                | Unit tests (domain commands, locale, CSV mapping)                    |
-| `pnpm typecheck`           | TypeScript project build check                                       |
+| Script                     | Purpose                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`                 | Local Vite dev server                                                 |
+| `pnpm build`               | Typecheck + production static build to `dist/`                        |
+| `pnpm preview`             | Serve `dist/` locally                                                 |
+| `pnpm test`                | Unit tests (domain commands, locale, CSV mapping)                     |
+| `pnpm typecheck`           | TypeScript project build check                                        |
 | `pnpm import:mission-bank` | Idempotent CSV → Firestore Mission Bank import (Admin SDK; see below) |
 
 ### Mission Bank import
@@ -28,7 +28,9 @@ Requires Application Default Credentials (or `GOOGLE_APPLICATION_CREDENTIALS` po
 
 ```bash
 export FIRESTORE_DATABASE_ID=xmas-secret-mission
-# optional: export GCLOUD_PROJECT=your-firebase-project-id
+export GCLOUD_PROJECT=christmas-secret-mission
+# needs Application Default Credentials with Firestore write access:
+#   gcloud auth application-default login
 pnpm import:mission-bank
 ```
 
