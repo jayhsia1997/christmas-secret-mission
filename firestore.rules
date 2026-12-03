@@ -77,9 +77,34 @@ service cloud.firestore {
       return ('paused' in data) && data.paused == true;
     }
 
+    function validPrizeRecipient(recipient, rank) {
+      return recipient.keys().hasAll(['rank', 'playerId'])
+        && recipient.rank == rank
+        && recipient.playerId is string
+        && recipient.playerId.size() > 0
+        && recipient.playerId.size() <= 24;
+    }
+
+    function validPrizeRecipients(recipients) {
+      return recipients is list
+        && recipients.size() > 0
+        && recipients.size() <= 3
+        && validPrizeRecipient(recipients[0], 1)
+        && (recipients.size() < 2 || validPrizeRecipient(recipients[1], 2))
+        && (recipients.size() < 3 || validPrizeRecipient(recipients[2], 3));
+    }
+
+    function prizeRecipientsOf(data) {
+      return ('prizeRecipients' in data) ? data.prizeRecipients : null;
+    }
+
+    function samePrizeRecipients(data) {
+      return request.resource.data.prizeRecipients == prizeRecipientsOf(data);
+    }
+
     function validGameCreate() {
       return request.resource.data.keys().hasAll([
-          'hostUid', 'gameCode', 'phase', 'prizes', 'paused',
+          'hostUid', 'gameCode', 'phase', 'prizes', 'prizeRecipients', 'paused',
           'startedAtMs', 'suggestedDurationMinutes'
         ])
         && request.resource.data.hostUid == request.auth.uid
@@ -88,6 +113,7 @@ service cloud.firestore {
         && isSetupPhase(request.resource.data)
         && request.resource.data.prizes is list
         && request.resource.data.prizes.size() == 0
+        && request.resource.data.prizeRecipients == null
         && request.resource.data.paused == false
         && request.resource.data.startedAtMs == null
         && request.resource.data.suggestedDurationMinutes is int
@@ -119,6 +145,7 @@ service cloud.firestore {
         && request.resource.data.gameCode == resource.data.gameCode
         && samePaused(resource.data)
         && sameTimerFields(resource.data)
+        && samePrizeRecipients(resource.data)
         && (
           (
             isSetupPhase(resource.data)
@@ -138,6 +165,7 @@ service cloud.firestore {
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
+        && samePrizeRecipients(resource.data)
         && samePaused(resource.data)
         && isLobbyPhase(resource.data)
         && isInProgressPhase(request.resource.data)
@@ -151,6 +179,7 @@ service cloud.firestore {
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
+        && samePrizeRecipients(resource.data)
         && request.resource.data.phase == resource.data.phase
         && isInProgressPhase(resource.data)
         && sameTimerFields(resource.data)
@@ -163,10 +192,35 @@ service cloud.firestore {
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
+        && samePrizeRecipients(resource.data)
         && isInProgressPhase(resource.data)
         && request.resource.data.phase == 'Reveal'
         && request.resource.data.paused == false
         && sameTimerFields(resource.data);
+    }
+
+    function validHostOverrideRecipientsUpdate() {
+      return isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameCode == resource.data.gameCode
+        && request.resource.data.prizes == resource.data.prizes
+        && resource.data.phase == 'Reveal'
+        && request.resource.data.phase == 'Reveal'
+        && samePaused(resource.data)
+        && sameTimerFields(resource.data)
+        && validPrizeRecipients(request.resource.data.prizeRecipients);
+    }
+
+    function validHostShowResultsUpdate() {
+      return isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameCode == resource.data.gameCode
+        && request.resource.data.prizes == resource.data.prizes
+        && resource.data.phase == 'Reveal'
+        && request.resource.data.phase == 'Results'
+        && samePaused(resource.data)
+        && sameTimerFields(resource.data)
+        && validPrizeRecipients(request.resource.data.prizeRecipients);
     }
 
     function validPresetAvatar(avatarId) {
@@ -449,6 +503,8 @@ service cloud.firestore {
           || validHostStartUpdate()
           || validHostPauseUpdate()
           || validHostEndUpdate()
+          || validHostOverrideRecipientsUpdate()
+          || validHostShowResultsUpdate()
         );
       allow delete: if false;
 

@@ -71,3 +71,43 @@ export function mergePlayerMissions(
 
   return missions
 }
+
+/** Subscribe to every Player's holder Missions (Reveal / Results). */
+export function subscribeAllPlayerMissionItems(
+  db: Firestore,
+  gameId: string,
+  playerIds: string[],
+  onItemsByPlayer: (
+    itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>>,
+  ) => void,
+): Unsubscribe {
+  if (playerIds.length === 0) {
+    onItemsByPlayer({})
+    return () => {}
+  }
+
+  const itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = {}
+  const unsubscribes = playerIds.map((playerId) =>
+    subscribePlayerMissionItems(db, gameId, playerId, (items) => {
+      itemsByPlayer[playerId] = items
+      onItemsByPlayer({ ...itemsByPlayer })
+    }),
+  )
+
+  return () => {
+    for (const unsubscribe of unsubscribes) {
+      unsubscribe()
+    }
+  }
+}
+
+export function mergeAllPlayerMissions(
+  catalog: CatalogMission[],
+  itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>>,
+): GameMission[] {
+  const missions: GameMission[] = []
+  for (const [playerId, items] of Object.entries(itemsByPlayer)) {
+    missions.push(...mergePlayerMissions(catalog, items, playerId))
+  }
+  return missions
+}

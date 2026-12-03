@@ -13,6 +13,7 @@ function game(overrides: Partial<Game> = {}): Game {
       { rank: 2, name: "Silver" },
       { rank: 3, name: "Bronze" },
     ],
+    prizeRecipients: null,
     paused: false,
     startedAtMs: 1_700_000_000_000,
     suggestedDurationMinutes: 60,

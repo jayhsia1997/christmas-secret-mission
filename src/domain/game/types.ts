@@ -6,6 +6,12 @@ export type Prize = {
   description?: string;
 };
 
+/** Who receives each Prize; set by Host override during Reveal or frozen at ShowResults. */
+export type PrizeRecipient = {
+  rank: 1 | 2 | 3;
+  playerId: string;
+};
+
 /** Suggested In Progress length shown on the Live Dashboard; Host alone ends the phase. */
 export const DEFAULT_SUGGESTED_DURATION_MINUTES = 60;
 
@@ -15,6 +21,8 @@ export type Game = {
   gameCode: string;
   phase: GamePhase;
   prizes: Prize[];
+  /** Null until Host overrides during Reveal or ShowResults freezes Score-rank defaults. */
+  prizeRecipients: PrizeRecipient[] | null;
   /** Host pause flag; Player actions like Submissions are blocked while true. */
   paused: boolean;
   /** Epoch ms when In Progress began; null before StartGame. */
@@ -258,3 +266,29 @@ export type HostLiveCommandSuccess = {
 };
 
 export type HostLiveCommandResult = HostLiveCommandSuccess | HostLiveCommandRejection;
+
+export type OverridePrizeRecipientsCommand = {
+  type: "OverridePrizeRecipients";
+  recipients: PrizeRecipient[];
+};
+
+export type ShowResultsCommand = {
+  type: "ShowResults";
+  /** When set, freezes these recipients (Host override). Otherwise uses stored override or Score defaults. */
+  recipients?: PrizeRecipient[];
+};
+
+export type RevealResultsCommand = OverridePrizeRecipientsCommand | ShowResultsCommand;
+
+export type RevealResultsCommandRejection = {
+  ok: false;
+  reason: string;
+};
+
+export type RevealResultsCommandSuccess = {
+  ok: true;
+  game: Game;
+  players: Player[];
+};
+
+export type RevealResultsCommandResult = RevealResultsCommandSuccess | RevealResultsCommandRejection;

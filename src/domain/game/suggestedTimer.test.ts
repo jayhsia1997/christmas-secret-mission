@@ -8,6 +8,7 @@ const baseGame: Game = {
   gameCode: "AB12CD",
   phase: "InProgress",
   prizes: [],
+  prizeRecipients: null,
   paused: false,
   startedAtMs: 1_000_000,
   suggestedDurationMinutes: 60,
