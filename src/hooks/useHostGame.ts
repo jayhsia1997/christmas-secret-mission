@@ -2,10 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Game, Prize } from '../domain/game/types'
 import { firebaseInit } from '../firebase/client'
 import {
+  adjustHostPlayerScore,
   configureHostPrizes,
   createHostGame,
+  endHostInProgress,
   findGameForHost,
   openHostLobby,
+  pauseHostGame,
+  resumeHostGame,
   startHostGame,
   subscribeHostGame,
 } from '../firebase/games/repository'
@@ -137,6 +141,75 @@ export function useHostGame(hostUid: string | null) {
     [game],
   )
 
+  const pauseGame = useCallback(
+    async (currentGame = game) => {
+      if (!firebaseInit.ok || !currentGame) {
+        throw new Error('Game is not ready')
+      }
+
+      setBusy(true)
+      try {
+        return await pauseHostGame(firebaseInit.clients.db, currentGame)
+      } finally {
+        setBusy(false)
+      }
+    },
+    [game],
+  )
+
+  const resumeGame = useCallback(
+    async (currentGame = game) => {
+      if (!firebaseInit.ok || !currentGame) {
+        throw new Error('Game is not ready')
+      }
+
+      setBusy(true)
+      try {
+        return await resumeHostGame(firebaseInit.clients.db, currentGame)
+      } finally {
+        setBusy(false)
+      }
+    },
+    [game],
+  )
+
+  const adjustScore = useCallback(
+    async (currentGame: Game, playerId: string, delta: number) => {
+      if (!firebaseInit.ok) {
+        throw new Error('Game is not ready')
+      }
+
+      setBusy(true)
+      try {
+        return await adjustHostPlayerScore(firebaseInit.clients.db, currentGame, {
+          playerId,
+          delta,
+        })
+      } finally {
+        setBusy(false)
+      }
+    },
+    [],
+  )
+
+  const endInProgress = useCallback(
+    async (currentGame: Game, bulkDismissPending: boolean) => {
+      if (!firebaseInit.ok) {
+        throw new Error('Game is not ready')
+      }
+
+      setBusy(true)
+      try {
+        return await endHostInProgress(firebaseInit.clients.db, currentGame, {
+          bulkDismissPending,
+        })
+      } finally {
+        setBusy(false)
+      }
+    },
+    [],
+  )
+
   return {
     state,
     busy,
@@ -144,5 +217,9 @@ export function useHostGame(hostUid: string | null) {
     savePrizes,
     openLobby,
     startGame,
+    pauseGame,
+    resumeGame,
+    adjustScore,
+    endInProgress,
   }
 }

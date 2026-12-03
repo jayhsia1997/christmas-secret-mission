@@ -16,6 +16,8 @@ function createdGame(overrides: Partial<Game> = {}): Game {
     phase: 'Setup',
     prizes: [],
     paused: false,
+    startedAtMs: null,
+    suggestedDurationMinutes: 60,
     ...overrides,
   }
 }
@@ -72,6 +74,8 @@ describe('applyCommand', () => {
         phase: 'Setup',
         prizes: [],
         paused: false,
+        startedAtMs: null,
+        suggestedDurationMinutes: 60,
       },
     })
   })
@@ -278,6 +282,7 @@ describe('applyCommand', () => {
       players,
       missionBank,
       random,
+      nowMs: 1_700_000_000_000,
     })
 
     expect(result.ok).toBe(true)
@@ -286,6 +291,8 @@ describe('applyCommand', () => {
     }
 
     expect(result.game.phase).toBe('InProgress')
+    expect(result.game.startedAtMs).toBe(1_700_000_000_000)
+    expect(result.game.suggestedDurationMinutes).toBe(60)
     expect(result.missions).toHaveLength(6)
 
     const bankIds = result.missions!.map((mission) => mission.bankId)

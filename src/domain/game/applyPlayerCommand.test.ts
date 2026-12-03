@@ -16,6 +16,8 @@ function lobbyGame(overrides: Partial<Game> = {}): Game {
     phase: 'Lobby',
     prizes,
     paused: false,
+    startedAtMs: null,
+    suggestedDurationMinutes: 60,
     ...overrides,
   }
 }

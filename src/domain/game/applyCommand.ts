@@ -8,6 +8,7 @@ import type {
   Player,
   Prize,
 } from './types'
+import { DEFAULT_SUGGESTED_DURATION_MINUTES } from './types'
 
 function normalizePrizes(prizes: Prize[]): Prize[] | null {
   if (prizes.length !== 3) {
@@ -130,6 +131,8 @@ export function applyCommand(
           phase: 'Setup',
           prizes: [],
           paused: false,
+          startedAtMs: null,
+          suggestedDurationMinutes: DEFAULT_SUGGESTED_DURATION_MINUTES,
         },
       }
     }
@@ -213,7 +216,12 @@ export function applyCommand(
 
       return {
         ok: true,
-        game: { ...game, phase: 'InProgress' },
+        game: {
+          ...game,
+          phase: 'InProgress',
+          startedAtMs: command.nowMs ?? Date.now(),
+          suggestedDurationMinutes: game.suggestedDurationMinutes || DEFAULT_SUGGESTED_DURATION_MINUTES,
+        },
         missions,
       }
     }

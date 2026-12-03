@@ -6,6 +6,9 @@ export type Prize = {
   description?: string;
 };
 
+/** Suggested In Progress length shown on the Live Dashboard; Host alone ends the phase. */
+export const DEFAULT_SUGGESTED_DURATION_MINUTES = 60;
+
 export type Game = {
   id: string;
   hostUid: string;
@@ -14,6 +17,10 @@ export type Game = {
   prizes: Prize[];
   /** Host pause flag; Player actions like Submissions are blocked while true. */
   paused: boolean;
+  /** Epoch ms when In Progress began; null before StartGame. */
+  startedAtMs: number | null;
+  /** Display-only suggested duration; never auto-ends the Game. */
+  suggestedDurationMinutes: number;
 };
 
 export type Player = {
@@ -76,6 +83,8 @@ export type StartGameCommand = {
   missionBank: MissionBankEntry[];
   /** Injected RNG in [0, 1); defaults to Math.random. */
   random?: () => number;
+  /** Injected clock for startedAtMs; defaults to Date.now(). */
+  nowMs?: number;
 };
 
 export type GameCommand = CreateGameCommand | ConfigurePrizesCommand | OpenLobbyCommand | StartGameCommand;
@@ -212,3 +221,40 @@ export type AccusationCommandSuccess = {
 };
 
 export type AccusationCommandResult = AccusationCommandSuccess | AccusationCommandRejection;
+
+export type PauseGameCommand = {
+  type: "PauseGame";
+};
+
+export type ResumeGameCommand = {
+  type: "ResumeGame";
+};
+
+export type AdjustScoreCommand = {
+  type: "AdjustScore";
+  playerId: string;
+  delta: number;
+};
+
+export type EndInProgressCommand = {
+  type: "EndInProgress";
+  /** When true, pending Submissions are rejected and pending Accusations dismissed with no Score change. */
+  bulkDismissPending: boolean;
+};
+
+export type HostLiveCommand = PauseGameCommand | ResumeGameCommand | AdjustScoreCommand | EndInProgressCommand;
+
+export type HostLiveCommandRejection = {
+  ok: false;
+  reason: string;
+};
+
+export type HostLiveCommandSuccess = {
+  ok: true;
+  game: Game;
+  players: Player[];
+  submissions: Submission[];
+  accusations: Accusation[];
+};
+
+export type HostLiveCommandResult = HostLiveCommandSuccess | HostLiveCommandRejection;

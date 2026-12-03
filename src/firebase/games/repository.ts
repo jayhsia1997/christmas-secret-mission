@@ -6,6 +6,7 @@ import {
   limit,
   onSnapshot,
   query,
+  runTransaction,
   setDoc,
   where,
   writeBatch,
@@ -13,11 +14,15 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { applyCommand } from "../../domain/game/applyCommand";
+import { applyHostLiveCommand } from "../../domain/game/applyHostLiveCommand";
 import { createGameCode } from "../../domain/game/gameCode";
-import type { Game, GameMission, MissionBankEntry, Player, Prize } from "../../domain/game/types";
+import type { Accusation, Game, GameMission, MissionBankEntry, Player, Prize, Submission } from "../../domain/game/types";
+import { fromAccusationDocument, type AccusationDocument } from "../accusations/mapAccusation";
 import { listMissionBank } from "../missionBank/repository";
 import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
+import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
 import { listPlayers } from "../players/repository";
+import { fromSubmissionDocument, type SubmissionDocument } from "../submissions/mapSubmission";
 import { fromGameDocument, toGameDocument, type GameDocument } from "./mapGame";
 
 function gameRef(db: Firestore, gameId: string) {
@@ -142,4 +147,114 @@ export function subscribeHostGame(db: Firestore, gameId: string, onGame: (game: 
     }
     onGame(fromGameDocument(snapshot.id, snapshot.data() as GameDocument));
   });
+}
+
+async function listGameSubmissions(db: Firestore, gameId: string): Promise<Submission[]> {
+  const snapshot = await getDocs(collection(db, "games", gameId, "submissions"));
+  return snapshot.docs.map((item) => fromSubmissionDocument(item.id, item.data() as SubmissionDocument));
+}
+
+async function listGameAccusations(db: Firestore, gameId: string): Promise<Accusation[]> {
+  const snapshot = await getDocs(collection(db, "games", gameId, "accusations"));
+  return snapshot.docs.map((item) => fromAccusationDocument(item.id, item.data() as AccusationDocument));
+}
+
+export async function pauseHostGame(db: Firestore, game: Game): Promise<Game> {
+  const result = applyHostLiveCommand({ game, players: [], submissions: [], accusations: [] }, { type: "PauseGame" });
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  await setDoc(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  return result.game;
+}
+
+export async function resumeHostGame(db: Firestore, game: Game): Promise<Game> {
+  const result = applyHostLiveCommand({ game, players: [], submissions: [], accusations: [] }, { type: "ResumeGame" });
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  await setDoc(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  return result.game;
+}
+
+export async function adjustHostPlayerScore(db: Firestore, game: Game, input: { playerId: string; delta: number }): Promise<Player[]> {
+  return runTransaction(db, async (tx) => {
+    const gameSnap = await tx.get(gameRef(db, game.id));
+    if (!gameSnap.exists()) {
+      throw new Error("Game does not exist");
+    }
+    const liveGame = fromGameDocument(gameSnap.id, gameSnap.data() as GameDocument);
+    const playerSnap = await tx.get(doc(db, "games", game.id, "players", input.playerId));
+    if (!playerSnap.exists()) {
+      throw new Error("Player does not exist");
+    }
+    const livePlayer = fromPlayerDocument(playerSnap.id, playerSnap.data() as PlayerDocument);
+
+    const result = applyHostLiveCommand(
+      {
+        game: liveGame,
+        players: [livePlayer],
+        submissions: [],
+        accusations: [],
+      },
+      { type: "AdjustScore", playerId: input.playerId, delta: input.delta },
+    );
+    if (!result.ok) {
+      throw new Error(result.reason);
+    }
+
+    const updated = result.players.find((player) => player.id === input.playerId);
+    if (!updated) {
+      throw new Error("Adjusted Player missing");
+    }
+
+    tx.update(doc(db, "games", game.id, "players", updated.id), { score: updated.score });
+    return result.players;
+  });
+}
+
+export async function endHostInProgress(
+  db: Firestore,
+  game: Game,
+  input: { bulkDismissPending: boolean },
+): Promise<{
+  game: Game;
+  players: Player[];
+  submissions: Submission[];
+  accusations: Accusation[];
+}> {
+  const players = await listPlayers(db, game.id);
+  const submissions = await listGameSubmissions(db, game.id);
+  const accusations = await listGameAccusations(db, game.id);
+  const result = applyHostLiveCommand(
+    { game, players, submissions, accusations },
+    { type: "EndInProgress", bulkDismissPending: input.bulkDismissPending },
+  );
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+
+  for (const submission of result.submissions) {
+    const prior = submissions.find((item) => item.id === submission.id);
+    if (prior && prior.status !== submission.status) {
+      batch.update(doc(db, "games", game.id, "submissions", submission.id), {
+        status: submission.status,
+      });
+    }
+  }
+
+  for (const accusation of result.accusations) {
+    const prior = accusations.find((item) => item.id === accusation.id);
+    if (prior && prior.status !== accusation.status) {
+      batch.update(doc(db, "games", game.id, "accusations", accusation.id), {
+        status: accusation.status,
+      });
+    }
+  }
+
+  await batch.commit();
+  return result;
 }

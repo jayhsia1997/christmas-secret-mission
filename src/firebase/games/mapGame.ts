@@ -1,4 +1,5 @@
 import type { Game, GamePhase, Prize } from '../../domain/game/types'
+import { DEFAULT_SUGGESTED_DURATION_MINUTES } from '../../domain/game/types'
 
 export type GameDocument = {
   hostUid: string
@@ -6,6 +7,8 @@ export type GameDocument = {
   phase: GamePhase
   prizes: Prize[]
   paused: boolean
+  startedAtMs: number | null
+  suggestedDurationMinutes: number
 }
 
 export function toGameDocument(game: Game): GameDocument {
@@ -15,6 +18,8 @@ export function toGameDocument(game: Game): GameDocument {
     phase: game.phase,
     prizes: game.prizes,
     paused: game.paused,
+    startedAtMs: game.startedAtMs,
+    suggestedDurationMinutes: game.suggestedDurationMinutes,
   }
 }
 
@@ -26,5 +31,8 @@ export function fromGameDocument(id: string, data: GameDocument): Game {
     phase: data.phase,
     prizes: data.prizes,
     paused: data.paused ?? false,
+    startedAtMs: data.startedAtMs ?? null,
+    suggestedDurationMinutes:
+      data.suggestedDurationMinutes ?? DEFAULT_SUGGESTED_DURATION_MINUTES,
   }
 }

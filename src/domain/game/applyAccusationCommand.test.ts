@@ -21,6 +21,8 @@ function inProgressGame(overrides: Partial<Game> = {}): Game {
     phase: "InProgress",
     prizes,
     paused: false,
+    startedAtMs: 1_700_000_000_000,
+    suggestedDurationMinutes: 60,
     ...overrides,
   };
 }
