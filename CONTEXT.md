@@ -49,8 +49,12 @@ A short code Players enter to join the Game. A QR code encodes the same join lin
 _Avoid_: PIN, room ID, invite token (unless discussing implementation)
 
 **Live Dashboard**:
-The Host-only real-time view of Game progress, Submissions, and Scores. Players have no notification feed; they learn state from their own screens as the Game updates.
+The Host-only real-time view of Game progress, Submissions, Scores, and the Activity Log. Players have no notification feed; they learn state from their own screens as the Game updates.
 _Avoid_: Admin panel, notification center, activity feed (for Players)
+
+**Activity Log**:
+A Host-only durable chronological record of Player and Host actions in the Game. Each action appends its own Log entry: joins and seat changes, Submissions and their Host resolutions, Accusations and their automatic outcomes (including failed catches), Score changes with cause, and Host control actions such as pause, resume, score adjust, and ending In Progress. Domain or infrastructure rejections are not Log entries. Players never see this Log.
+_Avoid_: notification feed, activity feed (for Players), audit trail (prefer Activity Log)
 
 **Prize**:
 A Host-configured award for leaderboard ranks 1–3 (name and optional description of what is won). Recipients default to those ranks by Score; the Host may override before Results are shown.
