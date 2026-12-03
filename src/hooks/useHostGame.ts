@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Game, Prize } from '../domain/game/types'
+import type { Game, Prize, PrizeRecipient } from '../domain/game/types'
 import { firebaseInit } from '../firebase/client'
 import {
   adjustHostPlayerScore,
@@ -10,6 +10,7 @@ import {
   openHostLobby,
   pauseHostGame,
   resumeHostGame,
+  showHostResults,
   startHostGame,
   subscribeHostGame,
 } from '../firebase/games/repository'
@@ -210,6 +211,26 @@ export function useHostGame(hostUid: string | null) {
     [],
   )
 
+  const showResults = useCallback(
+    async (currentGame: Game, recipients?: PrizeRecipient[]) => {
+      if (!firebaseInit.ok) {
+        throw new Error('Game is not ready')
+      }
+
+      setBusy(true)
+      try {
+        return await showHostResults(
+          firebaseInit.clients.db,
+          currentGame,
+          recipients,
+        )
+      } finally {
+        setBusy(false)
+      }
+    },
+    [],
+  )
+
   return {
     state,
     busy,
@@ -221,5 +242,6 @@ export function useHostGame(hostUid: string | null) {
     resumeGame,
     adjustScore,
     endInProgress,
+    showResults,
   }
 }

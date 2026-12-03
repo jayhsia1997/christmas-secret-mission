@@ -21,6 +21,7 @@ function inProgressGame(overrides: Partial<Game> = {}): Game {
     gameCode: 'AB12CD',
     phase: 'InProgress',
     prizes,
+    prizeRecipients: null,
     paused: false,
     startedAtMs: 1_700_000_000_000,
     suggestedDurationMinutes: 60,

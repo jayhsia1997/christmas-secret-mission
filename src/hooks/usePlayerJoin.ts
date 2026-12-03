@@ -34,6 +34,20 @@ export type PlayerJoinState =
       self: Player;
       players: Player[];
     }
+  | {
+      status: "inReveal";
+      game: Game;
+      uid: string;
+      self: Player;
+      players: Player[];
+    }
+  | {
+      status: "inResults";
+      game: Game;
+      uid: string;
+      self: Player;
+      players: Player[];
+    }
   | { status: "notJoinable"; code: PlayerJoinErrorCode };
 
 function normalizeCode(value: string): string {
@@ -267,7 +281,13 @@ export function usePlayerJoin(initialCode: string | null) {
           : game && self
             ? game.phase === "Lobby"
               ? { status: "inLobby", game, uid, self, players }
-              : { status: "inProgress", game, uid, self, players }
+              : game.phase === "InProgress"
+                ? { status: "inProgress", game, uid, self, players }
+                : game.phase === "Reveal"
+                  ? { status: "inReveal", game, uid, self, players }
+                  : game.phase === "Results"
+                    ? { status: "inResults", game, uid, self, players }
+                    : { status: "notJoinable", code: "lobbyClosed" }
             : game
               ? game.phase === "Lobby"
                 ? { status: "needProfile", game, uid }

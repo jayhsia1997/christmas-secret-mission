@@ -1,7 +1,7 @@
 import { signOut } from "firebase/auth";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Prize } from "../domain/game/types";
+import type { Prize, PrizeRecipient } from "../domain/game/types";
 import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
 import { useAuthUser } from "../hooks/useAuthUser";
@@ -10,10 +10,13 @@ import { useGameCatalog } from "../hooks/useGameCatalog";
 import { useGamePlayers } from "../hooks/useGamePlayers";
 import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { useHostGame } from "../hooks/useHostGame";
+import { useRevealMissions } from "../hooks/useRevealMissions";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
+import { HostRevealPanel } from "./host/HostRevealPanel";
 import { HostSetupForm } from "./host/HostSetupForm";
+import { ResultsView } from "./shared/ResultsView";
 
 export function HostPage() {
   const { t } = useTranslation();
@@ -26,15 +29,36 @@ export function HostPage() {
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
-  const { state, busy, createGame, savePrizes, openLobby, startGame, pauseGame, resumeGame, adjustScore, endInProgress } =
-    useHostGame(hostUid);
+  const {
+    state,
+    busy,
+    createGame,
+    savePrizes,
+    openLobby,
+    startGame,
+    pauseGame,
+    resumeGame,
+    adjustScore,
+    endInProgress,
+    showResults,
+  } = useHostGame(hostUid);
   const trackedGameId =
-    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress") ? state.game.id : null;
+    state.status === "ready" &&
+    state.game &&
+    (state.game.phase === "Lobby" ||
+      state.game.phase === "InProgress" ||
+      state.game.phase === "Reveal" ||
+      state.game.phase === "Results")
+      ? state.game.id
+      : null;
   const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
   const playGameId = state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
   const catalog = useGameCatalog(playGameId);
   const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
   const { accusations, busy: accusationsBusy } = useGameAccusations(playGameId);
+  const revealGameId = state.status === "ready" && state.game?.phase === "Reveal" ? state.game.id : null;
+  const revealPlayerIds = useMemo(() => (revealGameId ? players.map((player) => player.id) : []), [players, revealGameId]);
+  const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -256,12 +280,42 @@ export function HostPage() {
               })()
             : null}
 
-          {state.status === "ready" &&
-          state.game &&
-          state.game.phase !== "Setup" &&
-          state.game.phase !== "Lobby" &&
-          state.game.phase !== "InProgress" ? (
-            <p className="text-sm text-[var(--muted)]">{t("host.game.laterPhase", { phase: state.game.phase })}</p>
+          {state.status === "ready" && state.game?.phase === "Reveal"
+            ? (() => {
+                const revealGame = state.game;
+                return (
+                  <div className="flex flex-col gap-4">
+                    {actionError ? (
+                      <p className="text-sm text-red-300" role="alert">
+                        {actionError}
+                      </p>
+                    ) : null}
+                    <HostRevealPanel
+                      game={revealGame}
+                      players={players}
+                      missions={revealMissions}
+                      busy={busy || playersBusy}
+                      onShowResults={async (recipients: PrizeRecipient[]) => {
+                        setActionError(null);
+                        try {
+                          await showResults(revealGame, recipients);
+                        } catch (error) {
+                          setActionError(error instanceof Error ? error.message : String(error));
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              })()
+            : null}
+
+          {state.status === "ready" && state.game?.phase === "Results" ? (
+            <ResultsView
+              game={state.game}
+              players={players}
+              titleKey="host.results.title"
+              introKey="host.results.intro"
+            />
           ) : null}
         </div>
       ) : null}

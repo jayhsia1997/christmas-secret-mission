@@ -15,8 +15,18 @@ import {
 } from "firebase/firestore";
 import { applyCommand } from "../../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../../domain/game/applyHostLiveCommand";
+import { applyRevealResultsCommand } from "../../domain/game/applyRevealResultsCommand";
 import { createGameCode } from "../../domain/game/gameCode";
-import type { Accusation, Game, GameMission, MissionBankEntry, Player, Prize, Submission } from "../../domain/game/types";
+import type {
+  Accusation,
+  Game,
+  GameMission,
+  MissionBankEntry,
+  Player,
+  Prize,
+  PrizeRecipient,
+  Submission,
+} from "../../domain/game/types";
 import { fromAccusationDocument, type AccusationDocument } from "../accusations/mapAccusation";
 import { listMissionBank } from "../missionBank/repository";
 import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
@@ -257,4 +267,21 @@ export async function endHostInProgress(
 
   await batch.commit();
   return result;
+}
+
+export async function showHostResults(
+  db: Firestore,
+  game: Game,
+  recipients?: PrizeRecipient[],
+): Promise<Game> {
+  const players = await listPlayers(db, game.id);
+  const result = applyRevealResultsCommand(
+    { game, players },
+    recipients ? { type: "ShowResults", recipients } : { type: "ShowResults" },
+  );
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  await setDoc(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  return result.game;
 }

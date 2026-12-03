@@ -98,6 +98,26 @@
         "Medium": "中等",
         "Hard": "困難"
       }
+    },
+    "reveal": {
+      "phaseLabel": "Reveal",
+      "title": "Mission 揭曉",
+      "intro": "所有 Mission 與持有者已公開。需要時可覆寫 Prize 得主，再進入 Results。",
+      "missionsTitle": "Mission 與持有者（{{count}}）",
+      "missionsLoading": "載入 Mission 中…",
+      "voided": "已作廢",
+      "holderMissing": "持有者不明",
+      "scoresTitle": "Scores",
+      "prizesTitle": "Prize 得主",
+      "prizesHint": "預設依 Score 排名。若要處理平手或現場調整，請在 Results 前覆寫。",
+      "prizeRank": "第 {{rank}} 名 — {{name}}",
+      "pickRecipient": "選擇 Player",
+      "showResults": "顯示 Results",
+      "showing": "顯示 Results 中…"
+    },
+    "results": {
+      "title": "Results",
+      "intro": "本場 Game 的最終排行榜與 Prize 得主。"
     }
   },
   "player": {
@@ -171,6 +191,19 @@
         "Hard": "困難"
       }
     },
+    "reveal": {
+      "phaseLabel": "Reveal",
+      "title": "Mission 揭曉",
+      "intro": "所有 Mission 持有者已公開。等待 Host 顯示 Results。",
+      "missionsTitle": "Mission 與持有者（{{count}}）",
+      "missionsLoading": "載入 Mission 中…",
+      "voided": "已作廢",
+      "holderMissing": "持有者不明"
+    },
+    "results": {
+      "title": "Results",
+      "intro": "最終排行榜與 Prize 得主。"
+    },
     "avatars": {
       "holly": {
         "label": "冬青",
@@ -219,6 +252,13 @@
     "scoringBody": "通過的 Submission 加上該 Mission 分數（Easy 10、Medium 20、Hard 30）。Accusation 抓對：指控者 +5。抓錯：指控者 −10。作廢的 Mission 不會給持有者分數。",
     "phasesTitle": "階段",
     "phasesBody": "Setup → Lobby → In Progress → Reveal → Results。只有 Host 能結束 In Progress 並觸發 Reveal。Results 顯示排行榜與第 1–3 名的 Prize。"
+  },
+  "results": {
+    "phaseLabel": "Results",
+    "leaderboardTitle": "排行榜",
+    "prizesTitle": "Prizes",
+    "prizeRank": "第 {{rank}} 名",
+    "recipientMissing": "尚未指定得主"
   },
   "firebase": {
     "unconfigured": "尚未設定 Firebase。請將 .env.example 複製為 .env.local 並填入 Vite Firebase 變數。"

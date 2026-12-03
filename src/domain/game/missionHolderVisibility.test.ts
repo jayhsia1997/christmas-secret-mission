@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { applyHostLiveCommand } from "./applyHostLiveCommand";
+import { applyRevealResultsCommand } from "./applyRevealResultsCommand";
+import { areMissionHoldersVisible } from "./missionHolderVisibility";
+import type { Game, Player } from "./types";
+
+function game(overrides: Partial<Game> = {}): Game {
+  return {
+    id: "game-1",
+    hostUid: "host-1",
+    gameCode: "AB12CD",
+    phase: "InProgress",
+    prizes: [
+      { rank: 1, name: "Gold" },
+      { rank: 2, name: "Silver" },
+      { rank: 3, name: "Bronze" },
+    ],
+    prizeRecipients: null,
+    paused: false,
+    startedAtMs: 1_700_000_000_000,
+    suggestedDurationMinutes: 60,
+    ...overrides,
+  };
+}
+
+function player(id: string, score = 0): Player {
+  return {
+    id,
+    uid: `uid-${id}`,
+    nickname: id,
+    avatarId: "holly",
+    score,
+  };
+}
+
+describe("areMissionHoldersVisible", () => {
+  it("hides holders before Reveal and exposes them from Reveal onward", () => {
+    expect(areMissionHoldersVisible("Setup")).toBe(false);
+    expect(areMissionHoldersVisible("Lobby")).toBe(false);
+    expect(areMissionHoldersVisible("InProgress")).toBe(false);
+    expect(areMissionHoldersVisible("Reveal")).toBe(true);
+    expect(areMissionHoldersVisible("Results")).toBe(true);
+  });
+
+  it("covers the EndInProgress → Reveal → Results visibility transition", () => {
+    const ended = applyHostLiveCommand(
+      {
+        game: game(),
+        players: [player("alice", 10), player("bob", 20), player("cara", 5)],
+        submissions: [],
+        accusations: [],
+      },
+      { type: "EndInProgress", bulkDismissPending: false },
+    );
+    expect(ended.ok).toBe(true);
+    if (!ended.ok) {
+      return;
+    }
+    expect(areMissionHoldersVisible(ended.game.phase)).toBe(true);
+
+    const results = applyRevealResultsCommand(
+      { game: ended.game, players: ended.players },
+      { type: "ShowResults" },
+    );
+    expect(results.ok).toBe(true);
+    if (!results.ok) {
+      return;
+    }
+    expect(areMissionHoldersVisible(results.game.phase)).toBe(true);
+  });
+});

@@ -7,10 +7,13 @@ import { useGameAccusations } from "../hooks/useGameAccusations";
 import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { usePlayerJoin } from "../hooks/usePlayerJoin";
 import { usePlayerMissions } from "../hooks/usePlayerMissions";
+import { useRevealMissions } from "../hooks/useRevealMissions";
 import { PlayerCodeForm } from "./player/PlayerCodeForm";
 import { PlayerLobbyView } from "./player/PlayerLobbyView";
 import { PlayerMissionsView } from "./player/PlayerMissionsView";
 import { PlayerProfileForm } from "./player/PlayerProfileForm";
+import { PlayerRevealView } from "./player/PlayerRevealView";
+import { ResultsView } from "./shared/ResultsView";
 
 export function PlayerPage() {
   const { t } = useTranslation();
@@ -29,6 +32,9 @@ export function PlayerPage() {
     inProgressGameId,
     inProgressSelf?.uid ?? null,
   );
+  const revealGameId = state.status === "inReveal" ? state.game.id : null;
+  const revealPlayerIds = state.status === "inReveal" ? state.players.map((player) => player.id) : [];
+  const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
 
   function onSubmitCode(code: string) {
@@ -126,6 +132,19 @@ export function PlayerPage() {
             }}
           />
         </div>
+      ) : null}
+
+      {state.status === "inReveal" ? (
+        <PlayerRevealView missions={revealMissions} players={state.players} />
+      ) : null}
+
+      {state.status === "inResults" ? (
+        <ResultsView
+          game={state.game}
+          players={state.players}
+          titleKey="player.results.title"
+          introKey="player.results.intro"
+        />
       ) : null}
     </section>
   );

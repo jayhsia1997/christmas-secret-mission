@@ -130,6 +130,7 @@ export function applyCommand(
           gameCode,
           phase: 'Setup',
           prizes: [],
+          prizeRecipients: null,
           paused: false,
           startedAtMs: null,
           suggestedDurationMinutes: DEFAULT_SUGGESTED_DURATION_MINUTES,
