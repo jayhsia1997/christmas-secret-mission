@@ -15,6 +15,7 @@ function lobbyGame(overrides: Partial<Game> = {}): Game {
     gameCode: 'AB12CD',
     phase: 'Lobby',
     prizes,
+    paused: false,
     ...overrides,
   }
 }
@@ -25,6 +26,7 @@ function player(overrides: Partial<Player> = {}): Player {
     uid: 'anon-1',
     nickname: 'Alice',
     avatarId: 'holly',
+    score: 0,
     ...overrides,
   }
 }
@@ -49,6 +51,7 @@ describe('applyPlayerCommand JoinPlayer', () => {
           uid: 'anon-1',
           nickname: 'Alice',
           avatarId: 'holly',
+          score: 0,
         },
       ],
     })
@@ -157,12 +160,7 @@ describe('applyPlayerCommand KickPlayer', () => {
     expect(result).toEqual({
       ok: true,
       players: [
-        {
-          id: 'bob',
-          uid: 'anon-2',
-          nickname: 'Bob',
-          avatarId: 'bell',
-        },
+        player({ id: 'bob', uid: 'anon-2', nickname: 'Bob', avatarId: 'bell' }),
       ],
     })
   })
@@ -186,14 +184,7 @@ describe('applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat', () => {
 
     expect(reissued).toEqual({
       ok: true,
-      players: [
-        {
-          id: 'alice',
-          uid: null,
-          nickname: 'Alice',
-          avatarId: 'holly',
-        },
-      ],
+      players: [player({ uid: null })],
     })
 
     const claimed = applyPlayerCommand(
@@ -206,14 +197,7 @@ describe('applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat', () => {
 
     expect(claimed).toEqual({
       ok: true,
-      players: [
-        {
-          id: 'alice',
-          uid: 'anon-9',
-          nickname: 'Alice',
-          avatarId: 'holly',
-        },
-      ],
+      players: [player({ uid: 'anon-9' })],
     })
   })
 

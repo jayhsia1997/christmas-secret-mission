@@ -69,20 +69,31 @@ service cloud.firestore {
         && validPrize(prizes[2], 3);
     }
 
+    function isPaused(data) {
+      return ('paused' in data) && data.paused == true;
+    }
+
     function validGameCreate() {
-      return request.resource.data.keys().hasAll(['hostUid', 'gameCode', 'phase', 'prizes'])
+      return request.resource.data.keys().hasAll(['hostUid', 'gameCode', 'phase', 'prizes', 'paused'])
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.gameCode is string
         && request.resource.data.gameCode.size() == 6
         && isSetupPhase(request.resource.data)
         && request.resource.data.prizes is list
-        && request.resource.data.prizes.size() == 0;
+        && request.resource.data.prizes.size() == 0
+        && request.resource.data.paused == false;
+    }
+
+    function samePaused(data) {
+      return (('paused' in data) ? data.paused : false)
+        == (('paused' in request.resource.data) ? request.resource.data.paused : false);
     }
 
     function validHostSetupUpdate() {
       return isHost(resource.data)
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
+        && samePaused(resource.data)
         && (
           (
             isSetupPhase(resource.data)
@@ -102,6 +113,7 @@ service cloud.firestore {
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
+        && samePaused(resource.data)
         && isLobbyPhase(resource.data)
         && isInProgressPhase(request.resource.data);
     }
@@ -115,13 +127,14 @@ service cloud.firestore {
     }
 
     function validPlayerCreate(gameId) {
-      return request.resource.data.keys().hasOnly(['uid', 'nickname', 'avatarId'])
+      return request.resource.data.keys().hasOnly(['uid', 'nickname', 'avatarId', 'score'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string
         && request.resource.data.nickname.size() > 0
         && request.resource.data.nickname.size() <= 24
         && request.resource.data.avatarId is string
         && validPresetAvatar(request.resource.data.avatarId)
+        && request.resource.data.score == 0
         && !exists(uidLockPath(gameId, request.auth.uid));
     }
 
@@ -130,13 +143,78 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.get('score', 0) == resource.data.get('score', 0)
         && !exists(uidLockPath(gameId, request.auth.uid));
     }
 
     function validHostReissue() {
       return request.resource.data.uid == null
         && request.resource.data.nickname == resource.data.nickname
-        && request.resource.data.avatarId == resource.data.avatarId;
+        && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.get('score', 0) == resource.data.get('score', 0);
+    }
+
+    function validHostScoreUpdate() {
+      return request.resource.data.uid == resource.data.uid
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.score is int;
+    }
+
+    function playerMissionPath(gameId, playerId, missionId) {
+      return /databases/$(database)/documents/games/$(gameId)/playerMissions/$(playerId)/items/$(missionId);
+    }
+
+    function ownsActiveMission(gameId, playerId, missionId) {
+      return exists(playerMissionPath(gameId, playerId, missionId))
+        && get(playerMissionPath(gameId, playerId, missionId)).data.voided == false;
+    }
+
+    function isOwnPlayerSeat(gameId, playerId) {
+      return exists(/databases/$(database)/documents/games/$(gameId)/players/$(playerId))
+        && playerDoc(gameId, playerId).uid == request.auth.uid;
+    }
+
+    function validSubmissionSlotId(submissionId, playerId, missionId) {
+      return submissionId == playerId + '__' + missionId;
+    }
+
+    function validSubmissionCreate(gameId, submissionId) {
+      return request.resource.data.keys().hasOnly(['playerId', 'missionId', 'status'])
+        && request.resource.data.playerId is string
+        && request.resource.data.playerId.size() > 0
+        && request.resource.data.playerId.size() <= 24
+        && request.resource.data.missionId is string
+        && request.resource.data.missionId.size() > 0
+        && request.resource.data.missionId.size() <= 64
+        && request.resource.data.status == 'pending'
+        && validSubmissionSlotId(
+          submissionId,
+          request.resource.data.playerId,
+          request.resource.data.missionId
+        )
+        && isOwnPlayerSeat(gameId, request.resource.data.playerId)
+        && ownsActiveMission(
+          gameId,
+          request.resource.data.playerId,
+          request.resource.data.missionId
+        );
+    }
+
+    function validPlayerSubmissionResubmit(gameId) {
+      return resource.data.status == 'rejected'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.playerId == resource.data.playerId
+        && request.resource.data.missionId == resource.data.missionId
+        && isOwnPlayerSeat(gameId, resource.data.playerId)
+        && ownsActiveMission(gameId, resource.data.playerId, resource.data.missionId);
+    }
+
+    function validHostSubmissionResolve() {
+      return request.resource.data.playerId == resource.data.playerId
+        && request.resource.data.missionId == resource.data.missionId
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected'];
     }
 
     function validCatalogCreate() {
@@ -195,7 +273,13 @@ service cloud.firestore {
           || (
             isEmailLinkHost()
             && isHost(gameDoc(gameId))
-            && validHostReissue()
+            && (
+              validHostReissue()
+              || (
+                isInProgressPhase(gameDoc(gameId))
+                && validHostScoreUpdate()
+              )
+            )
           );
 
         allow delete: if isEmailLinkHost()
@@ -248,6 +332,38 @@ service cloud.firestore {
           && isLobbyPhase(gameDoc(gameId))
           && validPlayerMissionCreate();
         allow update, delete: if false;
+      }
+
+      match /submissions/{submissionId} {
+        allow read: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || (
+              isAnonymousPlayer()
+              && isOwnPlayerSeat(gameId, resource.data.playerId)
+            )
+          );
+
+        allow create: if isAnonymousPlayer()
+          && isInProgressPhase(gameDoc(gameId))
+          && !isPaused(gameDoc(gameId))
+          && validSubmissionCreate(gameId, submissionId);
+
+        allow update: if isInProgressPhase(gameDoc(gameId))
+          && (
+            (
+              isEmailLinkHost()
+              && isHost(gameDoc(gameId))
+              && validHostSubmissionResolve()
+            )
+            || (
+              isAnonymousPlayer()
+              && !isPaused(gameDoc(gameId))
+              && validPlayerSubmissionResubmit(gameId)
+            )
+          );
+
+        allow delete: if false;
       }
     }
 

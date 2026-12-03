@@ -4,6 +4,7 @@ export type PlayerDocument = {
   uid: string | null
   nickname: string
   avatarId: string
+  score: number
 }
 
 export function toPlayerDocument(player: Player): PlayerDocument {
@@ -11,6 +12,7 @@ export function toPlayerDocument(player: Player): PlayerDocument {
     uid: player.uid,
     nickname: player.nickname,
     avatarId: player.avatarId,
+    score: player.score,
   }
 }
 
@@ -20,5 +22,6 @@ export function fromPlayerDocument(id: string, data: PlayerDocument): Player {
     uid: data.uid,
     nickname: data.nickname,
     avatarId: data.avatarId,
+    score: typeof data.score === 'number' ? data.score : 0,
   }
 }

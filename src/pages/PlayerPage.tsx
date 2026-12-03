@@ -1,6 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
+import type { GameMission } from "../domain/game/types";
+import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { usePlayerJoin } from "../hooks/usePlayerJoin";
 import { usePlayerMissions } from "../hooks/usePlayerMissions";
 import { PlayerCodeForm } from "./player/PlayerCodeForm";
@@ -14,8 +16,14 @@ export function PlayerPage() {
   const initialCode = useMemo(() => params.get("code"), [params]);
   const { state, codeInput, setCodeInput, submitCode, joinWithProfile, switchPlayer, busy } = usePlayerJoin(initialCode);
   const inProgressSelf = state.status === "inProgress" ? state.self : null;
-  const inProgressGameId = state.status === "inProgress" ? state.game.id : null;
+  const inProgressGame = state.status === "inProgress" ? state.game : null;
+  const inProgressGameId = inProgressGame?.id ?? null;
   const { missions, catalog } = usePlayerMissions(inProgressGameId, inProgressSelf?.id ?? null);
+  const { submissions, busy: submissionsBusy, createSubmission } = useGameSubmissions(
+    inProgressGameId,
+    inProgressSelf?.id ?? null,
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
 
   function onSubmitCode(code: string) {
     const next = submitCode(code);
@@ -77,7 +85,31 @@ export function PlayerPage() {
         />
       ) : null}
 
-      {state.status === "inProgress" ? <PlayerMissionsView missions={missions} catalog={catalog} /> : null}
+      {state.status === "inProgress" && inProgressGame && inProgressSelf ? (
+        <div className="flex flex-col gap-4">
+          {actionError ? (
+            <p className="text-sm text-red-300" role="alert">
+              {actionError}
+            </p>
+          ) : null}
+          <PlayerMissionsView
+            missions={missions}
+            catalog={catalog}
+            submissions={submissions}
+            paused={inProgressGame.paused}
+            busy={busy || submissionsBusy}
+            score={inProgressSelf.score}
+            onSubmit={async (mission: GameMission) => {
+              setActionError(null);
+              try {
+                await createSubmission(inProgressGame, inProgressSelf, mission);
+              } catch (error) {
+                setActionError(error instanceof Error ? error.message : String(error));
+              }
+            }}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

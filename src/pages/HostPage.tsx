@@ -5,9 +5,12 @@ import type { Prize } from "../domain/game/types";
 import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
 import { useAuthUser } from "../hooks/useAuthUser";
+import { useGameCatalog } from "../hooks/useGameCatalog";
 import { useGamePlayers } from "../hooks/useGamePlayers";
+import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { useHostGame } from "../hooks/useHostGame";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
+import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
 import { HostSetupForm } from "./host/HostSetupForm";
 
@@ -28,6 +31,15 @@ export function HostPage() {
       ? state.game.id
       : null;
   const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
+  const playGameId =
+    state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
+  const catalog = useGameCatalog(playGameId);
+  const {
+    submissions,
+    busy: submissionsBusy,
+    approveSubmission,
+    rejectSubmission,
+  } = useGameSubmissions(playGameId);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -178,14 +190,43 @@ export function HostPage() {
               })()
             : null}
 
-          {state.status === "ready" && state.game?.phase === "InProgress" ? (
-            <section className="flex max-w-md flex-col gap-3">
-              <p className="text-sm text-[var(--muted)]">{t("host.play.intro")}</p>
-              <p className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4 text-sm text-[var(--ink)]">
-                {t("host.play.playersTitle", { count: players.length })}
-              </p>
-            </section>
-          ) : null}
+          {state.status === "ready" && state.game?.phase === "InProgress"
+            ? (() => {
+                const playGame = state.game;
+                return (
+                  <div className="flex flex-col gap-4">
+                    {actionError ? (
+                      <p className="text-sm text-red-300" role="alert">
+                        {actionError}
+                      </p>
+                    ) : null}
+                    <HostLiveDashboard
+                      game={playGame}
+                      players={players}
+                      catalog={catalog}
+                      submissions={submissions}
+                      busy={busy || playersBusy || submissionsBusy}
+                      onApprove={async (submissionId) => {
+                        setActionError(null);
+                        try {
+                          await approveSubmission(playGame, submissionId);
+                        } catch (error) {
+                          setActionError(error instanceof Error ? error.message : String(error));
+                        }
+                      }}
+                      onReject={async (submissionId) => {
+                        setActionError(null);
+                        try {
+                          await rejectSubmission(playGame, submissionId);
+                        } catch (error) {
+                          setActionError(error instanceof Error ? error.message : String(error));
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              })()
+            : null}
 
           {state.status === "ready" &&
           state.game &&
