@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Icon } from "../../components/Icon";
 import type { ActivityLogEntry, ActivityLogKind } from "../../domain/game/types";
 
 type Props = {
@@ -48,14 +49,29 @@ export function HostActivityLogList({ entries, playersById }: Props) {
   const { t } = useTranslation();
 
   return (
-    <section className="rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">
-      <p className="text-sm font-semibold text-[var(--ink)]">
-        {t("host.activityLog.title", { count: entries.length })}
-      </p>
+    <section
+      aria-label={t("host.activityLog.sectionAria")}
+      className="flex flex-col gap-3 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="player-entry__section-title flex items-center gap-1.5">
+            <Icon name="history" className="text-[18px] text-[var(--primary)]" />
+            <span>{t("host.activityLog.title", { count: entries.length })}</span>
+          </h2>
+          <p className="player-entry__text text-xs text-[var(--on-surface-variant)]">{t("host.activityLog.hint")}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-[var(--surface-container-low)] px-2 py-0.5 text-[11px] font-semibold text-[var(--on-surface-variant)]">
+          {t("host.activityLog.hostOnlyBadge")}
+        </span>
+      </div>
+
       {entries.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--muted)]">{t("host.activityLog.empty")}</p>
+        <div className="rounded-md border border-dashed border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-6 text-center">
+          <p className="player-entry__text text-sm text-[var(--on-surface-variant)]">{t("host.activityLog.empty")}</p>
+        </div>
       ) : (
-        <ul className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto">
+        <ul className="m-0 flex max-h-[34rem] list-none flex-col gap-2 overflow-y-auto p-0">
           {entries.map((entry) => {
             const playerName = nicknameFor(playersById, entry.playerId, entry.nickname);
             const accuserName = nicknameFor(playersById, entry.accuserPlayerId);
@@ -66,14 +82,40 @@ export function HostActivityLogList({ entries, playersById }: Props) {
                 : entry.scoreDelta > 0
                   ? `+${entry.scoreDelta}`
                   : String(entry.scoreDelta);
+            const isUpheld = entry.kind === "accusationUpheld";
+            const isDismissed = entry.kind === "accusationDismissed";
+            const isAccusation = isUpheld || isDismissed;
+
+            const cardClass = isUpheld
+              ? "border-[var(--primary)]/35 bg-[var(--primary-container)]/35"
+              : isDismissed
+                ? "border-[var(--tertiary)]/35 bg-[var(--tertiary-container)]/35"
+                : "border-[var(--outline-variant)] bg-[var(--surface)]";
 
             return (
               <li
                 key={entry.id}
-                className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]"
+                className={`rounded-md border px-3 py-2.5 text-sm text-[var(--on-surface)] ${cardClass}`}
               >
+                {isAccusation ? (
+                  <div className="mb-1 flex items-center gap-1.5">
+                    <Icon
+                      name="policy"
+                      className={`text-[15px] ${isUpheld ? "text-[var(--primary)]" : "text-[var(--tertiary)]"}`}
+                    />
+                    <span
+                      className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${
+                        isUpheld
+                          ? "bg-[var(--primary-container)] text-[var(--on-primary-container)]"
+                          : "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]"
+                      }`}
+                    >
+                      {isUpheld ? t("host.activityLog.autoUpheldBadge") : t("host.activityLog.autoDismissedBadge")}
+                    </span>
+                  </div>
+                ) : null}
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 leading-snug">
+                  <p className="player-entry__text min-w-0 text-sm leading-snug text-[var(--on-surface)]">
                     {t(KIND_KEYS[entry.kind], {
                       name: playerName,
                       accuser: accuserName,
@@ -81,7 +123,10 @@ export function HostActivityLogList({ entries, playersById }: Props) {
                       score: scoreLabel,
                     })}
                   </p>
-                  <time className="shrink-0 text-xs text-[var(--muted)]" dateTime={new Date(entry.atMs).toISOString()}>
+                  <time
+                    className="shrink-0 font-[family-name:var(--font-mono)] text-xs text-[var(--on-surface-variant)] tabular-nums"
+                    dateTime={new Date(entry.atMs).toISOString()}
+                  >
                     {formatTime(entry.atMs)}
                   </time>
                 </div>

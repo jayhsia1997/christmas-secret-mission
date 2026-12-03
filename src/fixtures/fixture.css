@@ -11,7 +11,7 @@
   color: #111;
 }
 
-body:has(.player-bottom-nav) .fixture-panel {
+body:has(.player-bottom-nav, .host-bottom-bar) .fixture-panel {
   bottom: calc(74px + env(safe-area-inset-bottom));
 }
 

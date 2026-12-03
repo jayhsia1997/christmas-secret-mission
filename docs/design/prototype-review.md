@@ -19,19 +19,23 @@ The dashed **Fixture** button (bottom left) opens developer controls:
 | Game Code lookup: hold / fail       | Loading ("Checking Game Code…") and lookup error                    |
 | Join command: hold / fail           | Busy join button and join error                                     |
 | Submission command: hold / fail     | Busy submit button ("Submitting…") and submission error             |
-| Release held requests               | Finish a held lookup, join, or submission                           |
+| Host dashboard load: hold / fail    | Host loading status ("Loading your Game…") and load error           |
+| Host dashboard command: hold / fail | Busy Host action buttons ("Approving…", etc.) and command error     |
+| Release held requests               | Finish a held lookup, join, submission, or Host command             |
 | Approve / Reject pending Submission | Host approving (+points) or rejecting (retryable) a Submission      |
 | Void / Restore Hard Mission         | Voided Mission state (caught by an Accusation)                      |
 | Mixed Mission states                | One-click approved + rejected + voided cards for visual review      |
+| Clear / Add Host pending Submission | Empty queue or re-populated pending Submissions on `/host`          |
 | Jump to In Progress (missions)      | Open `XMAS26` directly in In Progress as Kevin Wu                   |
 | Add Player / Remove other Players   | Long or empty Lobby                                                 |
 | Open as new device                  | A different device (new anonymous identity)                         |
 | Reset fixture                       | Start over                                                          |
+| Host Live Dashboard · `LATE42`      | Open `/host` directly in a populated In Progress Host dashboard     |
 | QR link · Lobby / In Progress       | QR join links for `XMAS26` (open Lobby) and `LATE42` (not joinable) |
 
-Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to reclaim); `LATE42` is In Progress. Any other code is "not found". Use the global header's language toggle for 繁體中文 / English. Fixture state lives in the tab's `sessionStorage`, so reloading keeps your seat (same-device rejoin).
+Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to reclaim); `LATE42` is In Progress with four Players, 12 bilingual Missions, two pending Submissions, five approved Submissions, two automatically resolved Accusations, and a chronological Activity Log for `/host`. Any other code is "not found". Use the global header's language toggle for 繁體中文 / English. Fixture state lives in the tab's `sessionStorage`, so reloading keeps your seat (same-device rejoin).
 
-Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`).
+Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`).
 
 ## Player join and Lobby (#34) — Stitch `_1`
 
@@ -91,3 +95,30 @@ Known limits:
 - The Accusation destination retains the existing functional Accusation + Mission Catalog UI until #41 redesigns it.
 - Switching to Reveal/Results via the Host phase control in fixture mode shows the existing Reveal/Results views; fixture `useRevealMissions` still reads Firebase directly, so fixture Reveal shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
 - Visibility-loss conceal uses browser `document.visibilitychange` (`hidden`) and `window.pagehide`; it is a visual privacy interaction, not screenshot prevention.
+
+## Host Live Dashboard (#36) — Stitch `_4`, `_6`, `_7`
+
+Status: prototype ready for owner review. Not yet accepted.
+
+How to preview: run `pnpm run preview:fixture` and open `/host` (or click **Host Live Dashboard · LATE42** inside the Fixture panel). Review at mobile (`390×844`) and desktop (`1280×800`) widths in both 繁體中文 and English.
+
+States to review in both languages: populated queue (2 pending Submissions, 5 approved, 4 Players), empty queue (approve/reject both or click **Clear Host pending queue**), automatic Accusation outcomes in the Host-only Activity Log, Player-card Score adjustment (`−` / `+`), read-only Mission Catalog with Difficulty filter chips, Paused banner and Resume toggle, End In Progress pending-Submission warning (cancel vs. dismiss & end → Reveal), loading (**Host dashboard load: hold** + reload), load error (**Host dashboard load: fail** + reload), busy (**Host dashboard command: hold** + Approve/Reject/Pause/Score), and command error (**Host dashboard command: fail** + dismiss).
+
+Intentional deviations from Stitch:
+
+| Stitch                                                          | Prototype                                                                                                                                | Reason                                                                                                                    |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Sticky evergreen page header (`HOST 控場台`) with no global bar | Real sticky global App Header above a scrolling evergreen Stitch page header                                                             | Owner decision: keep the global header; only it stays sticky so stacked headers do not crowd mobile                       |
+| Pause icon button inside top page header                        | Pause / Resume button moved into the fixed bottom action bar alongside End & Reveal                                                      | Design decision (`docs/design-system.md`): pause/resume and end controls live in the fixed bottom bar                     |
+| Broadcast button (`發送廣播`) in footer and `_7` broadcast box  | Omitted                                                                                                                                  | Broadcasts are mock-only and out of scope (`CONTEXT.md`)                                                                  |
+| Tabs: `任務審核`, `指控判定` (Host-judged), `任務庫` (CRUD)     | Mobile tabs: `Submissions`, `Activity Log`, `Players` (secondary-tabbed to read-only `Mission Catalog`); desktop: 3 simultaneous columns | Existing gameplay has automatic Accusations (no Host adjudication), Host-only Activity Log, and read-only Mission Catalog |
+| Sample points `+150` / `+200 pt` and `±50` Score buttons        | Actual Mission points (`+10` / `+20` / `+30 pt`) and `−1` / `+1` Player-card Score adjustment buttons                                    | Existing domain scoring rules and `AdjustScore` increment controls are authoritative                                      |
+| `_6` Mission pool with Add / Edit / Shuffle and holder names    | Read-only `Mission Catalog` with Difficulty filter chips only; no Add/Edit/Shuffle and no holder names                                   | Mission Bank CRUD is out of scope in MVP, and Mission holders stay secret until Reveal (`CONTEXT.md`)                     |
+| Initials circles (`RL`, `KW`) on Submission & Player cards      | `PresetAvatar` icon badges matching join/Lobby and Player missions                                                                       | Keeps Player identity consistent across all redesigned surfaces                                                           |
+| Direct link to Final Reveal in footer                           | End & Reveal button with inline pending-Submission warning banner anchored inside the fixed bottom bar                                   | Preserves existing pending-Submission end warning regardless of active mobile tab or scroll position                      |
+| Not shown                                                       | Empty queue, loading, load error, busy command, command error, and Paused banner states                                                  | Required operational states for live party hosting                                                                        |
+
+Known limits:
+
+- Ending In Progress in fixture mode transitions to the existing `HostRevealPanel`, where `useRevealMissions` still reads Firebase directly and shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
+- Sign Out in fixture mode is a no-op so the demo Host dashboard stays accessible for review; production signs out via Firebase Auth.

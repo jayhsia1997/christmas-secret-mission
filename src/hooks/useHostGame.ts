@@ -22,7 +22,8 @@ export type HostGameState =
   | { status: "ready"; game: Game | null }
   | { status: "error"; message: string };
 
-export function useHostGame(hostUid: string | null) {
+export function useHostGame(hostUid: string | null, options?: { subscribe?: boolean }) {
+  const shouldSubscribe = options?.subscribe ?? true;
   const [gameId, setGameId] = useState<string | null>(null);
   const [loadedForUid, setLoadedForUid] = useState<string | null>(null);
   const [game, setGame] = useState<Game | null>(null);
@@ -30,7 +31,7 @@ export function useHostGame(hostUid: string | null) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!hostUid || !firebaseInit.ok) {
+    if (!shouldSubscribe || !hostUid || !firebaseInit.ok) {
       return;
     }
 
@@ -56,10 +57,10 @@ export function useHostGame(hostUid: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [hostUid]);
+  }, [hostUid, shouldSubscribe]);
 
   useEffect(() => {
-    if (!gameId || !firebaseInit.ok) {
+    if (!shouldSubscribe || !gameId || !firebaseInit.ok) {
       return;
     }
 
@@ -67,7 +68,7 @@ export function useHostGame(hostUid: string | null) {
       setGame(next);
       setError(null);
     });
-  }, [gameId]);
+  }, [gameId, shouldSubscribe]);
 
   const state: HostGameState = !hostUid
     ? { status: "idle" }

@@ -17,7 +17,11 @@ function sessionStorageOrNull(): Storage | null {
 }
 
 const backend = new FixtureBackend(sessionStorageOrNull());
-const services: AppServices = { playerJoin: backend.gateway, playerPlay: backend.playGateway };
+const services: AppServices = {
+  playerJoin: backend.gateway,
+  playerPlay: backend.playGateway,
+  hostLive: backend.hostLiveGateway,
+};
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

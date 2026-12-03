@@ -1,16 +1,12 @@
-import { signOut } from "firebase/auth";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../components/Icon";
 import type { Prize, PrizeRecipient } from "../domain/game/types";
 import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
-import { useActivityLog } from "../hooks/useActivityLog";
-import { useAuthUser } from "../hooks/useAuthUser";
-import { useGameAccusations } from "../hooks/useGameAccusations";
-import { useGameCatalog } from "../hooks/useGameCatalog";
 import { useGamePlayers } from "../hooks/useGamePlayers";
-import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { useHostGame } from "../hooks/useHostGame";
+import { useHostLive } from "../hooks/useHostLive";
 import { useRevealMissions } from "../hooks/useRevealMissions";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
@@ -21,7 +17,25 @@ import { ResultsView } from "./shared/ResultsView";
 
 export function HostPage() {
   const { t } = useTranslation();
-  const auth = useAuthUser();
+  const {
+    auth,
+    gameState: state,
+    players,
+    catalog,
+    submissions,
+    accusations,
+    activityLog,
+    busy: liveBusy,
+    busyAction,
+    setActiveGame,
+    signOut: hostSignOut,
+    approveSubmission,
+    rejectSubmission,
+    pauseGame,
+    resumeGame,
+    adjustScore,
+    endInProgress,
+  } = useHostLive();
   const [needEmailForLink, setNeedEmailForLink] = useState(() => {
     if (!firebaseInit.ok) {
       return false;
@@ -29,42 +43,18 @@ export function HostPage() {
     return isHostEmailSignInLink(firebaseInit.clients.auth) && !readEmailForSignIn();
   });
   const [linkError, setLinkError] = useState<string | null>(null);
-  const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
+  const hostUid = auth.status === "signedIn" ? auth.uid : null;
   const {
-    state,
-    busy,
+    busy: lifecycleBusy,
     createGame,
     savePrizes,
     saveAccusationRewards,
     openLobby,
     startGame,
-    pauseGame,
-    resumeGame,
-    adjustScore,
-    endInProgress,
     showResults,
-  } = useHostGame(hostUid);
-  const trackedGameId =
-    state.status === "ready" &&
-    state.game &&
-    (state.game.phase === "Lobby" ||
-      state.game.phase === "InProgress" ||
-      state.game.phase === "Reveal" ||
-      state.game.phase === "Results")
-      ? state.game.id
-      : null;
-  const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
-  const playGameId = state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
-  const catalog = useGameCatalog(playGameId);
-  const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
-  const { accusations, busy: accusationsBusy } = useGameAccusations(playGameId);
-  const activityLogGameId =
-    state.status === "ready" &&
-    state.game &&
-    (state.game.phase === "InProgress" || state.game.phase === "Reveal" || state.game.phase === "Results")
-      ? state.game.id
-      : null;
-  const activityLog = useActivityLog(activityLogGameId);
+  } = useHostGame(firebaseInit.ok ? hostUid : null, { subscribe: false });
+  const lobbyGameId = state.status === "ready" && state.game?.phase === "Lobby" ? state.game.id : null;
+  const { busy: playersBusy, kick, reissue } = useGamePlayers(firebaseInit.ok ? lobbyGameId : null);
   const revealResultsGameId =
     state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
       ? state.game.id
@@ -73,12 +63,16 @@ export function HostPage() {
     () => (revealResultsGameId ? players.map((player) => player.id) : []),
     [players, revealResultsGameId]
   );
-  const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds);
+  const { missions: revealResultsMissions } = useRevealMissions(
+    firebaseInit.ok ? revealResultsGameId : null,
+    revealResultsPlayerIds
+  );
   const [actionError, setActionError] = useState<string | null>(null);
   const phase = state.status === "ready" ? state.game?.phase : undefined;
   const hideHostChrome =
     phase === "Setup" || phase === "Lobby" || phase === "InProgress" || phase === "Reveal" || phase === "Results";
   const showCompactSignOut = phase === "Setup" || phase === "Lobby";
+  const busy = liveBusy || lifecycleBusy;
 
   useEffect(() => {
     if (!firebaseInit.ok) {
@@ -118,7 +112,8 @@ export function HostPage() {
   async function onCreateGame() {
     setActionError(null);
     try {
-      await createGame();
+      const created = await createGame();
+      setActiveGame(created);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
     }
@@ -126,16 +121,25 @@ export function HostPage() {
 
   async function onSaveAndOpenLobby(prizes: Prize[], accusationRewards: AccusationRewardsDraft) {
     setActionError(null);
-    const withRewards = await saveAccusationRewards(accusationRewards);
+    if (state.status !== "ready" || !state.game) {
+      return;
+    }
+    const withRewards = await saveAccusationRewards(accusationRewards, state.game);
     const withPrizes = await savePrizes(prizes, withRewards);
     await openLobby(withPrizes);
   }
 
   async function onSignOut() {
-    if (!firebaseInit.ok) {
-      return;
+    await hostSignOut();
+  }
+
+  async function runHostAction(action: () => Promise<unknown>) {
+    setActionError(null);
+    try {
+      await action();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : String(error));
     }
-    await signOut(firebaseInit.clients.auth);
   }
 
   return (
@@ -172,20 +176,31 @@ export function HostPage() {
       ) : null}
 
       {auth.status === "unconfigured" ? (
-        <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p>
+        <p className="text-sm text-[var(--on-surface-variant)]">{t("firebase.unconfigured")}</p>
       ) : null}
 
-      {auth.status === "loading" ? <p className="text-sm text-[var(--muted)]">{t("host.auth.checking")}</p> : null}
+      {auth.status === "loading" ? (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-3 text-sm text-[var(--on-surface-variant)]"
+        >
+          <Icon name="progress_activity" className="icon-spin text-[18px] text-[var(--primary)]" />
+          <span>{t("host.auth.checking")}</span>
+        </div>
+      ) : null}
 
       {linkError ? (
-        <p className="mb-4 text-sm text-red-300" role="alert">
+        <p
+          className="mb-4 rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+          role="alert"
+        >
           {linkError}
         </p>
       ) : null}
 
       {auth.status === "signedOut" ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-[var(--muted)]">
+          <p className="text-sm text-[var(--on-surface-variant)]">
             {needEmailForLink ? t("host.auth.confirmEmail") : t("host.auth.intro")}
           </p>
           <HostEmailLinkForm needEmailForLink={needEmailForLink} />
@@ -194,19 +209,34 @@ export function HostPage() {
 
       {auth.status === "signedIn" ? (
         <div className="flex flex-col gap-4">
-          {state.status === "loading" ? <p className="text-sm text-[var(--muted)]">{t("host.game.loading")}</p> : null}
+          {state.status === "loading" ? (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-3 text-sm text-[var(--on-surface-variant)]"
+            >
+              <Icon name="progress_activity" className="icon-spin text-[18px] text-[var(--primary)]" />
+              <span>{t("host.game.loading")}</span>
+            </div>
+          ) : null}
 
           {state.status === "error" ? (
-            <p className="text-sm text-red-300" role="alert">
-              {state.message}
-            </p>
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+            >
+              <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
+              <span>{state.message}</span>
+            </div>
           ) : null}
 
           {state.status === "ready" && !state.game ? (
             <div className="flex flex-col gap-4">
-              <p className="text-sm text-[var(--muted)]">{t("host.game.createIntro")}</p>
+              <p className="text-sm text-[var(--on-surface-variant)]">{t("host.game.createIntro")}</p>
               {actionError ? (
-                <p className="text-sm text-red-300" role="alert">
+                <p
+                  className="rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+                  role="alert"
+                >
                   {actionError}
                 </p>
               ) : null}
@@ -214,7 +244,7 @@ export function HostPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void onCreateGame()}
-                className="rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                className="rounded-lg bg-[var(--primary)] px-4 py-3 text-base font-semibold text-[var(--on-primary)] disabled:opacity-60"
               >
                 {busy ? t("host.game.creating") : t("host.game.create")}
               </button>
@@ -261,71 +291,27 @@ export function HostPage() {
             ? (() => {
                 const playGame = state.game;
                 return (
-                  <div className="flex flex-col gap-4">
-                    {actionError ? (
-                      <p className="text-sm text-red-300" role="alert">
-                        {actionError}
-                      </p>
-                    ) : null}
-                    <HostLiveDashboard
-                      game={playGame}
-                      players={players}
-                      catalog={catalog}
-                      submissions={submissions}
-                      accusations={accusations}
-                      activityLog={activityLog}
-                      busy={busy || playersBusy || submissionsBusy || accusationsBusy}
-                      onSignOut={() => void onSignOut()}
-                      onApprove={async (submissionId) => {
-                        setActionError(null);
-                        try {
-                          await approveSubmission(playGame, submissionId);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onReject={async (submissionId) => {
-                        setActionError(null);
-                        try {
-                          await rejectSubmission(playGame, submissionId);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onPause={async () => {
-                        setActionError(null);
-                        try {
-                          await pauseGame(playGame);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onResume={async () => {
-                        setActionError(null);
-                        try {
-                          await resumeGame(playGame);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onAdjustScore={async (playerId, delta) => {
-                        setActionError(null);
-                        try {
-                          await adjustScore(playGame, playerId, delta);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onEndInProgress={async (bulkDismissPending) => {
-                        setActionError(null);
-                        try {
-                          await endInProgress(playGame, bulkDismissPending);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                    />
-                  </div>
+                  <HostLiveDashboard
+                    game={playGame}
+                    players={players}
+                    catalog={catalog}
+                    submissions={submissions}
+                    accusations={accusations}
+                    activityLog={activityLog}
+                    busy={busy || playersBusy}
+                    busyAction={busyAction}
+                    actionError={actionError}
+                    onDismissError={() => setActionError(null)}
+                    onSignOut={() => void onSignOut()}
+                    onApprove={(submissionId) => runHostAction(() => approveSubmission(playGame, submissionId))}
+                    onReject={(submissionId) => runHostAction(() => rejectSubmission(playGame, submissionId))}
+                    onPause={() => runHostAction(() => pauseGame(playGame))}
+                    onResume={() => runHostAction(() => resumeGame(playGame))}
+                    onAdjustScore={(playerId, delta) => runHostAction(() => adjustScore(playGame, playerId, delta))}
+                    onEndInProgress={(bulkDismissPending) =>
+                      runHostAction(() => endInProgress(playGame, bulkDismissPending))
+                    }
+                  />
                 );
               })()
             : null}
@@ -336,7 +322,10 @@ export function HostPage() {
                 return (
                   <div className="flex flex-col gap-4">
                     {actionError ? (
-                      <p className="text-sm text-red-300" role="alert">
+                      <p
+                        className="rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+                        role="alert"
+                      >
                         {actionError}
                       </p>
                     ) : null}

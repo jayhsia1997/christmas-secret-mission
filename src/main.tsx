@@ -5,12 +5,14 @@ import "./index.css";
 import App from "./App.tsx";
 import { AppServicesContext, type AppServices } from "./app/services";
 import { firebaseInit } from "./firebase/client";
+import { createFirebaseHostLiveGateway } from "./firebase/host/hostLiveGateway";
 import { createFirebasePlayerJoinGateway } from "./firebase/players/playerJoinGateway";
 import { createFirebasePlayerPlayGateway } from "./firebase/players/playerPlayGateway";
 
 const services: AppServices = {
   playerJoin: firebaseInit.ok ? createFirebasePlayerJoinGateway(firebaseInit.clients) : null,
   playerPlay: firebaseInit.ok ? createFirebasePlayerPlayGateway(firebaseInit.clients) : null,
+  hostLive: firebaseInit.ok ? createFirebaseHostLiveGateway(firebaseInit.clients) : null,
 };
 
 createRoot(document.getElementById("root")!).render(

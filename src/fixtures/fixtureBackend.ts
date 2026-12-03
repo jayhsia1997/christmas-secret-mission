@@ -1,14 +1,26 @@
-import type { PlayerJoinGateway, PlayerPlayGateway, Unsubscribe } from "../app/services";
+import type { HostLiveGateway, PlayerJoinGateway, PlayerPlayGateway, Unsubscribe } from "../app/services";
+import { activityLogEntriesFor } from "../domain/game/activityLogEntriesFor";
 import { applyAccusationCommand } from "../domain/game/applyAccusationCommand";
+import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
-import type { Accusation, Difficulty, Game, GameMission, GamePhase, Player, Submission } from "../domain/game/types";
+import type {
+  Accusation,
+  ActivityLogAction,
+  ActivityLogEntry,
+  Difficulty,
+  Game,
+  GameMission,
+  GamePhase,
+  Player,
+  Submission,
+} from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
 /** How the next gateway call of a kind behaves. `hold` waits until released, to show busy/loading UI. */
 export type FixtureOutcome = "succeed" | "hold" | "fail";
 
-export type FixtureRequestKind = "lookup" | "join" | "submit";
+export type FixtureRequestKind = "lookup" | "join" | "submit" | "hostLoad" | "hostAction";
 
 export type FixtureState = {
   uid: string;
@@ -19,16 +31,18 @@ export type FixtureState = {
   missions: Record<string, GameMission[]>;
   submissions: Record<string, Submission[]>;
   accusations: Record<string, Accusation[]>;
+  activityLog: Record<string, ActivityLogEntry[]>;
   outcomes: Record<FixtureRequestKind, FixtureOutcome>;
   nextGuestIndex: number;
   submissionCounter: number;
   accusationCounter: number;
+  activityLogCounter: number;
 };
 
 export const FIXTURE_LOBBY_CODE = "XMAS26";
 export const FIXTURE_IN_PROGRESS_CODE = "LATE42";
 export const FIXTURE_LOBBY_GAME_ID = "fixture-lobby";
-const FIXTURE_IN_PROGRESS_GAME_ID = "fixture-in-progress";
+export const FIXTURE_IN_PROGRESS_GAME_ID = "fixture-in-progress";
 const STORAGE_KEY = "csm.fixture";
 
 export const FIXTURE_FAILURE_MESSAGE = "Fixture: simulated network failure";
@@ -101,8 +115,53 @@ const OTHER_MISSION_TEMPLATES: readonly SeedMissionTemplate[] = [
   },
 ];
 
-function seatOf(player: Omit<Player, "id" | "score">): Player {
-  return { ...player, id: nicknameKey(player.nickname), score: 0 };
+const HOST_EXTRA_MISSION_TEMPLATES: readonly SeedMissionTemplate[] = [
+  {
+    bankId: "bank-easy-3",
+    difficulty: "Easy",
+    points: 10,
+    descriptionEn: "Compliment three different Players' holiday outfits before the timer ends.",
+    descriptionZh: "在倒數結束前，自然稱讚三位不同 Player 的聖誕穿搭。",
+  },
+  {
+    bankId: "bank-medium-3",
+    difficulty: "Medium",
+    points: 20,
+    descriptionEn: "Get someone to hum or sing a line from a Christmas carol without asking them to sing.",
+    descriptionZh: "在不直接請對方唱歌的情況下，讓另一位 Player 自然哼出一句聖誕歌旋律。",
+  },
+  {
+    bankId: "bank-hard-3",
+    difficulty: "Hard",
+    points: 30,
+    descriptionEn: "Place a red holiday sticker on the Host's clipboard or mug and keep it unnoticed for 3 minutes.",
+    descriptionZh: "將一張紅色聖誕貼紙悄悄貼在 Host 的杯子或手板上，並維持 3 分鐘不被發現。",
+  },
+  {
+    bankId: "bank-easy-4",
+    difficulty: "Easy",
+    points: 10,
+    descriptionEn: "Take a selfie with two Players who are wearing red or green.",
+    descriptionZh: "與兩位身上有紅色或綠色元素的 Player 自然拍一張自拍合照。",
+  },
+  {
+    bankId: "bank-medium-4",
+    difficulty: "Medium",
+    points: 20,
+    descriptionEn: "Start a mini conversation about favorite winter desserts with at least three Players.",
+    descriptionZh: "自然開啟「最喜歡的冬天甜點」話題，並讓至少三位 Player 參與討論。",
+  },
+  {
+    bankId: "bank-hard-4",
+    difficulty: "Hard",
+    points: 30,
+    descriptionEn: "Convince two Players to trade snacks or drinks with each other without mentioning your Mission.",
+    descriptionZh: "在不提起任何 Mission 的前提下，讓兩位 Player 互相交換彼此手上的飲料或點心。",
+  },
+];
+
+function seatOf(player: Omit<Player, "id" | "score">, score = 0): Player {
+  return { ...player, id: nicknameKey(player.nickname), score };
 }
 
 function fixtureGame(id: string, gameCode: string, phase: GamePhase): Game {
@@ -111,10 +170,17 @@ function fixtureGame(id: string, gameCode: string, phase: GamePhase): Game {
     hostUid: "fixture-host",
     gameCode,
     phase,
-    prizes: [],
+    prizes:
+      phase === "InProgress"
+        ? [
+            { rank: 1, name: "Winterberry Mug", description: "Limited holiday edition" },
+            { rank: 2, name: "Evergreen Candle", description: "Pine & cedar scent" },
+            { rank: 3, name: "Hot Cocoa Tin", description: "Dark chocolate blend" },
+          ]
+        : [],
     prizeRecipients: null,
     paused: false,
-    startedAtMs: phase === "Lobby" ? null : Date.now(),
+    startedAtMs: phase === "Lobby" ? null : Date.now() - 15 * 60 * 1000,
     suggestedDurationMinutes: 60,
     accusationSuccessPoints: 5,
     accusationFailurePoints: 10,
@@ -155,7 +221,141 @@ function toCatalog(missions: GameMission[]): CatalogMission[] {
   }));
 }
 
+function seedHostInProgressData() {
+  const ruby = seatOf({ uid: "host-ruby", nickname: "Ruby Lin", avatarId: "holly" }, 35);
+  const kevin = seatOf({ uid: "host-kevin", nickname: "Kevin Wu", avatarId: "gift" }, 20);
+  const mia = seatOf({ uid: "host-mia", nickname: "Mia Chen", avatarId: "star" }, 10);
+  const eric = seatOf({ uid: "host-eric", nickname: "Eric Tsai", avatarId: "tree" }, 0);
+  const players = [ruby, kevin, mia, eric];
+
+  const rubyMissions = assignTemplates(ruby, HOST_EXTRA_MISSION_TEMPLATES.slice(0, 3));
+  const kevinMissions = assignTemplates(kevin, SELF_MISSION_TEMPLATES);
+  const miaMissions = assignTemplates(mia, OTHER_MISSION_TEMPLATES);
+  const ericMissions = assignTemplates(eric, HOST_EXTRA_MISSION_TEMPLATES.slice(3, 6)).map((mission) =>
+    mission.difficulty === "Hard" ? { ...mission, voided: true } : mission
+  );
+  const missions = [...rubyMissions, ...kevinMissions, ...miaMissions, ...ericMissions];
+
+  const rubyEasy = rubyMissions[0];
+  const rubyMedium = rubyMissions[1];
+  const rubyHard = rubyMissions[2];
+  const kevinEasy = kevinMissions[0];
+  const kevinMedium = kevinMissions[1];
+  const miaEasy = miaMissions[0];
+  const ericEasy = ericMissions[0];
+  const ericHard = ericMissions[2];
+
+  const submissions: Submission[] = [
+    { id: "host-sub-0001", playerId: ruby.id, missionId: rubyEasy.id, status: "approved" },
+    { id: "host-sub-0002", playerId: ruby.id, missionId: rubyMedium.id, status: "approved" },
+    { id: "host-sub-0003", playerId: kevin.id, missionId: kevinMedium.id, status: "approved" },
+    { id: "host-sub-0004", playerId: mia.id, missionId: miaEasy.id, status: "approved" },
+    { id: "host-sub-0005", playerId: eric.id, missionId: ericEasy.id, status: "approved" },
+    { id: "host-sub-0006", playerId: ruby.id, missionId: rubyHard.id, status: "pending" },
+    { id: "host-sub-0007", playerId: kevin.id, missionId: kevinEasy.id, status: "pending" },
+  ];
+
+  const accusations: Accusation[] = [
+    {
+      id: "host-acc-0001",
+      accuserPlayerId: ruby.id,
+      accusedPlayerId: eric.id,
+      missionId: ericHard.id,
+      status: "upheld",
+    },
+    {
+      id: "host-acc-0002",
+      accuserPlayerId: eric.id,
+      accusedPlayerId: mia.id,
+      missionId: kevinEasy.id,
+      status: "dismissed",
+    },
+  ];
+
+  const now = Date.now();
+  const activityLog: ActivityLogEntry[] = [
+    {
+      id: "log-0008",
+      atMs: now - 30_000,
+      kind: "submissionCreated",
+      submissionId: "host-sub-0007",
+      playerId: kevin.id,
+      missionId: kevinEasy.id,
+    },
+    {
+      id: "log-0007",
+      atMs: now - 75_000,
+      kind: "submissionCreated",
+      submissionId: "host-sub-0006",
+      playerId: ruby.id,
+      missionId: rubyHard.id,
+    },
+    {
+      id: "log-0006",
+      atMs: now - 140_000,
+      kind: "accusationDismissed",
+      accusationId: "host-acc-0002",
+      accuserPlayerId: eric.id,
+      accusedPlayerId: mia.id,
+      missionId: kevinEasy.id,
+      scoreDelta: -10,
+      scoreCause: "accusationDismissed",
+    },
+    {
+      id: "log-0005",
+      atMs: now - 210_000,
+      kind: "accusationUpheld",
+      accusationId: "host-acc-0001",
+      accuserPlayerId: ruby.id,
+      accusedPlayerId: eric.id,
+      missionId: ericHard.id,
+      scoreDelta: 5,
+      scoreCause: "accusationUpheld",
+    },
+    {
+      id: "log-0004",
+      atMs: now - 320_000,
+      kind: "submissionApproved",
+      submissionId: "host-sub-0003",
+      playerId: kevin.id,
+      missionId: kevinMedium.id,
+      scoreDelta: 20,
+      scoreCause: "submissionApproved",
+    },
+    {
+      id: "log-0003",
+      atMs: now - 410_000,
+      kind: "submissionApproved",
+      submissionId: "host-sub-0002",
+      playerId: ruby.id,
+      missionId: rubyMedium.id,
+      scoreDelta: 20,
+      scoreCause: "submissionApproved",
+    },
+    {
+      id: "log-0002",
+      atMs: now - 520_000,
+      kind: "submissionApproved",
+      submissionId: "host-sub-0004",
+      playerId: mia.id,
+      missionId: miaEasy.id,
+      scoreDelta: 10,
+      scoreCause: "submissionApproved",
+    },
+    {
+      id: "log-0001",
+      atMs: now - 850_000,
+      kind: "playerJoined",
+      playerId: ruby.id,
+      nickname: ruby.nickname,
+    },
+  ];
+
+  return { players, missions, submissions, accusations, activityLog };
+}
+
 export function seedFixtureState(): FixtureState {
+  const hostData = seedHostInProgressData();
   return {
     uid: "device-1",
     uidCounter: 1,
@@ -174,24 +374,29 @@ export function seedFixtureState(): FixtureState {
         seatOf({ uid: "guest-jason", nickname: "Jason Ho", avatarId: "gift" }),
         seatOf({ uid: null, nickname: "Ruby Lin", avatarId: "holly" }),
       ],
-      [FIXTURE_IN_PROGRESS_GAME_ID]: [seatOf({ uid: "guest-mia", nickname: "Mia Chen", avatarId: "star" })],
+      [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.players,
     },
     missions: {
       [FIXTURE_LOBBY_GAME_ID]: [],
-      [FIXTURE_IN_PROGRESS_GAME_ID]: [],
+      [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.missions,
     },
     submissions: {
       [FIXTURE_LOBBY_GAME_ID]: [],
-      [FIXTURE_IN_PROGRESS_GAME_ID]: [],
+      [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.submissions,
     },
     accusations: {
       [FIXTURE_LOBBY_GAME_ID]: [],
-      [FIXTURE_IN_PROGRESS_GAME_ID]: [],
+      [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.accusations,
     },
-    outcomes: { lookup: "succeed", join: "succeed", submit: "succeed" },
+    activityLog: {
+      [FIXTURE_LOBBY_GAME_ID]: [],
+      [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.activityLog,
+    },
+    outcomes: { lookup: "succeed", join: "succeed", submit: "succeed", hostLoad: "succeed", hostAction: "succeed" },
     nextGuestIndex: 0,
-    submissionCounter: 0,
-    accusationCounter: 0,
+    submissionCounter: 10,
+    accusationCounter: 2,
+    activityLogCounter: 8,
   };
 }
 
@@ -202,7 +407,15 @@ function readStoredState(storage: Storage | null): FixtureState | null {
       return null;
     }
     const parsed = JSON.parse(raw) as Partial<FixtureState>;
-    if (!parsed.missions || !parsed.submissions || !parsed.accusations || !parsed.outcomes?.submit) {
+    if (
+      !parsed.missions ||
+      !parsed.submissions ||
+      !parsed.accusations ||
+      !parsed.activityLog ||
+      !parsed.outcomes?.submit ||
+      !parsed.outcomes?.hostLoad ||
+      !parsed.outcomes?.hostAction
+    ) {
       return null;
     }
     return parsed as FixtureState;
@@ -274,6 +487,90 @@ export class FixtureBackend {
 
   private accusationsOf(gameId: string): Accusation[] {
     return this.state.accusations[gameId] ?? [];
+  }
+
+  private activityLogOf(gameId: string): ActivityLogEntry[] {
+    return this.state.activityLog[gameId] ?? [];
+  }
+
+  private withActivityLog(
+    gameId: string,
+    action: ActivityLogAction
+  ): {
+    activityLog: Record<string, ActivityLogEntry[]>;
+    activityLogCounter: number;
+  } {
+    const nextCounter = this.state.activityLogCounter + 1;
+    const entryId = `log-${String(nextCounter).padStart(4, "0")}`;
+    const created = activityLogEntriesFor(action, { nowMs: Date.now(), entryId });
+    return {
+      activityLog: {
+        ...this.state.activityLog,
+        [gameId]: [...created, ...this.activityLogOf(gameId)],
+      },
+      activityLogCounter: nextCounter,
+    };
+  }
+
+  clearPendingSubmissions(gameId: string) {
+    this.update({
+      ...this.state,
+      submissions: {
+        ...this.state.submissions,
+        [gameId]: this.submissionsOf(gameId).filter((submission) => submission.status !== "pending"),
+      },
+    });
+  }
+
+  addPendingSubmission(gameId: string) {
+    const liveGame = this.game(gameId);
+    if (!liveGame || liveGame.phase !== "InProgress") {
+      return;
+    }
+    const existing = this.submissionsOf(gameId);
+    const eligibleMission = this.missionsOf(gameId).find(
+      (mission) =>
+        !mission.voided &&
+        !existing.some(
+          (submission) =>
+            submission.missionId === mission.id && (submission.status === "pending" || submission.status === "approved")
+        )
+    );
+    if (!eligibleMission) {
+      return;
+    }
+    const nextCounter = this.state.submissionCounter + 1;
+    const submissionId = `host-sub-${String(nextCounter).padStart(4, "0")}`;
+    const result = applySubmissionCommand(
+      {
+        game: liveGame,
+        players: this.playersOf(gameId),
+        missions: this.missionsOf(gameId),
+        submissions: existing,
+      },
+      {
+        type: "CreateSubmission",
+        submissionId,
+        playerId: eligibleMission.holderPlayerId,
+        missionId: eligibleMission.id,
+      }
+    );
+    if (!result.ok) {
+      return;
+    }
+    const logUpdate = this.withActivityLog(gameId, {
+      type: "CreateSubmission",
+      submissionId,
+      playerId: eligibleMission.holderPlayerId,
+      missionId: eligibleMission.id,
+    });
+    this.update({
+      ...this.state,
+      players: { ...this.state.players, [gameId]: result.players },
+      submissions: { ...this.state.submissions, [gameId]: result.submissions },
+      submissionCounter: nextCounter,
+      ...logUpdate,
+    });
   }
 
   private selfSeatOf(gameId: string): Player | undefined {
@@ -634,6 +931,212 @@ export class FixtureBackend {
         throw new Error("Created Accusation missing");
       }
       return accusation;
+    },
+  };
+
+  readonly hostLiveGateway: HostLiveGateway = {
+    subscribeHostAuth: (onAuth) => {
+      let active = true;
+      queueMicrotask(() => {
+        if (active) {
+          onAuth({ status: "signedIn", uid: "fixture-host" });
+        }
+      });
+      return () => {
+        active = false;
+      };
+    },
+    signOut: async () => {
+      // Fixture mode stays signed in as the demo Host so preview controls remain reachable.
+    },
+    findGameForHost: async () => {
+      await this.gate("hostLoad");
+      return this.game(FIXTURE_IN_PROGRESS_GAME_ID);
+    },
+    subscribeGame: (gameId, onGame) => this.watch(() => onGame(this.game(gameId))),
+    subscribePlayers: (gameId, onPlayers) => this.watch(() => onPlayers(this.playersOf(gameId))),
+    subscribeCatalog: (gameId, onCatalog) => this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId)))),
+    subscribeSubmissions: (gameId, onSubmissions) => this.watch(() => onSubmissions(this.submissionsOf(gameId))),
+    subscribeAccusations: (gameId, onAccusations) => this.watch(() => onAccusations(this.accusationsOf(gameId))),
+    subscribeActivityLog: (gameId, onEntries) => this.watch(() => onEntries(this.activityLogOf(gameId))),
+    approveSubmission: async (game, submissionId) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const submissions = this.submissionsOf(game.id);
+      const missions = this.missionsOf(game.id);
+      const target = submissions.find((item) => item.id === submissionId);
+      const mission = target ? missions.find((item) => item.id === target.missionId) : undefined;
+      const result = applySubmissionCommand(
+        {
+          game: liveGame,
+          players: this.playersOf(game.id),
+          missions,
+          submissions,
+        },
+        { type: "ApproveSubmission", submissionId }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate =
+        target && mission
+          ? this.withActivityLog(game.id, {
+              type: "ApproveSubmission",
+              submissionId,
+              playerId: target.playerId,
+              missionId: target.missionId,
+              scoreDelta: mission.points,
+            })
+          : {};
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+        submissions: { ...this.state.submissions, [game.id]: result.submissions },
+        ...logUpdate,
+      });
+    },
+    rejectSubmission: async (game, submissionId) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const submissions = this.submissionsOf(game.id);
+      const target = submissions.find((item) => item.id === submissionId);
+      const result = applySubmissionCommand(
+        {
+          game: liveGame,
+          players: this.playersOf(game.id),
+          missions: this.missionsOf(game.id),
+          submissions,
+        },
+        { type: "RejectSubmission", submissionId }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = target
+        ? this.withActivityLog(game.id, {
+            type: "RejectSubmission",
+            submissionId,
+            playerId: target.playerId,
+            missionId: target.missionId,
+          })
+        : {};
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+        submissions: { ...this.state.submissions, [game.id]: result.submissions },
+        ...logUpdate,
+      });
+    },
+    pauseGame: async (game) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyHostLiveCommand(
+        {
+          game: liveGame,
+          players: this.playersOf(game.id),
+          submissions: this.submissionsOf(game.id),
+          accusations: this.accusationsOf(game.id),
+        },
+        { type: "PauseGame" }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "PauseGame" });
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        ...logUpdate,
+      });
+      return result.game;
+    },
+    resumeGame: async (game) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyHostLiveCommand(
+        {
+          game: liveGame,
+          players: this.playersOf(game.id),
+          submissions: this.submissionsOf(game.id),
+          accusations: this.accusationsOf(game.id),
+        },
+        { type: "ResumeGame" }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "ResumeGame" });
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        ...logUpdate,
+      });
+      return result.game;
+    },
+    adjustScore: async (game, playerId, delta) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyHostLiveCommand(
+        {
+          game: liveGame,
+          players: this.playersOf(game.id),
+          submissions: this.submissionsOf(game.id),
+          accusations: this.accusationsOf(game.id),
+        },
+        { type: "AdjustScore", playerId, delta }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "AdjustScore", playerId, scoreDelta: delta });
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+        ...logUpdate,
+      });
+    },
+    endInProgress: async (game, bulkDismissPending) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyHostLiveCommand(
+        {
+          game: liveGame,
+          players: this.playersOf(game.id),
+          submissions: this.submissionsOf(game.id),
+          accusations: this.accusationsOf(game.id),
+        },
+        { type: "EndInProgress", bulkDismissPending }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "EndInProgress" });
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        submissions: { ...this.state.submissions, [game.id]: result.submissions },
+        accusations: { ...this.state.accusations, [game.id]: result.accusations },
+        ...logUpdate,
+      });
+      return result.game;
     },
   };
 
