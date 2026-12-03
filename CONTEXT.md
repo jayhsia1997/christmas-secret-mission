@@ -17,8 +17,16 @@ A competing seat in the Game. Join path is Game Code or QR → silent Firebase A
 _Avoid_: User, participant, guest, account
 
 **Score**:
-The points total that determines a Player's rank on the final leaderboard. The system applies Score changes automatically from verified Submissions and resolved Accusations using the Mission's points field (seed data: Easy 10, Medium 20, Hard 30); successful Accusation +5 to the accuser; failed Accusation −10 to the accuser; a voided Mission awards no points to its holder. Each Player may make at most three Accusations per Game. The Host may manually adjust Score as emergency relief.
+The points total that determines a Player's rank on the final leaderboard. The system applies Score changes automatically from verified Submissions and resolved Accusations using the Mission's points field (seed data: Easy 10, Medium 20, Hard 30); successful and failed Accusation deltas use the Game's Host-configured Accusation Rewards; a voided Mission awards no points to its holder. Each Player may make at most as many Accusations as the Game's Accusation Limit. The Host may manually adjust Score as emergency relief.
 _Avoid_: Points pool, rating, Elo
+
+**Accusation Rewards**:
+The Host-configured Score deltas applied when an Accusation is resolved automatically: points awarded to the accuser on a successful catch, and points deducted from the accuser on a failed catch. Set during Setup (defaults: success +5, failure −10). Not changed after the Game leaves Setup.
+_Avoid_: Accusation scoring rules (prefer Accusation Rewards), bounty
+
+**Accusation Limit**:
+The Host-configured maximum number of Accusations each Player may make in the Game. Set during Setup (default: 3). Not changed after the Game leaves Setup.
+_Avoid_: accusation cap (prefer Accusation Limit), snitch quota
 
 **Mission Bank**:
 The global bilingual seed set of Mission templates (from `docs/secret_mission_christmas.csv`, imported into Firebase by script). Not edited through Host UI in MVP.
@@ -49,8 +57,12 @@ A short code Players enter to join the Game. A QR code encodes the same join lin
 _Avoid_: PIN, room ID, invite token (unless discussing implementation)
 
 **Live Dashboard**:
-The Host-only real-time view of Game progress, Submissions, and Scores. Players have no notification feed; they learn state from their own screens as the Game updates.
+The Host-only real-time view of Game progress, Submissions, Scores, and the Activity Log. Players have no notification feed; they learn state from their own screens as the Game updates.
 _Avoid_: Admin panel, notification center, activity feed (for Players)
+
+**Activity Log**:
+A Host-only durable chronological record of Player and Host actions in the Game. Each action appends its own Log entry: joins and seat changes, Submissions and their Host resolutions, Accusations and their automatic outcomes (including failed catches), Score changes with cause, and Host control actions such as pause, resume, score adjust, and ending In Progress. Domain or infrastructure rejections are not Log entries. Players never see this Log.
+_Avoid_: notification feed, activity feed (for Players), audit trail (prefer Activity Log)
 
 **Prize**:
 A Host-configured award for leaderboard ranks 1–3 (name and optional description of what is won). Recipients default to those ranks by Score; the Host may override before Results are shown.
@@ -59,7 +71,7 @@ _Avoid_: Award (prefer Prize when meaning the configured reward), trophy, badge
 ## Lifecycle
 
 **Setup**:
-Host configures the Game before Players join, including Prizes. Missions come from the Mission Bank at start; Host does not edit the bank in-app in MVP.
+Host configures the Game before Players join, including Prizes, Accusation Rewards, and Accusation Limit. Missions come from the Mission Bank at start; Host does not edit the bank in-app in MVP.
 
 **Lobby**:
 Players join and wait; the Game has not started.
