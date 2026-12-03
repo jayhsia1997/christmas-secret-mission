@@ -57,13 +57,19 @@ export function HostPage() {
   const catalog = useGameCatalog(playGameId);
   const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
   const { accusations, busy: accusationsBusy } = useGameAccusations(playGameId);
-  const revealGameId = state.status === "ready" && state.game?.phase === "Reveal" ? state.game.id : null;
-  const revealPlayerIds = useMemo(
-    () => (revealGameId ? players.map((player) => player.id) : []),
-    [players, revealGameId]
+  const revealResultsGameId =
+    state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
+      ? state.game.id
+      : null;
+  const revealResultsPlayerIds = useMemo(
+    () => (revealResultsGameId ? players.map((player) => player.id) : []),
+    [players, revealResultsGameId]
   );
-  const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
+  const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
+  const phase = state.status === "ready" ? state.game?.phase : undefined;
+  const hideHostChrome = phase === "Setup" || phase === "Lobby" || phase === "Reveal" || phase === "Results";
+  const showCompactSignOut = phase === "Setup" || phase === "Lobby";
 
   useEffect(() => {
     if (!firebaseInit.ok) {
@@ -124,22 +130,37 @@ export function HostPage() {
   }
 
   return (
-    <section className="page host-flow mx-auto w-full max-w-md px-1">
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">{t("host.title")}</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">{t("host.subtitle")}</p>
+    <section className="page host-flow mx-auto w-full max-w-md">
+      {hideHostChrome ? null : (
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--on-surface)]">
+              {t("host.title")}
+            </h1>
+            <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("host.subtitle")}</p>
+          </div>
+          {auth.status === "signedIn" ? (
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              className="shrink-0 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-2 text-sm text-[var(--on-surface)]"
+            >
+              {t("host.auth.signOut")}
+            </button>
+          ) : null}
         </div>
-        {auth.status === "signedIn" ? (
+      )}
+      {showCompactSignOut && auth.status === "signedIn" ? (
+        <div className="mb-3 flex justify-end">
           <button
             type="button"
             onClick={() => void onSignOut()}
-            className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--ink)]"
+            className="shrink-0 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-2 text-sm text-[var(--on-surface)]"
           >
             {t("host.auth.signOut")}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {auth.status === "unconfigured" ? (
         <p className="text-sm text-[var(--muted)]">{t("firebase.unconfigured")}</p>
@@ -311,7 +332,7 @@ export function HostPage() {
                     <HostRevealPanel
                       game={revealGame}
                       players={players}
-                      missions={revealMissions}
+                      missions={revealResultsMissions}
                       busy={busy || playersBusy}
                       onShowResults={async (recipients: PrizeRecipient[]) => {
                         setActionError(null);
@@ -331,6 +352,7 @@ export function HostPage() {
             <ResultsView
               game={state.game}
               players={players}
+              missions={revealResultsMissions}
               titleKey="host.results.title"
               introKey="host.results.intro"
             />
