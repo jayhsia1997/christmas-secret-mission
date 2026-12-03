@@ -253,16 +253,95 @@ service cloud.firestore {
         && exists(catalogPath(gameId, request.resource.data.missionId));
     }
 
-    function validHostAccusationResolve() {
+    function accusationPath(gameId, accusationId) {
+      return /databases/$(database)/documents/games/$(gameId)/accusations/$(accusationId);
+    }
+
+    function validPlayerAccusationFieldsUnchanged() {
       return request.resource.data.accuserPlayerId == resource.data.accuserPlayerId
         && request.resource.data.accusedPlayerId == resource.data.accusedPlayerId
         && request.resource.data.missionId == resource.data.missionId
         && request.resource.data.uid == resource.data.uid
-        && resource.data.status == 'pending'
-        && request.resource.data.status in ['upheld', 'dismissed'];
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'pending';
     }
 
-    function validHostMissionVoid() {
+    function validPlayerAccusationUphold(gameId) {
+      return validPlayerAccusationFieldsUnchanged()
+        && request.resource.data.status == 'upheld'
+        && exists(playerMissionPath(
+          gameId,
+          resource.data.accusedPlayerId,
+          resource.data.missionId
+        ))
+        && get(playerMissionPath(
+          gameId,
+          resource.data.accusedPlayerId,
+          resource.data.missionId
+        )).data.voided == false;
+    }
+
+    function validPlayerAccusationDismiss() {
+      return validPlayerAccusationFieldsUnchanged()
+        && request.resource.data.status == 'dismissed';
+    }
+
+    function accusationSlotAfter(gameId, accusationId) {
+      return getAfter(accusationPath(gameId, accusationId));
+    }
+
+    function accusationSlotResolvedAfter(gameId, accusationId, status) {
+      return existsAfter(accusationPath(gameId, accusationId))
+        && accusationSlotAfter(gameId, accusationId).data.status == status
+        && accusationSlotAfter(gameId, accusationId).data.uid == request.auth.uid;
+    }
+
+    function playerHasResolvedAccusationAfter(gameId, playerId, status) {
+      return accusationSlotResolvedAfter(gameId, playerId + '__0', status)
+        || accusationSlotResolvedAfter(gameId, playerId + '__1', status)
+        || accusationSlotResolvedAfter(gameId, playerId + '__2', status);
+    }
+
+    function accusationSlotCatchAfter(gameId, accusationId, accusedId, missionId) {
+      return existsAfter(accusationPath(gameId, accusationId))
+        && accusationSlotAfter(gameId, accusationId).data.status == 'upheld'
+        && accusationSlotAfter(gameId, accusationId).data.uid == request.auth.uid
+        && accusationSlotAfter(gameId, accusationId).data.accusedPlayerId == accusedId
+        && accusationSlotAfter(gameId, accusationId).data.missionId == missionId;
+    }
+
+    function authPlayerId(gameId) {
+      return get(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid)).data.playerId;
+    }
+
+    function playerHasUpheldCatchAfter(gameId, accusedId, missionId) {
+      return exists(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid))
+        && (
+          accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__0', accusedId, missionId)
+          || accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__1', accusedId, missionId)
+          || accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__2', accusedId, missionId)
+        );
+    }
+
+    function validPlayerAccusationScoreUpdate(gameId, playerId) {
+      return isOwnPlayerSeat(gameId, playerId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.score is int
+        && (
+          (
+            request.resource.data.score == resource.data.score + 5
+            && playerHasResolvedAccusationAfter(gameId, playerId, 'upheld')
+          )
+          || (
+            request.resource.data.score == resource.data.score - 10
+            && playerHasResolvedAccusationAfter(gameId, playerId, 'dismissed')
+          )
+        );
+    }
+
+    function validMissionVoid() {
       return request.resource.data.keys().hasOnly(['voided'])
         && resource.data.voided == false
         && request.resource.data.voided == true;
@@ -320,6 +399,12 @@ service cloud.firestore {
             isAnonymousPlayer()
             && isOpenGamePhase(gameDoc(gameId))
             && validPlayerClaim(gameId)
+          )
+          || (
+            isAnonymousPlayer()
+            && isInProgressPhase(gameDoc(gameId))
+            && !isPaused(gameDoc(gameId))
+            && validPlayerAccusationScoreUpdate(gameId, playerId)
           )
           || (
             isEmailLinkHost()
@@ -382,10 +467,19 @@ service cloud.firestore {
           && isHost(gameDoc(gameId))
           && isLobbyPhase(gameDoc(gameId))
           && validPlayerMissionCreate();
-        allow update: if isEmailLinkHost()
-          && isHost(gameDoc(gameId))
-          && isInProgressPhase(gameDoc(gameId))
-          && validHostMissionVoid();
+        allow update: if isInProgressPhase(gameDoc(gameId))
+          && validMissionVoid()
+          && (
+            (
+              isEmailLinkHost()
+              && isHost(gameDoc(gameId))
+            )
+            || (
+              isAnonymousPlayer()
+              && !isPaused(gameDoc(gameId))
+              && playerHasUpheldCatchAfter(gameId, playerId, missionId)
+            )
+          );
         allow delete: if false;
       }
 
@@ -419,10 +513,13 @@ service cloud.firestore {
           && !isPaused(gameDoc(gameId))
           && validAccusationCreate(gameId, accusationId);
 
-        allow update: if isEmailLinkHost()
-          && isHost(gameDoc(gameId))
+        allow update: if isAnonymousPlayer()
           && isInProgressPhase(gameDoc(gameId))
-          && validHostAccusationResolve();
+          && !isPaused(gameDoc(gameId))
+          && (
+            validPlayerAccusationUphold(gameId)
+            || validPlayerAccusationDismiss()
+          );
 
         allow delete: if false;
       }

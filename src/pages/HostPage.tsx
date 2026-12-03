@@ -5,7 +5,6 @@ import type { Prize } from "../domain/game/types";
 import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
 import { useAuthUser } from "../hooks/useAuthUser";
-import { useGameAccusations } from "../hooks/useGameAccusations";
 import { useGameCatalog } from "../hooks/useGameCatalog";
 import { useGamePlayers } from "../hooks/useGamePlayers";
 import { useGameSubmissions } from "../hooks/useGameSubmissions";
@@ -28,25 +27,11 @@ export function HostPage() {
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
   const { state, busy, createGame, savePrizes, openLobby, startGame } = useHostGame(hostUid);
   const trackedGameId =
-    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress")
-      ? state.game.id
-      : null;
+    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress") ? state.game.id : null;
   const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
-  const playGameId =
-    state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
+  const playGameId = state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
   const catalog = useGameCatalog(playGameId);
-  const {
-    submissions,
-    busy: submissionsBusy,
-    approveSubmission,
-    rejectSubmission,
-  } = useGameSubmissions(playGameId);
-  const {
-    accusations,
-    busy: accusationsBusy,
-    upholdAccusation,
-    dismissAccusation,
-  } = useGameAccusations(playGameId);
+  const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -212,8 +197,7 @@ export function HostPage() {
                       players={players}
                       catalog={catalog}
                       submissions={submissions}
-                      accusations={accusations}
-                      busy={busy || playersBusy || submissionsBusy || accusationsBusy}
+                      busy={busy || playersBusy || submissionsBusy}
                       onApprove={async (submissionId) => {
                         setActionError(null);
                         try {
@@ -226,22 +210,6 @@ export function HostPage() {
                         setActionError(null);
                         try {
                           await rejectSubmission(playGame, submissionId);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onUphold={async (accusationId) => {
-                        setActionError(null);
-                        try {
-                          await upholdAccusation(playGame, accusationId);
-                        } catch (error) {
-                          setActionError(error instanceof Error ? error.message : String(error));
-                        }
-                      }}
-                      onDismiss={async (accusationId) => {
-                        setActionError(null);
-                        try {
-                          await dismissAccusation(playGame, accusationId);
                         } catch (error) {
                           setActionError(error instanceof Error ? error.message : String(error));
                         }

@@ -171,8 +171,11 @@ p {
   display: flex;
 }
 
-.app-header__desktop-tools {
-  display: none;
+.app-header__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
 .app-nav {
@@ -194,19 +197,64 @@ p {
 }
 
 .language-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  color: var(--muted);
+  position: relative;
 }
 
-.language-toggle select {
+.language-toggle__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
   border: 1px solid var(--line);
   background: var(--bg-elevated);
   color: var(--ink);
-  border-radius: 0.4rem;
-  padding: 0.35rem 0.5rem;
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.language-toggle__caret {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.75;
+}
+
+.language-toggle__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  min-width: 8.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--bg-elevated);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.language-toggle__option {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.language-toggle__option:hover,
+.language-toggle__option.is-selected {
+  background: rgba(243, 239, 230, 0.08);
+  color: var(--ink);
 }
 
 .app-main {
@@ -280,26 +328,30 @@ p {
   }
 
   .app-header__bar {
-    flex: 1;
-    min-width: 0;
+    display: contents;
   }
 
-  .menu-toggle,
-  .app-header__mobile-tools {
+  .app-brand {
+    order: 1;
+  }
+
+  .menu-toggle {
     display: none;
-  }
-
-  .app-header__desktop-tools {
-    display: block;
   }
 
   .app-header__panel {
     display: flex;
-    flex: 1.4;
+    order: 2;
+    flex: 1;
     flex-direction: row;
     align-items: center;
     justify-content: flex-end;
     padding-top: 0;
+  }
+
+  .app-header__actions {
+    order: 3;
+    margin-left: 0;
   }
 
   .app-nav {
@@ -317,17 +369,5 @@ p {
   .app-nav a.active {
     text-decoration: underline;
     text-underline-offset: 0.25rem;
-  }
-
-  .language-toggle__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 }

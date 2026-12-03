@@ -17,7 +17,7 @@ A competing seat in the Game. Join path is Game Code or QR → silent Firebase A
 _Avoid_: User, participant, guest, account
 
 **Score**:
-The points total that determines a Player's rank on the final leaderboard. The system applies Score changes automatically from verified Submissions and resolved Accusations using the Mission's points field (seed data: Easy 10, Medium 20, Hard 30); successful Accusation +20 to the accuser; failed Accusation −10 to the accuser; a voided Mission awards no points to its holder. Each Player may make at most three Accusations per Game. The Host may manually adjust Score as emergency relief.
+The points total that determines a Player's rank on the final leaderboard. The system applies Score changes automatically from verified Submissions and resolved Accusations using the Mission's points field (seed data: Easy 10, Medium 20, Hard 30); successful Accusation +5 to the accuser; failed Accusation −10 to the accuser; a voided Mission awards no points to its holder. Each Player may make at most three Accusations per Game. The Host may manually adjust Score as emergency relief.
 _Avoid_: Points pool, rating, Elo
 
 **Mission Bank**:
@@ -41,7 +41,7 @@ A Player's claim that one of their Missions is complete, awaiting Host verificat
 _Avoid_: Report, check-in, completion mark
 
 **Accusation**:
-A Player's claim that another Player is performing or has just performed a specific Mission Catalog text. The Host decides whether it succeeds.
+A Player's claim that another Player holds a specific Mission Catalog text. Resolved instantly: a correct catch (accused holds that non-voided Mission) succeeds; otherwise it fails. No Host decision.
 _Avoid_: Report, call-out, snitch
 
 **Game Code**:
@@ -49,7 +49,7 @@ A short code Players enter to join the Game. A QR code encodes the same join lin
 _Avoid_: PIN, room ID, invite token (unless discussing implementation)
 
 **Live Dashboard**:
-The Host-only real-time view of Game progress, Submissions, Accusations, and Scores. Players have no notification feed; they learn state from their own screens as the Game updates.
+The Host-only real-time view of Game progress, Submissions, and Scores. Players have no notification feed; they learn state from their own screens as the Game updates.
 _Avoid_: Admin panel, notification center, activity feed (for Players)
 
 **Prize**:
@@ -68,7 +68,7 @@ Players join and wait; the Game has not started.
 Missions have been assigned and play is active. Submissions and Accusations are resolved continuously during this phase. A suggested timer may be shown; only the Host can end the phase.
 
 **Reveal**:
-Triggered by the Host after ending In Progress (with a warning if unresolved Submissions or Accusations remain). All Missions are shown at once.
+Triggered by the Host after ending In Progress (with a warning if unresolved Submissions remain). All Missions are shown at once.
 
 **Results**:
 Final leaderboard and Prizes are shown.
