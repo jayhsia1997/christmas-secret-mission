@@ -17,8 +17,16 @@ A competing seat in the Game. Join path is Game Code or QR → silent Firebase A
 _Avoid_: User, participant, guest, account
 
 **Score**:
-The points total that determines a Player's rank on the final leaderboard. The system applies Score changes automatically from verified Submissions and resolved Accusations using the Mission's points field (seed data: Easy 10, Medium 20, Hard 30); successful Accusation +5 to the accuser; failed Accusation −10 to the accuser; a voided Mission awards no points to its holder. Each Player may make at most three Accusations per Game. The Host may manually adjust Score as emergency relief.
+The points total that determines a Player's rank on the final leaderboard. The system applies Score changes automatically from verified Submissions and resolved Accusations using the Mission's points field (seed data: Easy 10, Medium 20, Hard 30); successful and failed Accusation deltas use the Game's Host-configured Accusation Rewards; a voided Mission awards no points to its holder. Each Player may make at most as many Accusations as the Game's Accusation Limit. The Host may manually adjust Score as emergency relief.
 _Avoid_: Points pool, rating, Elo
+
+**Accusation Rewards**:
+The Host-configured Score deltas applied when an Accusation is resolved automatically: points awarded to the accuser on a successful catch, and points deducted from the accuser on a failed catch. Set during Setup (defaults: success +5, failure −10). Not changed after the Game leaves Setup.
+_Avoid_: Accusation scoring rules (prefer Accusation Rewards), bounty
+
+**Accusation Limit**:
+The Host-configured maximum number of Accusations each Player may make in the Game. Set during Setup (default: 3). Not changed after the Game leaves Setup.
+_Avoid_: accusation cap (prefer Accusation Limit), snitch quota
 
 **Mission Bank**:
 The global bilingual seed set of Mission templates (from `docs/secret_mission_christmas.csv`, imported into Firebase by script). Not edited through Host UI in MVP.
@@ -63,7 +71,7 @@ _Avoid_: Award (prefer Prize when meaning the configured reward), trophy, badge
 ## Lifecycle
 
 **Setup**:
-Host configures the Game before Players join, including Prizes. Missions come from the Mission Bank at start; Host does not edit the bank in-app in MVP.
+Host configures the Game before Players join, including Prizes, Accusation Rewards, and Accusation Limit. Missions come from the Mission Bank at start; Host does not edit the bank in-app in MVP.
 
 **Lobby**:
 Players join and wait; the Game has not started.

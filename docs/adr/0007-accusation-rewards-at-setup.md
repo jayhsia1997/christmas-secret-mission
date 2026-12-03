@@ -1,0 +1,3 @@
+# Accusation Rewards and Limit configured at Setup
+
+Successful and failed Accusation Score deltas (Accusation Rewards) and the per-Player Accusation Limit are Host-configured per Game during Setup. Defaults remain success +5, failure −10, and limit 3 so a correct catch is still worth less than completing an Easy Mission when defaults are kept. This supersedes the fixed “+5 / −10” and the implied fixed-cap wording tied to ADR-0005’s old scoring clause; Mission points from the Mission Bank and “no Host Mission Bank CRUD” are unchanged. Accusation resolution stays automatic (no Host judgment). Rewards and Limit are frozen once the Game leaves Setup.
