@@ -27,19 +27,11 @@ export function HostPage() {
   const hostUid = auth.status === "signedIn" ? auth.user.uid : null;
   const { state, busy, createGame, savePrizes, openLobby, startGame } = useHostGame(hostUid);
   const trackedGameId =
-    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress")
-      ? state.game.id
-      : null;
+    state.status === "ready" && state.game && (state.game.phase === "Lobby" || state.game.phase === "InProgress") ? state.game.id : null;
   const { players, busy: playersBusy, kick, reissue } = useGamePlayers(trackedGameId);
-  const playGameId =
-    state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
+  const playGameId = state.status === "ready" && state.game?.phase === "InProgress" ? state.game.id : null;
   const catalog = useGameCatalog(playGameId);
-  const {
-    submissions,
-    busy: submissionsBusy,
-    approveSubmission,
-    rejectSubmission,
-  } = useGameSubmissions(playGameId);
+  const { submissions, busy: submissionsBusy, approveSubmission, rejectSubmission } = useGameSubmissions(playGameId);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {

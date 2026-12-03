@@ -124,7 +124,7 @@
     "play": {
       "intro": "The Game is In Progress. Keep your Missions secret.",
       "scoreLabel": "Your Score: {{score}}",
-      "paused": "The Host paused the Game. Submissions are blocked until play resumes.",
+      "paused": "The Host paused the Game. Submissions and Accusations are blocked until play resumes.",
       "missionsTitle": "Your Missions",
       "missionsLoading": "Loading your Missions…",
       "catalogTitle": "Mission Catalog",
@@ -137,6 +137,21 @@
         "pending": "Submission pending Host verification",
         "approved": "Submission approved — Score updated",
         "rejected": "Submission rejected — you can try again"
+      },
+      "accuseTitle": "Make an Accusation",
+      "accuseHint": "Name the Player you think holds a Catalog text. Correct catch: +5 and void. Wrong: −10. You have {{remaining}} of {{max}} left.",
+      "accuseTarget": "Target Player",
+      "accuseMission": "Catalog Mission",
+      "accuseMissionSearch": "Search Catalog text…",
+      "accuseMissionEmpty": "No Catalog text matches that search.",
+      "accuse": "Accuse",
+      "accusing": "Sending Accusation…",
+      "accuseLimitReached": "You have used all three Accusations for this Game.",
+      "accuseNoTargets": "No other Players to accuse yet.",
+      "accusation": {
+        "pending": "Accusation resolving…",
+        "upheld": "Correct catch — you scored +5",
+        "dismissed": "Wrong catch — Score −10"
       },
       "difficulty": {
         "Easy": "Easy",
@@ -187,9 +202,9 @@
     "submissionsTitle": "Submissions",
     "submissionsBody": "When you finish one of your Missions, create a Submission. The Host must verify it before your Score changes.",
     "accusationsTitle": "Accusations",
-    "accusationsBody": "Accuse another Player of a Mission Catalog text. Each Player may make at most three Accusations per Game. A successful Accusation voids that Mission for its holder and awards the accuser Score; a failed Accusation costs the accuser Score.",
+    "accusationsBody": "Accuse another Player of a Mission Catalog text. Resolved instantly: correct catch voids that Mission and awards +5; wrong catch costs −10. Each Player may make at most three Accusations per Game. No Host decision.",
     "scoringTitle": "Score",
-    "scoringBody": "Approved Submissions add the Mission’s points (Easy 10, Medium 20, Hard 30). Successful Accusation: +20 to the accuser. Failed Accusation: −10 to the accuser. A voided Mission awards no points to its holder.",
+    "scoringBody": "Approved Submissions add the Mission’s points (Easy 10, Medium 20, Hard 30). Correct Accusation catch: +5 to the accuser. Wrong Accusation: −10 to the accuser. A voided Mission awards no points to its holder.",
     "phasesTitle": "Phases",
     "phasesBody": "Setup → Lobby → In Progress → Reveal → Results. Only the Host ends In Progress and triggers Reveal. Results show the leaderboard and Prizes for ranks 1–3."
   },

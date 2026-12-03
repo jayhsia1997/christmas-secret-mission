@@ -31,18 +31,18 @@ export function AppLayout() {
           <NavLink to="/" className="app-brand" onClick={closeMenu}>
             {t("app.title")}
           </NavLink>
-          <button
-            type="button"
-            className="menu-toggle"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span className="menu-toggle__icon" aria-hidden="true" />
-          </button>
-          <div className="app-header__desktop-tools">
+          <div className="app-header__actions">
             <LanguageToggle />
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="menu-toggle__icon" aria-hidden="true" />
+            </button>
           </div>
         </div>
         <div id={menuId} className={menuOpen ? "app-header__panel is-open" : "app-header__panel"}>
@@ -60,9 +60,6 @@ export function AppLayout() {
               {t("nav.player")}
             </NavLink>
           </nav>
-          <div className="app-header__mobile-tools">
-            <LanguageToggle />
-          </div>
         </div>
       </header>
       <main className="app-main">

@@ -221,6 +221,132 @@ service cloud.firestore {
         && request.resource.data.status in ['approved', 'rejected'];
     }
 
+    function catalogPath(gameId, missionId) {
+      return /databases/$(database)/documents/games/$(gameId)/catalog/$(missionId);
+    }
+
+    function validAccusationSlotId(accusationId, accuserPlayerId) {
+      return accusationId == accuserPlayerId + '__0'
+        || accusationId == accuserPlayerId + '__1'
+        || accusationId == accuserPlayerId + '__2';
+    }
+
+    function validAccusationCreate(gameId, accusationId) {
+      return request.resource.data.keys().hasOnly([
+          'accuserPlayerId', 'accusedPlayerId', 'missionId', 'status', 'uid'
+        ])
+        && request.resource.data.accuserPlayerId is string
+        && request.resource.data.accuserPlayerId.size() > 0
+        && request.resource.data.accuserPlayerId.size() <= 24
+        && request.resource.data.accusedPlayerId is string
+        && request.resource.data.accusedPlayerId.size() > 0
+        && request.resource.data.accusedPlayerId.size() <= 24
+        && request.resource.data.accuserPlayerId != request.resource.data.accusedPlayerId
+        && request.resource.data.missionId is string
+        && request.resource.data.missionId.size() > 0
+        && request.resource.data.missionId.size() <= 64
+        && request.resource.data.status == 'pending'
+        && request.resource.data.uid == request.auth.uid
+        && validAccusationSlotId(accusationId, request.resource.data.accuserPlayerId)
+        && isOwnPlayerSeat(gameId, request.resource.data.accuserPlayerId)
+        && exists(/databases/$(database)/documents/games/$(gameId)/players/$(request.resource.data.accusedPlayerId))
+        && exists(catalogPath(gameId, request.resource.data.missionId));
+    }
+
+    function accusationPath(gameId, accusationId) {
+      return /databases/$(database)/documents/games/$(gameId)/accusations/$(accusationId);
+    }
+
+    function validPlayerAccusationFieldsUnchanged() {
+      return request.resource.data.accuserPlayerId == resource.data.accuserPlayerId
+        && request.resource.data.accusedPlayerId == resource.data.accusedPlayerId
+        && request.resource.data.missionId == resource.data.missionId
+        && request.resource.data.uid == resource.data.uid
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'pending';
+    }
+
+    function validPlayerAccusationUphold(gameId) {
+      return validPlayerAccusationFieldsUnchanged()
+        && request.resource.data.status == 'upheld'
+        && exists(playerMissionPath(
+          gameId,
+          resource.data.accusedPlayerId,
+          resource.data.missionId
+        ))
+        && get(playerMissionPath(
+          gameId,
+          resource.data.accusedPlayerId,
+          resource.data.missionId
+        )).data.voided == false;
+    }
+
+    function validPlayerAccusationDismiss() {
+      return validPlayerAccusationFieldsUnchanged()
+        && request.resource.data.status == 'dismissed';
+    }
+
+    function accusationSlotAfter(gameId, accusationId) {
+      return getAfter(accusationPath(gameId, accusationId));
+    }
+
+    function accusationSlotResolvedAfter(gameId, accusationId, status) {
+      return existsAfter(accusationPath(gameId, accusationId))
+        && accusationSlotAfter(gameId, accusationId).data.status == status
+        && accusationSlotAfter(gameId, accusationId).data.uid == request.auth.uid;
+    }
+
+    function playerHasResolvedAccusationAfter(gameId, playerId, status) {
+      return accusationSlotResolvedAfter(gameId, playerId + '__0', status)
+        || accusationSlotResolvedAfter(gameId, playerId + '__1', status)
+        || accusationSlotResolvedAfter(gameId, playerId + '__2', status);
+    }
+
+    function accusationSlotCatchAfter(gameId, accusationId, accusedId, missionId) {
+      return existsAfter(accusationPath(gameId, accusationId))
+        && accusationSlotAfter(gameId, accusationId).data.status == 'upheld'
+        && accusationSlotAfter(gameId, accusationId).data.uid == request.auth.uid
+        && accusationSlotAfter(gameId, accusationId).data.accusedPlayerId == accusedId
+        && accusationSlotAfter(gameId, accusationId).data.missionId == missionId;
+    }
+
+    function authPlayerId(gameId) {
+      return get(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid)).data.playerId;
+    }
+
+    function playerHasUpheldCatchAfter(gameId, accusedId, missionId) {
+      return exists(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid))
+        && (
+          accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__0', accusedId, missionId)
+          || accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__1', accusedId, missionId)
+          || accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__2', accusedId, missionId)
+        );
+    }
+
+    function validPlayerAccusationScoreUpdate(gameId, playerId) {
+      return isOwnPlayerSeat(gameId, playerId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.score is int
+        && (
+          (
+            request.resource.data.score == resource.data.score + 5
+            && playerHasResolvedAccusationAfter(gameId, playerId, 'upheld')
+          )
+          || (
+            request.resource.data.score == resource.data.score - 10
+            && playerHasResolvedAccusationAfter(gameId, playerId, 'dismissed')
+          )
+        );
+    }
+
+    function validMissionVoid() {
+      return request.resource.data.keys().hasOnly(['voided'])
+        && resource.data.voided == false
+        && request.resource.data.voided == true;
+    }
+
     function validCatalogCreate() {
       return request.resource.data.keys().hasOnly([
           'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh'
@@ -273,6 +399,12 @@ service cloud.firestore {
             isAnonymousPlayer()
             && isOpenGamePhase(gameDoc(gameId))
             && validPlayerClaim(gameId)
+          )
+          || (
+            isAnonymousPlayer()
+            && isInProgressPhase(gameDoc(gameId))
+            && !isPaused(gameDoc(gameId))
+            && validPlayerAccusationScoreUpdate(gameId, playerId)
           )
           || (
             isEmailLinkHost()
@@ -335,7 +467,61 @@ service cloud.firestore {
           && isHost(gameDoc(gameId))
           && isLobbyPhase(gameDoc(gameId))
           && validPlayerMissionCreate();
-        allow update, delete: if false;
+        allow update: if isInProgressPhase(gameDoc(gameId))
+          && validMissionVoid()
+          && (
+            (
+              isEmailLinkHost()
+              && isHost(gameDoc(gameId))
+            )
+            || (
+              isAnonymousPlayer()
+              && !isPaused(gameDoc(gameId))
+              && playerHasUpheldCatchAfter(gameId, playerId, missionId)
+            )
+          );
+        allow delete: if false;
+      }
+
+      match /accusations/{accusationId} {
+        // get of a missing doc (resource == null) is required for create transactions.
+        allow get: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || (
+              isAnonymousPlayer()
+              && isInProgressPhase(gameDoc(gameId))
+              && (
+                resource == null
+                || resource.data.uid == request.auth.uid
+              )
+            )
+          );
+
+        // Query-compatible: Player must use where('uid', '==', request.auth.uid).
+        allow list: if isSignedIn()
+          && (
+            isHost(gameDoc(gameId))
+            || (
+              isAnonymousPlayer()
+              && resource.data.uid == request.auth.uid
+            )
+          );
+
+        allow create: if isAnonymousPlayer()
+          && isInProgressPhase(gameDoc(gameId))
+          && !isPaused(gameDoc(gameId))
+          && validAccusationCreate(gameId, accusationId);
+
+        allow update: if isAnonymousPlayer()
+          && isInProgressPhase(gameDoc(gameId))
+          && !isPaused(gameDoc(gameId))
+          && (
+            validPlayerAccusationUphold(gameId)
+            || validPlayerAccusationDismiss()
+          );
+
+        allow delete: if false;
       }
 
       match /submissions/{submissionId} {

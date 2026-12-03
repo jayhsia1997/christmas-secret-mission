@@ -1,181 +1,214 @@
-export type GamePhase =
-  | 'Setup'
-  | 'Lobby'
-  | 'InProgress'
-  | 'Reveal'
-  | 'Results'
+export type GamePhase = "Setup" | "Lobby" | "InProgress" | "Reveal" | "Results";
 
 export type Prize = {
-  rank: 1 | 2 | 3
-  name: string
-  description?: string
-}
+  rank: 1 | 2 | 3;
+  name: string;
+  description?: string;
+};
 
 export type Game = {
-  id: string
-  hostUid: string
-  gameCode: string
-  phase: GamePhase
-  prizes: Prize[]
+  id: string;
+  hostUid: string;
+  gameCode: string;
+  phase: GamePhase;
+  prizes: Prize[];
   /** Host pause flag; Player actions like Submissions are blocked while true. */
-  paused: boolean
-}
+  paused: boolean;
+};
 
 export type Player = {
-  id: string
-  uid: string | null
-  nickname: string
-  avatarId: string
-  score: number
-}
+  id: string;
+  uid: string | null;
+  nickname: string;
+  avatarId: string;
+  score: number;
+};
 
-export type SubmissionStatus = 'pending' | 'approved' | 'rejected'
+export type SubmissionStatus = "pending" | "approved" | "rejected";
 
 export type Submission = {
-  id: string
-  playerId: string
-  missionId: string
-  status: SubmissionStatus
-}
+  id: string;
+  playerId: string;
+  missionId: string;
+  status: SubmissionStatus;
+};
 
 export type CreateGameCommand = {
-  type: 'CreateGame'
-  gameId: string
-  hostUid: string
-  gameCode: string
-}
+  type: "CreateGame";
+  gameId: string;
+  hostUid: string;
+  gameCode: string;
+};
 
 export type ConfigurePrizesCommand = {
-  type: 'ConfigurePrizes'
-  prizes: Prize[]
-}
+  type: "ConfigurePrizes";
+  prizes: Prize[];
+};
 
 export type OpenLobbyCommand = {
-  type: 'OpenLobby'
-}
+  type: "OpenLobby";
+};
 
-export type Difficulty = 'Easy' | 'Medium' | 'Hard'
+export type Difficulty = "Easy" | "Medium" | "Hard";
 
 export type MissionBankEntry = {
-  id: string
-  difficulty: Difficulty
-  points: number
-  descriptionEn: string
-  descriptionZh: string
-}
+  id: string;
+  difficulty: Difficulty;
+  points: number;
+  descriptionEn: string;
+  descriptionZh: string;
+};
 
 export type GameMission = {
-  id: string
-  bankId: string
-  difficulty: Difficulty
-  points: number
-  descriptionEn: string
-  descriptionZh: string
-  holderPlayerId: string
-  voided: boolean
-}
+  id: string;
+  bankId: string;
+  difficulty: Difficulty;
+  points: number;
+  descriptionEn: string;
+  descriptionZh: string;
+  holderPlayerId: string;
+  voided: boolean;
+};
 
 export type StartGameCommand = {
-  type: 'StartGame'
-  players: Player[]
-  missionBank: MissionBankEntry[]
+  type: "StartGame";
+  players: Player[];
+  missionBank: MissionBankEntry[];
   /** Injected RNG in [0, 1); defaults to Math.random. */
-  random?: () => number
-}
+  random?: () => number;
+};
 
-export type GameCommand =
-  | CreateGameCommand
-  | ConfigurePrizesCommand
-  | OpenLobbyCommand
-  | StartGameCommand
+export type GameCommand = CreateGameCommand | ConfigurePrizesCommand | OpenLobbyCommand | StartGameCommand;
 
 export type JoinPlayerCommand = {
-  type: 'JoinPlayer'
-  uid: string
-  nickname: string
-  avatarId: string
-}
+  type: "JoinPlayer";
+  uid: string;
+  nickname: string;
+  avatarId: string;
+};
 
 export type KickPlayerCommand = {
-  type: 'KickPlayer'
-  playerId: string
-}
+  type: "KickPlayer";
+  playerId: string;
+};
 
 export type ReissuePlayerAccessCommand = {
-  type: 'ReissuePlayerAccess'
-  playerId: string
-}
+  type: "ReissuePlayerAccess";
+  playerId: string;
+};
 
 export type ClaimPlayerSeatCommand = {
-  type: 'ClaimPlayerSeat'
-  playerId: string
-  uid: string
-}
+  type: "ClaimPlayerSeat";
+  playerId: string;
+  uid: string;
+};
 
-export type PlayerCommand =
-  | JoinPlayerCommand
-  | KickPlayerCommand
-  | ReissuePlayerAccessCommand
-  | ClaimPlayerSeatCommand
+export type PlayerCommand = JoinPlayerCommand | KickPlayerCommand | ReissuePlayerAccessCommand | ClaimPlayerSeatCommand;
 
 export type CreateSubmissionCommand = {
-  type: 'CreateSubmission'
-  submissionId: string
-  playerId: string
-  missionId: string
-}
+  type: "CreateSubmission";
+  submissionId: string;
+  playerId: string;
+  missionId: string;
+};
 
 export type ApproveSubmissionCommand = {
-  type: 'ApproveSubmission'
-  submissionId: string
-}
+  type: "ApproveSubmission";
+  submissionId: string;
+};
 
 export type RejectSubmissionCommand = {
-  type: 'RejectSubmission'
-  submissionId: string
-}
+  type: "RejectSubmission";
+  submissionId: string;
+};
 
-export type SubmissionCommand =
-  | CreateSubmissionCommand
-  | ApproveSubmissionCommand
-  | RejectSubmissionCommand
+export type SubmissionCommand = CreateSubmissionCommand | ApproveSubmissionCommand | RejectSubmissionCommand;
 
 export type GameCommandRejection = {
-  ok: false
-  reason: string
-}
+  ok: false;
+  reason: string;
+};
 
 export type GameCommandSuccess = {
-  ok: true
-  game: Game
-  missions?: GameMission[]
-}
+  ok: true;
+  game: Game;
+  missions?: GameMission[];
+};
 
-export type GameCommandResult = GameCommandSuccess | GameCommandRejection
+export type GameCommandResult = GameCommandSuccess | GameCommandRejection;
 
 export type PlayerCommandRejection = {
-  ok: false
-  reason: string
-}
+  ok: false;
+  reason: string;
+};
 
 export type PlayerCommandSuccess = {
-  ok: true
-  players: Player[]
-}
+  ok: true;
+  players: Player[];
+};
 
-export type PlayerCommandResult = PlayerCommandSuccess | PlayerCommandRejection
+export type PlayerCommandResult = PlayerCommandSuccess | PlayerCommandRejection;
 
 export type SubmissionCommandRejection = {
-  ok: false
-  reason: string
-}
+  ok: false;
+  reason: string;
+};
 
 export type SubmissionCommandSuccess = {
-  ok: true
-  submissions: Submission[]
-  players: Player[]
-}
+  ok: true;
+  submissions: Submission[];
+  players: Player[];
+};
 
-export type SubmissionCommandResult =
-  | SubmissionCommandSuccess
-  | SubmissionCommandRejection
+export type SubmissionCommandResult = SubmissionCommandSuccess | SubmissionCommandRejection;
+
+export type AccusationStatus = "pending" | "upheld" | "dismissed";
+
+export type Accusation = {
+  id: string;
+  accuserPlayerId: string;
+  accusedPlayerId: string;
+  missionId: string;
+  status: AccusationStatus;
+};
+
+export type CreateAccusationCommand = {
+  type: "CreateAccusation";
+  accusationId: string;
+  accuserPlayerId: string;
+  accusedPlayerId: string;
+  missionId: string;
+};
+
+export type ResolveAccusationCommand = {
+  type: "ResolveAccusation";
+  accusationId: string;
+};
+
+/** Explicit success path used by the Firestore adapter after Create. */
+export type UpholdAccusationCommand = {
+  type: "UpholdAccusation";
+  accusationId: string;
+};
+
+/** Explicit failure path used by the Firestore adapter after Create. */
+export type DismissAccusationCommand = {
+  type: "DismissAccusation";
+  accusationId: string;
+};
+
+export type AccusationCommand = CreateAccusationCommand | ResolveAccusationCommand | UpholdAccusationCommand | DismissAccusationCommand;
+
+export type AccusationCommandRejection = {
+  ok: false;
+  reason: string;
+};
+
+export type AccusationCommandSuccess = {
+  ok: true;
+  accusations: Accusation[];
+  players: Player[];
+  missions: GameMission[];
+};
+
+export type AccusationCommandResult = AccusationCommandSuccess | AccusationCommandRejection;

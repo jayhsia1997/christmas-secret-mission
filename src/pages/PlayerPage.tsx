@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import type { GameMission } from "../domain/game/types";
+import type { GameMission, Player } from "../domain/game/types";
+import type { CatalogMission } from "../firebase/missions/mapMission";
+import { useGameAccusations } from "../hooks/useGameAccusations";
 import { useGameSubmissions } from "../hooks/useGameSubmissions";
 import { usePlayerJoin } from "../hooks/usePlayerJoin";
 import { usePlayerMissions } from "../hooks/usePlayerMissions";
@@ -20,6 +22,10 @@ export function PlayerPage() {
   const inProgressGameId = inProgressGame?.id ?? null;
   const { missions, catalog } = usePlayerMissions(inProgressGameId, inProgressSelf?.id ?? null);
   const { submissions, busy: submissionsBusy, createSubmission } = useGameSubmissions(
+    inProgressGameId,
+    inProgressSelf?.uid ?? null,
+  );
+  const { accusations, busy: accusationsBusy, createAccusation } = useGameAccusations(
     inProgressGameId,
     inProgressSelf?.uid ?? null,
   );
@@ -96,13 +102,24 @@ export function PlayerPage() {
             missions={missions}
             catalog={catalog}
             submissions={submissions}
+            accusations={accusations}
+            players={state.players}
+            selfId={inProgressSelf.id}
             paused={inProgressGame.paused}
-            busy={busy || submissionsBusy}
+            busy={busy || submissionsBusy || accusationsBusy}
             score={inProgressSelf.score}
             onSubmit={async (mission: GameMission) => {
               setActionError(null);
               try {
                 await createSubmission(inProgressGame, inProgressSelf, mission);
+              } catch (error) {
+                setActionError(error instanceof Error ? error.message : String(error));
+              }
+            }}
+            onAccuse={async (accused: Player, catalogMission: CatalogMission) => {
+              setActionError(null);
+              try {
+                await createAccusation(inProgressGame, inProgressSelf, accused, catalogMission);
               } catch (error) {
                 setActionError(error instanceof Error ? error.message : String(error));
               }
