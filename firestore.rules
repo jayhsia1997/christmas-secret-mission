@@ -102,10 +102,39 @@ service cloud.firestore {
       return request.resource.data.prizeRecipients == prizeRecipientsOf(data);
     }
 
+    function accusationSuccessPointsOf(data) {
+      return ('accusationSuccessPoints' in data) ? data.accusationSuccessPoints : 5;
+    }
+
+    function accusationFailurePointsOf(data) {
+      return ('accusationFailurePoints' in data) ? data.accusationFailurePoints : 10;
+    }
+
+    function accusationLimitOf(data) {
+      return ('accusationLimit' in data) ? data.accusationLimit : 3;
+    }
+
+    function validAccusationConfig(data) {
+      return data.accusationSuccessPoints is int
+        && data.accusationSuccessPoints >= 0
+        && data.accusationFailurePoints is int
+        && data.accusationFailurePoints >= 0
+        && data.accusationLimit is int
+        && data.accusationLimit >= 1
+        && data.accusationLimit <= 10;
+    }
+
+    function sameAccusationConfig(data) {
+      return request.resource.data.accusationSuccessPoints == accusationSuccessPointsOf(data)
+        && request.resource.data.accusationFailurePoints == accusationFailurePointsOf(data)
+        && request.resource.data.accusationLimit == accusationLimitOf(data);
+    }
+
     function validGameCreate() {
       return request.resource.data.keys().hasAll([
           'hostUid', 'gameCode', 'phase', 'prizes', 'prizeRecipients', 'paused',
-          'startedAtMs', 'suggestedDurationMinutes'
+          'startedAtMs', 'suggestedDurationMinutes',
+          'accusationSuccessPoints', 'accusationFailurePoints', 'accusationLimit'
         ])
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.gameCode is string
@@ -117,7 +146,10 @@ service cloud.firestore {
         && request.resource.data.paused == false
         && request.resource.data.startedAtMs == null
         && request.resource.data.suggestedDurationMinutes is int
-        && request.resource.data.suggestedDurationMinutes > 0;
+        && request.resource.data.suggestedDurationMinutes > 0
+        && request.resource.data.accusationSuccessPoints == 5
+        && request.resource.data.accusationFailurePoints == 10
+        && request.resource.data.accusationLimit == 3;
     }
 
     function samePaused(data) {
@@ -146,11 +178,15 @@ service cloud.firestore {
         && samePaused(resource.data)
         && sameTimerFields(resource.data)
         && samePrizeRecipients(resource.data)
+        && validAccusationConfig(request.resource.data)
         && (
           (
             isSetupPhase(resource.data)
             && isSetupPhase(request.resource.data)
-            && validPrizes(request.resource.data.prizes)
+            && (
+              validPrizes(request.resource.data.prizes)
+              || request.resource.data.prizes == resource.data.prizes
+            )
           )
           || (
             isSetupPhase(resource.data)
@@ -167,6 +203,7 @@ service cloud.firestore {
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
         && samePaused(resource.data)
+        && sameAccusationConfig(resource.data)
         && isLobbyPhase(resource.data)
         && isInProgressPhase(request.resource.data)
         && request.resource.data.startedAtMs is int
@@ -180,6 +217,7 @@ service cloud.firestore {
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
+        && sameAccusationConfig(resource.data)
         && request.resource.data.phase == resource.data.phase
         && isInProgressPhase(resource.data)
         && sameTimerFields(resource.data)
@@ -193,6 +231,7 @@ service cloud.firestore {
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
+        && sameAccusationConfig(resource.data)
         && isInProgressPhase(resource.data)
         && request.resource.data.phase == 'Reveal'
         && request.resource.data.paused == false
@@ -204,6 +243,7 @@ service cloud.firestore {
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
+        && sameAccusationConfig(resource.data)
         && resource.data.phase == 'Reveal'
         && request.resource.data.phase == 'Reveal'
         && samePaused(resource.data)
@@ -216,6 +256,7 @@ service cloud.firestore {
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.gameCode == resource.data.gameCode
         && request.resource.data.prizes == resource.data.prizes
+        && sameAccusationConfig(resource.data)
         && resource.data.phase == 'Reveal'
         && request.resource.data.phase == 'Results'
         && samePaused(resource.data)
@@ -339,10 +380,18 @@ service cloud.firestore {
       return /databases/$(database)/documents/games/$(gameId)/catalog/$(missionId);
     }
 
-    function validAccusationSlotId(accusationId, accuserPlayerId) {
-      return accusationId == accuserPlayerId + '__0'
-        || accusationId == accuserPlayerId + '__1'
-        || accusationId == accuserPlayerId + '__2';
+    function validAccusationSlotId(gameId, accusationId, accuserPlayerId) {
+      let limit = accusationLimitOf(gameDoc(gameId).data);
+      return (accusationId == accuserPlayerId + '__0' && limit >= 1)
+        || (accusationId == accuserPlayerId + '__1' && limit >= 2)
+        || (accusationId == accuserPlayerId + '__2' && limit >= 3)
+        || (accusationId == accuserPlayerId + '__3' && limit >= 4)
+        || (accusationId == accuserPlayerId + '__4' && limit >= 5)
+        || (accusationId == accuserPlayerId + '__5' && limit >= 6)
+        || (accusationId == accuserPlayerId + '__6' && limit >= 7)
+        || (accusationId == accuserPlayerId + '__7' && limit >= 8)
+        || (accusationId == accuserPlayerId + '__8' && limit >= 9)
+        || (accusationId == accuserPlayerId + '__9' && limit >= 10);
     }
 
     function validAccusationCreate(gameId, accusationId) {
@@ -361,7 +410,7 @@ service cloud.firestore {
         && request.resource.data.missionId.size() <= 64
         && request.resource.data.status == 'pending'
         && request.resource.data.uid == request.auth.uid
-        && validAccusationSlotId(accusationId, request.resource.data.accuserPlayerId)
+        && validAccusationSlotId(gameId, accusationId, request.resource.data.accuserPlayerId)
         && isOwnPlayerSeat(gameId, request.resource.data.accuserPlayerId)
         && exists(/databases/$(database)/documents/games/$(gameId)/players/$(request.resource.data.accusedPlayerId))
         && exists(catalogPath(gameId, request.resource.data.missionId));
@@ -411,9 +460,17 @@ service cloud.firestore {
     }
 
     function playerHasResolvedAccusationAfter(gameId, playerId, status) {
-      return accusationSlotResolvedAfter(gameId, playerId + '__0', status)
-        || accusationSlotResolvedAfter(gameId, playerId + '__1', status)
-        || accusationSlotResolvedAfter(gameId, playerId + '__2', status);
+      let limit = accusationLimitOf(gameDoc(gameId).data);
+      return (limit >= 1 && accusationSlotResolvedAfter(gameId, playerId + '__0', status))
+        || (limit >= 2 && accusationSlotResolvedAfter(gameId, playerId + '__1', status))
+        || (limit >= 3 && accusationSlotResolvedAfter(gameId, playerId + '__2', status))
+        || (limit >= 4 && accusationSlotResolvedAfter(gameId, playerId + '__3', status))
+        || (limit >= 5 && accusationSlotResolvedAfter(gameId, playerId + '__4', status))
+        || (limit >= 6 && accusationSlotResolvedAfter(gameId, playerId + '__5', status))
+        || (limit >= 7 && accusationSlotResolvedAfter(gameId, playerId + '__6', status))
+        || (limit >= 8 && accusationSlotResolvedAfter(gameId, playerId + '__7', status))
+        || (limit >= 9 && accusationSlotResolvedAfter(gameId, playerId + '__8', status))
+        || (limit >= 10 && accusationSlotResolvedAfter(gameId, playerId + '__9', status));
     }
 
     function accusationSlotCatchAfter(gameId, accusationId, accusedId, missionId) {
@@ -429,11 +486,19 @@ service cloud.firestore {
     }
 
     function playerHasUpheldCatchAfter(gameId, accusedId, missionId) {
+      let limit = accusationLimitOf(gameDoc(gameId).data);
       return exists(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid))
         && (
-          accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__0', accusedId, missionId)
-          || accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__1', accusedId, missionId)
-          || accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__2', accusedId, missionId)
+          (limit >= 1 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__0', accusedId, missionId))
+          || (limit >= 2 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__1', accusedId, missionId))
+          || (limit >= 3 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__2', accusedId, missionId))
+          || (limit >= 4 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__3', accusedId, missionId))
+          || (limit >= 5 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__4', accusedId, missionId))
+          || (limit >= 6 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__5', accusedId, missionId))
+          || (limit >= 7 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__6', accusedId, missionId))
+          || (limit >= 8 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__7', accusedId, missionId))
+          || (limit >= 9 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__8', accusedId, missionId))
+          || (limit >= 10 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__9', accusedId, missionId))
         );
     }
 
@@ -445,11 +510,13 @@ service cloud.firestore {
         && request.resource.data.score is int
         && (
           (
-            request.resource.data.score == resource.data.score + 5
+            request.resource.data.score
+              == resource.data.score + accusationSuccessPointsOf(gameDoc(gameId).data)
             && playerHasResolvedAccusationAfter(gameId, playerId, 'upheld')
           )
           || (
-            request.resource.data.score == resource.data.score - 10
+            request.resource.data.score
+              == resource.data.score - accusationFailurePointsOf(gameDoc(gameId).data)
             && playerHasResolvedAccusationAfter(gameId, playerId, 'dismissed')
           )
         );

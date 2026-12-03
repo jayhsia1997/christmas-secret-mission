@@ -15,7 +15,7 @@ import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
 import { HostRevealPanel } from "./host/HostRevealPanel";
-import { HostSetupForm } from "./host/HostSetupForm";
+import { HostSetupForm, type AccusationRewardsDraft } from "./host/HostSetupForm";
 import { ResultsView } from "./shared/ResultsView";
 
 export function HostPage() {
@@ -34,6 +34,7 @@ export function HostPage() {
     busy,
     createGame,
     savePrizes,
+    saveAccusationRewards,
     openLobby,
     startGame,
     pauseGame,
@@ -108,9 +109,10 @@ export function HostPage() {
     }
   }
 
-  async function onSaveAndOpenLobby(prizes: Prize[]) {
+  async function onSaveAndOpenLobby(prizes: Prize[], accusationRewards: AccusationRewardsDraft) {
     setActionError(null);
-    const withPrizes = await savePrizes(prizes);
+    const withRewards = await saveAccusationRewards(accusationRewards);
+    const withPrizes = await savePrizes(prizes, withRewards);
     await openLobby(withPrizes);
   }
 
@@ -190,7 +192,16 @@ export function HostPage() {
           ) : null}
 
           {state.status === "ready" && state.game?.phase === "Setup" ? (
-            <HostSetupForm initialPrizes={state.game.prizes} busy={busy} onSaveAndOpenLobby={onSaveAndOpenLobby} />
+            <HostSetupForm
+              initialPrizes={state.game.prizes}
+              initialAccusationRewards={{
+                successPoints: state.game.accusationSuccessPoints,
+                failurePoints: state.game.accusationFailurePoints,
+                accusationLimit: state.game.accusationLimit,
+              }}
+              busy={busy}
+              onSaveAndOpenLobby={onSaveAndOpenLobby}
+            />
           ) : null}
 
           {state.status === "ready" && state.game?.phase === "Lobby"

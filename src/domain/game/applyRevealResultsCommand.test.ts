@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyRevealResultsCommand } from "./applyRevealResultsCommand";
 import type { Game, Player } from "./types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+} from "./types";
 
 function game(overrides: Partial<Game> = {}): Game {
   return {
@@ -17,6 +22,9 @@ function game(overrides: Partial<Game> = {}): Game {
     paused: false,
     startedAtMs: 1_700_000_000_000,
     suggestedDurationMinutes: 60,
+    accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+    accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+    accusationLimit: DEFAULT_ACCUSATION_LIMIT,
     ...overrides,
   };
 }

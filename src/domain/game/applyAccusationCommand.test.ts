@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  ACCUSATION_FAILURE_POINTS,
-  ACCUSATION_SUCCESS_POINTS,
-  applyAccusationCommand,
-  MAX_ACCUSATIONS_PER_PLAYER,
-} from "./applyAccusationCommand";
+import { applyAccusationCommand } from "./applyAccusationCommand";
 import type { Accusation, Game, GameMission, Player, Prize } from "./types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+} from "./types";
 
 const prizes: Prize[] = [
   { rank: 1, name: "Gold cocoa" },
@@ -24,6 +24,9 @@ function inProgressGame(overrides: Partial<Game> = {}): Game {
     paused: false,
     startedAtMs: 1_700_000_000_000,
     suggestedDurationMinutes: 60,
+    accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+    accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+    accusationLimit: DEFAULT_ACCUSATION_LIMIT,
     ...overrides,
   };
 }
@@ -92,7 +95,7 @@ describe("applyAccusationCommand CreateAccusation", () => {
     });
   });
 
-  it(`rejects CreateAccusation after ${MAX_ACCUSATIONS_PER_PLAYER} Accusations`, () => {
+  it(`rejects CreateAccusation after ${DEFAULT_ACCUSATION_LIMIT} Accusations`, () => {
     const existing: Accusation[] = [
       pendingAccusation({ id: "alice__0", status: "dismissed" }),
       pendingAccusation({ id: "alice__1", status: "upheld", missionId: "M1" }),
@@ -117,7 +120,7 @@ describe("applyAccusationCommand CreateAccusation", () => {
       )
     ).toEqual({
       ok: false,
-      reason: `Each Player may make at most ${MAX_ACCUSATIONS_PER_PLAYER} Accusations per Game`,
+      reason: `Each Player may make at most ${DEFAULT_ACCUSATION_LIMIT} Accusations per Game`,
     });
   });
 });
@@ -137,7 +140,7 @@ describe("applyAccusationCommand ResolveAccusation", () => {
     ).toEqual({
       ok: true,
       players: [
-        player({ score: 5 + ACCUSATION_SUCCESS_POINTS }),
+        player({ score: 5 + DEFAULT_ACCUSATION_SUCCESS_POINTS }),
         player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 }),
       ],
       missions: [mission({ voided: true })],
@@ -159,7 +162,7 @@ describe("applyAccusationCommand ResolveAccusation", () => {
     ).toEqual({
       ok: true,
       players: [
-        player({ score: 12 - ACCUSATION_FAILURE_POINTS }),
+        player({ score: 12 - DEFAULT_ACCUSATION_FAILURE_POINTS }),
         player({ id: "bob", uid: "anon-2", nickname: "Bob" }),
       ],
       missions: [mission({ holderPlayerId: "alice" })],
@@ -181,11 +184,125 @@ describe("applyAccusationCommand ResolveAccusation", () => {
     ).toEqual({
       ok: true,
       players: [
-        player({ score: 12 - ACCUSATION_FAILURE_POINTS }),
+        player({ score: 12 - DEFAULT_ACCUSATION_FAILURE_POINTS }),
         player({ id: "bob", uid: "anon-2", nickname: "Bob" }),
       ],
       missions: [mission({ voided: true })],
       accusations: [pendingAccusation({ status: "dismissed" })],
+    });
+  });
+
+  it("applies the Game's non-default Accusation Rewards on resolve", () => {
+    const game = inProgressGame({
+      accusationSuccessPoints: 8,
+      accusationFailurePoints: 12,
+    });
+
+    expect(
+      applyAccusationCommand(
+        {
+          game,
+          players: [player({ score: 1 }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
+          missions: [mission()],
+          accusations: [pendingAccusation()],
+        },
+        { type: "ResolveAccusation", accusationId: "alice__0" }
+      )
+    ).toEqual({
+      ok: true,
+      players: [player({ score: 9 }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
+      missions: [mission({ voided: true })],
+      accusations: [pendingAccusation({ status: "upheld" })],
+    });
+
+    expect(
+      applyAccusationCommand(
+        {
+          game,
+          players: [player({ score: 20 }), player({ id: "bob", uid: "anon-2", nickname: "Bob" })],
+          missions: [mission({ holderPlayerId: "alice" })],
+          accusations: [pendingAccusation()],
+        },
+        { type: "ResolveAccusation", accusationId: "alice__0" }
+      )
+    ).toEqual({
+      ok: true,
+      players: [player({ score: 8 }), player({ id: "bob", uid: "anon-2", nickname: "Bob" })],
+      missions: [mission({ holderPlayerId: "alice" })],
+      accusations: [pendingAccusation({ status: "dismissed" })],
+    });
+  });
+});
+
+describe("applyAccusationCommand UpholdAccusation / DismissAccusation", () => {
+  it("applies the Game's non-default Accusation Rewards on uphold and dismiss", () => {
+    const game = inProgressGame({
+      accusationSuccessPoints: 8,
+      accusationFailurePoints: 12,
+    });
+
+    expect(
+      applyAccusationCommand(
+        {
+          game,
+          players: [player({ score: 1 }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
+          missions: [mission()],
+          accusations: [pendingAccusation()],
+        },
+        { type: "UpholdAccusation", accusationId: "alice__0" }
+      )
+    ).toEqual({
+      ok: true,
+      players: [player({ score: 9 }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
+      missions: [mission({ voided: true })],
+      accusations: [pendingAccusation({ status: "upheld" })],
+    });
+
+    expect(
+      applyAccusationCommand(
+        {
+          game,
+          players: [player({ score: 20 }), player({ id: "bob", uid: "anon-2", nickname: "Bob" })],
+          missions: [mission()],
+          accusations: [pendingAccusation()],
+        },
+        { type: "DismissAccusation", accusationId: "alice__0" }
+      )
+    ).toEqual({
+      ok: true,
+      players: [player({ score: 8 }), player({ id: "bob", uid: "anon-2", nickname: "Bob" })],
+      missions: [mission()],
+      accusations: [pendingAccusation({ status: "dismissed" })],
+    });
+  });
+});
+
+describe("applyAccusationCommand Accusation Limit", () => {
+  it("enforces the Game's non-default Accusation Limit", () => {
+    const existing: Accusation[] = [
+      pendingAccusation({ id: "alice__0", status: "dismissed" }),
+      pendingAccusation({ id: "alice__1", status: "upheld", missionId: "M1" }),
+    ];
+
+    expect(
+      applyAccusationCommand(
+        {
+          game: inProgressGame({ accusationLimit: 2 }),
+          players: seats,
+          missions: [mission()],
+          accusations: existing,
+        },
+        {
+          type: "CreateAccusation",
+          accusationId: "alice__2",
+          accuserPlayerId: "alice",
+          accusedPlayerId: "bob",
+          missionId: "E0",
+        }
+      )
+    ).toEqual({
+      ok: false,
+      reason: "Each Player may make at most 2 Accusations per Game",
     });
   });
 });

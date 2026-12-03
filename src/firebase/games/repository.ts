@@ -94,6 +94,27 @@ export async function configureHostPrizes(db: Firestore, game: Game, prizes: Pri
   );
 }
 
+export async function configureHostAccusationRewards(
+  db: Firestore,
+  game: Game,
+  input: {
+    successPoints: number;
+    failurePoints: number;
+    accusationLimit: number;
+  }
+): Promise<Game> {
+  return persistCommandResult(
+    db,
+    game.id,
+    applyCommand(game, {
+      type: "ConfigureAccusationRewards",
+      successPoints: input.successPoints,
+      failurePoints: input.failurePoints,
+      accusationLimit: input.accusationLimit,
+    })
+  );
+}
+
 export async function openHostLobby(db: Firestore, game: Game): Promise<Game> {
   return persistCommandResult(db, game.id, applyCommand(game, { type: "OpenLobby" }));
 }

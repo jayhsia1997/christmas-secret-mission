@@ -42,11 +42,16 @@
       "laterPhase": "This Game is already in {{phase}}. Lobby setup for this ticket is complete."
     },
     "setup": {
-      "intro": "Configure Prizes for ranks 1–3. Mission editing is not part of Setup.",
+      "intro": "Configure Accusation Rewards, Accusation Limit, and Prizes for ranks 1–3. Mission editing is not part of Setup.",
+      "accusationRewardsTitle": "Accusation Rewards & Limit",
+      "accusationRewardsHint": "Defaults: success +{{success}}, failure −{{failure}}, limit {{limit}}. Frozen once Lobby opens.",
+      "successPoints": "Success points (awarded to accuser)",
+      "failurePoints": "Failure points (deducted from accuser)",
+      "accusationLimit": "Accusation Limit per Player",
       "prizeRank": "Prize — rank {{rank}}",
       "prizeName": "Prize name",
       "prizeDescription": "Description (optional)",
-      "openLobby": "Save Prizes and open Lobby",
+      "openLobby": "Save Setup and open Lobby",
       "saving": "Opening Lobby…"
     },
     "lobby": {
@@ -171,19 +176,19 @@
         "rejected": "Submission rejected — you can try again"
       },
       "accuseTitle": "Make an Accusation",
-      "accuseHint": "Name the Player you think holds a Catalog text. Correct catch: +5 and void. Wrong: −10. You have {{remaining}} of {{max}} left.",
+      "accuseHint": "Name the Player you think holds a Catalog text. Correct catch: +{{success}} and void. Wrong: −{{failure}}. You have {{remaining}} of {{max}} left.",
       "accuseTarget": "Target Player",
       "accuseMission": "Catalog Mission",
       "accuseMissionSearch": "Search Catalog text…",
       "accuseMissionEmpty": "No Catalog text matches that search.",
       "accuse": "Accuse",
       "accusing": "Sending Accusation…",
-      "accuseLimitReached": "You have used all three Accusations for this Game.",
+      "accuseLimitReached": "You have used all Accusations for this Game.",
       "accuseNoTargets": "No other Players to accuse yet.",
       "accusation": {
         "pending": "Accusation resolving…",
-        "upheld": "Correct catch — you scored +5",
-        "dismissed": "Wrong catch — Score −10"
+        "upheld": "Correct catch — you scored +{{success}}",
+        "dismissed": "Wrong catch — Score −{{failure}}"
       },
       "difficulty": {
         "Easy": "Easy",
@@ -247,9 +252,9 @@
     "submissionsTitle": "Submissions",
     "submissionsBody": "When you finish one of your Missions, create a Submission. The Host must verify it before your Score changes.",
     "accusationsTitle": "Accusations",
-    "accusationsBody": "Accuse another Player of a Mission Catalog text. Resolved instantly: correct catch voids that Mission and awards +5; wrong catch costs −10. Each Player may make at most three Accusations per Game. No Host decision.",
+    "accusationsBody": "Accuse another Player of a Mission Catalog text. Resolved instantly: correct catch voids that Mission and awards the Game’s success Reward; wrong catch deducts the failure Reward. Each Player may make at most as many Accusations as the Game’s Accusation Limit (Host-set in Setup; defaults +5 / −10 / 3). No Host decision.",
     "scoringTitle": "Score",
-    "scoringBody": "Approved Submissions add the Mission’s points (Easy 10, Medium 20, Hard 30). Correct Accusation catch: +5 to the accuser. Wrong Accusation: −10 to the accuser. A voided Mission awards no points to its holder.",
+    "scoringBody": "Approved Submissions add the Mission’s points (Easy 10, Medium 20, Hard 30). Accusation Score deltas use the Game’s Accusation Rewards. A voided Mission awards no points to its holder.",
     "phasesTitle": "Phases",
     "phasesBody": "Setup → Lobby → In Progress → Reveal → Results. Only the Host ends In Progress and triggers Reveal. Results show the leaderboard and Prizes for ranks 1–3."
   },

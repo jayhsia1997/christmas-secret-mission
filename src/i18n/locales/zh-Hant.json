@@ -42,11 +42,16 @@
       "laterPhase": "此 Game 已在 {{phase}}。本票的 Lobby 設定已完成。"
     },
     "setup": {
-      "intro": "設定第 1–3 名的 Prize。Setup 不包含 Mission 編輯。",
+      "intro": "設定 Accusation Rewards、Accusation Limit，以及第 1–3 名的 Prize。Setup 不包含 Mission 編輯。",
+      "accusationRewardsTitle": "Accusation Rewards 與 Limit",
+      "accusationRewardsHint": "預設：成功 +{{success}}、失敗 −{{failure}}、上限 {{limit}}。開啟 Lobby 後即凍結。",
+      "successPoints": "成功分數（給指控者）",
+      "failurePoints": "失敗分數（從指控者扣除）",
+      "accusationLimit": "每位 Player 的 Accusation Limit",
       "prizeRank": "Prize — 第 {{rank}} 名",
       "prizeName": "Prize 名稱",
       "prizeDescription": "說明（選填）",
-      "openLobby": "儲存 Prize 並開啟 Lobby",
+      "openLobby": "儲存 Setup 並開啟 Lobby",
       "saving": "開啟 Lobby 中…"
     },
     "lobby": {
@@ -171,19 +176,19 @@
         "rejected": "Submission 被拒絕 — 可以再試一次"
       },
       "accuseTitle": "提出 Accusation",
-      "accuseHint": "選你認為持有該 Catalog 文字的 Player。抓對：+5 並作廢；抓錯：−10。還剩 {{remaining}}／{{max}} 次。",
+      "accuseHint": "選你認為持有該 Catalog 文字的 Player。抓對：+{{success}} 並作廢；抓錯：−{{failure}}。還剩 {{remaining}}／{{max}} 次。",
       "accuseTarget": "目標 Player",
       "accuseMission": "Catalog Mission",
       "accuseMissionSearch": "搜尋 Catalog 文字…",
       "accuseMissionEmpty": "沒有符合搜尋的 Catalog 文字。",
       "accuse": "提出指控",
       "accusing": "送出 Accusation 中…",
-      "accuseLimitReached": "本場 Game 的三次 Accusation 都已用完。",
+      "accuseLimitReached": "本場 Game 的 Accusation 次數都已用完。",
       "accuseNoTargets": "目前沒有其他可指控的 Player。",
       "accusation": {
         "pending": "Accusation 判定中…",
-        "upheld": "抓對了 — 你獲得 +5",
-        "dismissed": "抓錯了 — Score −10"
+        "upheld": "抓對了 — 你獲得 +{{success}}",
+        "dismissed": "抓錯了 — Score −{{failure}}"
       },
       "difficulty": {
         "Easy": "簡單",
@@ -247,9 +252,9 @@
     "submissionsTitle": "Submission",
     "submissionsBody": "完成自己的 Mission 後建立 Submission。Host 驗證通過後，Score 才會變動。",
     "accusationsTitle": "Accusation",
-    "accusationsBody": "可指控另一位 Player 持有某個 Mission Catalog 文字。立即判定：抓對則作廢該 Mission 並 +5；抓錯 −10。每位 Player 每場最多三次。不需 Host 裁決。",
+    "accusationsBody": "可指控另一位 Player 持有某個 Mission Catalog 文字。立即判定：抓對則作廢該 Mission 並依 Game 的成功 Reward 加分；抓錯則依失敗 Reward 扣分。每位 Player 的 Accusation 次數上限為 Game 的 Accusation Limit（Host 在 Setup 設定；預設 +5／−10／3）。不需 Host 裁決。",
     "scoringTitle": "Score",
-    "scoringBody": "通過的 Submission 加上該 Mission 分數（Easy 10、Medium 20、Hard 30）。Accusation 抓對：指控者 +5。抓錯：指控者 −10。作廢的 Mission 不會給持有者分數。",
+    "scoringBody": "通過的 Submission 加上該 Mission 分數（Easy 10、Medium 20、Hard 30）。Accusation 的 Score 增減依 Game 的 Accusation Rewards。作廢的 Mission 不會給持有者分數。",
     "phasesTitle": "階段",
     "phasesBody": "Setup → Lobby → In Progress → Reveal → Results。只有 Host 能結束 In Progress 並觸發 Reveal。Results 顯示排行榜與第 1–3 名的 Prize。"
   },

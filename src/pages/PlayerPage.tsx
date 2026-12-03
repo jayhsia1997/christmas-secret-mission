@@ -121,6 +121,9 @@ export function PlayerPage() {
             paused={inProgressGame.paused}
             busy={busy || submissionsBusy || accusationsBusy}
             score={inProgressSelf.score}
+            accusationSuccessPoints={inProgressGame.accusationSuccessPoints}
+            accusationFailurePoints={inProgressGame.accusationFailurePoints}
+            accusationLimit={inProgressGame.accusationLimit}
             onSubmit={async (mission: GameMission) => {
               setActionError(null);
               try {

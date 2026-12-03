@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyCommand } from "./applyCommand";
 import type { Difficulty, Game, MissionBankEntry, Player, Prize } from "./types";
+import {
+  DEFAULT_ACCUSATION_FAILURE_POINTS,
+  DEFAULT_ACCUSATION_LIMIT,
+  DEFAULT_ACCUSATION_SUCCESS_POINTS,
+} from "./types";
 
 const prizes: Prize[] = [
   { rank: 1, name: "Gold cocoa", description: "Fancy mug" },
@@ -19,6 +24,9 @@ function createdGame(overrides: Partial<Game> = {}): Game {
     paused: false,
     startedAtMs: null,
     suggestedDurationMinutes: 60,
+    accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+    accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+    accusationLimit: DEFAULT_ACCUSATION_LIMIT,
     ...overrides,
   };
 }
@@ -74,7 +82,68 @@ describe("applyCommand", () => {
         paused: false,
         startedAtMs: null,
         suggestedDurationMinutes: 60,
+        accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
+        accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
+        accusationLimit: DEFAULT_ACCUSATION_LIMIT,
       },
+    });
+  });
+
+  it("configures Accusation Rewards and Limit during Setup", () => {
+    const result = applyCommand(createdGame(), {
+      type: "ConfigureAccusationRewards",
+      successPoints: 7,
+      failurePoints: 15,
+      accusationLimit: 5,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      game: createdGame({
+        accusationSuccessPoints: 7,
+        accusationFailurePoints: 15,
+        accusationLimit: 5,
+      }),
+    });
+  });
+
+  it("rejects ConfigureAccusationRewards outside Setup", () => {
+    const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
+      type: "ConfigureAccusationRewards",
+      successPoints: 7,
+      failurePoints: 15,
+      accusationLimit: 5,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "Accusation Rewards can only be configured during Setup",
+    });
+  });
+
+  it("rejects ConfigureAccusationRewards with invalid values", () => {
+    expect(
+      applyCommand(createdGame(), {
+        type: "ConfigureAccusationRewards",
+        successPoints: -1,
+        failurePoints: 10,
+        accusationLimit: 3,
+      })
+    ).toEqual({
+      ok: false,
+      reason: "Accusation Rewards and Limit must be valid integers",
+    });
+
+    expect(
+      applyCommand(createdGame(), {
+        type: "ConfigureAccusationRewards",
+        successPoints: 5,
+        failurePoints: 10,
+        accusationLimit: 0,
+      })
+    ).toEqual({
+      ok: false,
+      reason: "Accusation Rewards and Limit must be valid integers",
     });
   });
 
