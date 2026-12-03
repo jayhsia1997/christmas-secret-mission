@@ -41,7 +41,8 @@ export function fixtureControls(page: Page) {
         }
       }),
     setOutcome: (
-      request: "Game Code lookup" | "Join command" | "Submission command",
+      request:
+        "Game Code lookup" | "Join command" | "Submission command" | "Host dashboard load" | "Host dashboard command",
       outcome: "succeed" | "hold" | "fail"
     ) => withPanel(() => panel.getByRole("group", { name: request }).getByLabel(outcome, { exact: true }).check()),
     releaseHeld: () => withPanel(() => panel.getByRole("button", { name: "Release held requests" }).click()),
@@ -54,6 +55,8 @@ export function fixtureControls(page: Page) {
         | "Void Hard Mission"
         | "Restore Hard Mission"
         | "Mixed Mission states"
+        | "Clear Host pending queue"
+        | "Add Host pending Submission"
     ) => withPanel(() => panel.getByRole("button", { name }).click()),
     async openAsNewDevice() {
       await toggle.click();

@@ -1,8 +1,10 @@
 import { createContext, use } from "react";
-import type { Accusation, Game, GameMission, Player, Submission } from "../domain/game/types";
+import type { Accusation, ActivityLogEntry, Game, GameMission, Player, Submission } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type Unsubscribe = () => void;
+
+export type HostAuthState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; uid: string };
 
 /** Auth + data operations behind the Player join/Lobby flow. */
 export type PlayerJoinGateway = {
@@ -36,6 +38,25 @@ export type PlayerPlayGateway = {
   createAccusation(game: Game, accuser: Player, accused: Player, catalogMission: CatalogMission): Promise<Accusation>;
 };
 
+/** Auth + data + command operations behind the Host Live Dashboard. */
+export type HostLiveGateway = {
+  subscribeHostAuth(onAuth: (state: HostAuthState) => void): Unsubscribe;
+  signOut(): Promise<void>;
+  findGameForHost(hostUid: string): Promise<Game | null>;
+  subscribeGame(gameId: string, onGame: (game: Game | null) => void): Unsubscribe;
+  subscribePlayers(gameId: string, onPlayers: (players: Player[]) => void): Unsubscribe;
+  subscribeCatalog(gameId: string, onCatalog: (missions: CatalogMission[]) => void): Unsubscribe;
+  subscribeSubmissions(gameId: string, onSubmissions: (submissions: Submission[]) => void): Unsubscribe;
+  subscribeAccusations(gameId: string, onAccusations: (accusations: Accusation[]) => void): Unsubscribe;
+  subscribeActivityLog(gameId: string, onEntries: (entries: ActivityLogEntry[]) => void): Unsubscribe;
+  approveSubmission(game: Game, submissionId: string): Promise<void>;
+  rejectSubmission(game: Game, submissionId: string): Promise<void>;
+  pauseGame(game: Game): Promise<Game>;
+  resumeGame(game: Game): Promise<Game>;
+  adjustScore(game: Game, playerId: string, delta: number): Promise<void>;
+  endInProgress(game: Game, bulkDismissPending: boolean): Promise<Game>;
+};
+
 /**
  * Outer data/auth boundary of the Web App. Production wires Firebase; the fixture
  * preview (`vite --mode fixture`) wires reproducible in-memory data instead.
@@ -45,6 +66,8 @@ export type AppServices = {
   playerJoin: PlayerJoinGateway | null;
   /** Null when Firebase is not configured. */
   playerPlay: PlayerPlayGateway | null;
+  /** Null when Firebase is not configured. */
+  hostLive: HostLiveGateway | null;
 };
 
 export const AppServicesContext = createContext<AppServices | null>(null);

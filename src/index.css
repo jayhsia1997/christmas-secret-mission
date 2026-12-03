@@ -342,22 +342,37 @@ p {
 }
 
 .app-main:has(.host-live-dashboard) {
-  width: min(72rem, 100%);
+  width: min(76rem, 100%);
+  padding-top: 0.75rem;
 }
 
 .host-phase-status {
-  position: sticky;
-  top: var(--app-header-sticky-offset, 4.25rem);
-  z-index: 10;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--gutter-md);
-  margin: -0.25rem calc(-1 * var(--page-margin)) 0;
-  padding: 0.75rem var(--page-margin);
-  border-bottom: 1px solid var(--outline-variant);
-  background: color-mix(in srgb, var(--surface-container-lowest) 94%, transparent);
-  backdrop-filter: blur(10px);
+  margin: -0.75rem calc(-1 * var(--page-margin)) 0;
+  padding: 0.9rem var(--page-margin);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.page .host-phase-status h1 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.1px;
+  font-weight: 700;
+  color: var(--on-primary);
+}
+
+@media (min-width: 1024px) {
+  .host-phase-status {
+    margin: 0;
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+  }
 }
 
 .page h1 {

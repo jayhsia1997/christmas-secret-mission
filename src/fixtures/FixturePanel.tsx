@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { GamePhase } from "../domain/game/types";
 import {
   FIXTURE_IN_PROGRESS_CODE,
+  FIXTURE_IN_PROGRESS_GAME_ID,
   FIXTURE_LOBBY_CODE,
   FIXTURE_LOBBY_GAME_ID,
   type FixtureBackend,
@@ -15,6 +16,8 @@ const REQUEST_LABELS: Record<FixtureRequestKind, string> = {
   lookup: "Game Code lookup",
   join: "Join command",
   submit: "Submission command",
+  hostLoad: "Host dashboard load",
+  hostAction: "Host dashboard command",
 };
 
 type Props = { backend: FixtureBackend };
@@ -31,8 +34,11 @@ export function FixturePanel({ backend }: Props) {
     () => backend.heldCount()
   );
   const lobbyGame = snapshot.games.find((game) => game.id === FIXTURE_LOBBY_GAME_ID);
+  const hostGame = snapshot.games.find((game) => game.id === FIXTURE_IN_PROGRESS_GAME_ID);
   const lobbySubmissions = snapshot.submissions[FIXTURE_LOBBY_GAME_ID] ?? [];
+  const hostSubmissions = snapshot.submissions[FIXTURE_IN_PROGRESS_GAME_ID] ?? [];
   const hasPendingSubmission = lobbySubmissions.some((submission) => submission.status === "pending");
+  const hasHostPendingSubmission = hostSubmissions.some((submission) => submission.status === "pending");
   const selfSeat = (snapshot.players[FIXTURE_LOBBY_GAME_ID] ?? []).find((player) => player.uid === snapshot.uid);
   const hardMission = (snapshot.missions[FIXTURE_LOBBY_GAME_ID] ?? []).find(
     (mission) => mission.holderPlayerId === selfSeat?.id && mission.difficulty === "Hard"
@@ -131,6 +137,20 @@ export function FixturePanel({ backend }: Props) {
             </button>
             <button
               type="button"
+              disabled={!hasHostPendingSubmission}
+              onClick={() => backend.clearPendingSubmissions(FIXTURE_IN_PROGRESS_GAME_ID)}
+            >
+              Clear Host pending queue
+            </button>
+            <button
+              type="button"
+              disabled={hostGame?.phase !== "InProgress"}
+              onClick={() => backend.addPendingSubmission(FIXTURE_IN_PROGRESS_GAME_ID)}
+            >
+              Add Host pending Submission
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 backend.jumpToPlayerMissions();
                 window.location.assign(`/player?code=${FIXTURE_LOBBY_CODE}`);
@@ -159,6 +179,7 @@ export function FixturePanel({ backend }: Props) {
           </div>
 
           <nav className="fixture-panel__links" aria-label="Fixture join links">
+            <a href="/host">Host Live Dashboard · {FIXTURE_IN_PROGRESS_CODE}</a>
             <a href={`/player?code=${FIXTURE_LOBBY_CODE}`}>QR link · Lobby {FIXTURE_LOBBY_CODE}</a>
             <a href={`/player?code=${FIXTURE_IN_PROGRESS_CODE}`}>QR link · In Progress {FIXTURE_IN_PROGRESS_CODE}</a>
           </nav>
