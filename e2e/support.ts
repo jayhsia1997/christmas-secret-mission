@@ -67,6 +67,9 @@ export function fixtureControls(page: Page) {
         | "Mixed Mission states"
         | "Clear Host pending queue"
         | "Add Host pending Submission"
+        | "Jump to Host Setup"
+        | "Jump to Host Lobby"
+        | "Jump to Host Dashboard"
     ) => withPanel(() => panel.getByRole("button", { name }).click()),
     async openAsNewDevice() {
       await toggle.click();

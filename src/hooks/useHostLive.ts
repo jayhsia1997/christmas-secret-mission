@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAppServices, type HostAuthState } from "../app/services";
-import type { Accusation, ActivityLogEntry, Game, Player, Submission } from "../domain/game/types";
+import type { Accusation, ActivityLogEntry, Game, Player, Prize, Submission } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type HostSessionAuthState = HostAuthState | { status: "unconfigured" };
@@ -212,6 +212,47 @@ export function useHostLive() {
     [hostLive, runLiveCommand]
   );
 
+  const createGame = useCallback(
+    async (hostUid: string) => {
+      const created = await runLiveCommand("create", () => hostLive!.createGame(hostUid));
+      setActiveGame(created);
+      return created;
+    },
+    [hostLive, runLiveCommand, setActiveGame]
+  );
+
+  const saveAndOpenLobby = useCallback(
+    (
+      currentGame: Game,
+      accusationRewards: { successPoints: number; failurePoints: number; accusationLimit: number },
+      prizes: Prize[]
+    ) =>
+      runLiveCommand("openLobby", () =>
+        hostLive!.saveSetupAndOpenLobby(currentGame, {
+          ...accusationRewards,
+          prizes,
+        })
+      ),
+    [hostLive, runLiveCommand]
+  );
+
+  const startGame = useCallback(
+    (currentGame: Game) => runLiveCommand("start", () => hostLive!.startGame(currentGame)),
+    [hostLive, runLiveCommand]
+  );
+
+  const kickPlayer = useCallback(
+    (currentGame: Game, playerId: string) =>
+      runLiveCommand(`kick:${playerId}`, () => hostLive!.kickPlayer(currentGame, playerId)),
+    [hostLive, runLiveCommand]
+  );
+
+  const reissuePlayer = useCallback(
+    (currentGame: Game, playerId: string) =>
+      runLiveCommand(`reissue:${playerId}`, () => hostLive!.reissuePlayer(currentGame, playerId)),
+    [hostLive, runLiveCommand]
+  );
+
   return {
     auth,
     gameState,
@@ -224,6 +265,11 @@ export function useHostLive() {
     busyAction,
     setActiveGame,
     signOut,
+    createGame,
+    saveAndOpenLobby,
+    startGame,
+    kickPlayer,
+    reissuePlayer,
     approveSubmission,
     rejectSubmission,
     pauseGame,

@@ -11,14 +11,19 @@ import {
 import type { FirebaseClients } from "../client";
 import {
   adjustHostPlayerScore,
+  configureHostAccusationRewards,
+  configureHostPrizes,
+  createHostGame,
   endHostInProgress,
   findGameForHost,
+  openHostLobby,
   pauseHostGame,
   resumeHostGame,
+  startHostGame,
   subscribeHostGame,
 } from "../games/repository";
 import { subscribeCatalog } from "../missions/repository";
-import { subscribePlayers } from "../players/repository";
+import { kickPlayer, reissuePlayerAccess, subscribePlayers } from "../players/repository";
 import { approveHostSubmission, rejectHostSubmission, subscribeSubmissions } from "../submissions/repository";
 
 export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): HostLiveGateway {
@@ -33,6 +38,26 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
     completeEmailSignInLink: (email, link) => completeHostEmailLinkSignIn(auth, email, link),
     signOut: () => signOut(auth),
     findGameForHost: (hostUid) => findGameForHost(db, hostUid),
+    createGame: (hostUid) => createHostGame(db, { hostUid }),
+    saveSetupAndOpenLobby: async (game, input) => {
+      const withRewards = await configureHostAccusationRewards(db, game, {
+        successPoints: input.successPoints,
+        failurePoints: input.failurePoints,
+        accusationLimit: input.accusationLimit,
+      });
+      const withPrizes = await configureHostPrizes(db, withRewards, input.prizes);
+      return openHostLobby(db, withPrizes);
+    },
+    startGame: async (game) => {
+      const result = await startHostGame(db, game);
+      return result.game;
+    },
+    kickPlayer: async (game, playerId) => {
+      await kickPlayer(db, game, playerId);
+    },
+    reissuePlayer: async (game, playerId) => {
+      await reissuePlayerAccess(db, game, playerId);
+    },
     subscribeGame: (gameId, onGame) => subscribeHostGame(db, gameId, onGame),
     subscribePlayers: (gameId, onPlayers) => subscribePlayers(db, gameId, onPlayers),
     subscribeCatalog: (gameId, onCatalog) => subscribeCatalog(db, gameId, onCatalog),
