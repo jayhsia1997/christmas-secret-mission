@@ -15,7 +15,8 @@ type Props = {
   selfId: string;
   locale: AppLocale;
   busy: boolean;
-  onAccuse: (accused: Player, mission: CatalogMission) => Promise<void>;
+  accusing: boolean;
+  onAccuse: (accused: Player, mission: CatalogMission) => Promise<boolean>;
 };
 
 /** Existing functional Accusation + Mission Catalog panel retained until #41 redesigns Accusations. */
@@ -27,6 +28,7 @@ export function PlayerAccusationLegacyPanel({
   selfId,
   locale,
   busy,
+  accusing,
   onAccuse,
 }: Props) {
   const { paused, accusationSuccessPoints, accusationFailurePoints, accusationLimit } = game;
@@ -77,10 +79,12 @@ export function PlayerAccusationLegacyPanel({
     if (!accused || !catalogMission) {
       return;
     }
-    await onAccuse(accused, catalogMission);
-    setAccusedId("");
-    setMissionId("");
-    setMissionQuery("");
+    const ok = await onAccuse(accused, catalogMission);
+    if (ok) {
+      setAccusedId("");
+      setMissionId("");
+      setMissionQuery("");
+    }
   }
 
   return (
@@ -179,7 +183,7 @@ export function PlayerAccusationLegacyPanel({
               onClick={() => void handleAccuse()}
               className="w-full rounded bg-[var(--tertiary)] px-3 py-2 text-sm font-semibold text-[var(--on-tertiary)] disabled:opacity-60"
             >
-              {busy ? t("player.play.accusing") : t("player.play.accuse")}
+              {accusing ? t("player.play.accusing") : t("player.play.accuse")}
             </button>
           </div>
         )}

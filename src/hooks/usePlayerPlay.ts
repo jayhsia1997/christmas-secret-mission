@@ -3,15 +3,35 @@ import { useAppServices } from "../app/services";
 import type { Accusation, Game, GameMission, Player, Submission } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
+type ScopedList<T> = {
+  scope: string;
+  items: T[];
+};
+
+const EMPTY_CATALOG: CatalogMission[] = [];
+const EMPTY_MISSIONS: GameMission[] = [];
+const EMPTY_SUBMISSIONS: Submission[] = [];
+const EMPTY_ACCUSATIONS: Accusation[] = [];
+
 export function usePlayerPlay(gameId: string | null, player: Player | null) {
   const { playerPlay } = useAppServices();
   const playerId = player?.id ?? null;
   const playerUid = player?.uid ?? null;
 
-  const [catalog, setCatalog] = useState<CatalogMission[]>([]);
-  const [missions, setMissions] = useState<GameMission[]>([]);
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [accusations, setAccusations] = useState<Accusation[]>([]);
+  const catalogScope = gameId ?? "";
+  const missionsScope = gameId && playerId ? `${gameId}:${playerId}` : "";
+  const uidScope = gameId && playerUid ? `${gameId}:${playerUid}` : "";
+
+  const [catalogState, setCatalogState] = useState<ScopedList<CatalogMission>>({ scope: "", items: EMPTY_CATALOG });
+  const [missionsState, setMissionsState] = useState<ScopedList<GameMission>>({ scope: "", items: EMPTY_MISSIONS });
+  const [submissionsState, setSubmissionsState] = useState<ScopedList<Submission>>({
+    scope: "",
+    items: EMPTY_SUBMISSIONS,
+  });
+  const [accusationsState, setAccusationsState] = useState<ScopedList<Accusation>>({
+    scope: "",
+    items: EMPTY_ACCUSATIONS,
+  });
   const [submittingMissionId, setSubmittingMissionId] = useState<string | null>(null);
   const [accusationsBusy, setAccusationsBusy] = useState(false);
 
@@ -19,29 +39,35 @@ export function usePlayerPlay(gameId: string | null, player: Player | null) {
     if (!gameId || !playerPlay) {
       return;
     }
-    return playerPlay.subscribeCatalog(gameId, setCatalog);
-  }, [gameId, playerPlay]);
+    return playerPlay.subscribeCatalog(gameId, (items) => setCatalogState({ scope: catalogScope, items }));
+  }, [gameId, catalogScope, playerPlay]);
 
   useEffect(() => {
     if (!gameId || !playerId || !playerPlay) {
       return;
     }
-    return playerPlay.subscribePlayerMissions(gameId, playerId, setMissions);
-  }, [gameId, playerId, playerPlay]);
+    return playerPlay.subscribePlayerMissions(gameId, playerId, (items) =>
+      setMissionsState({ scope: missionsScope, items })
+    );
+  }, [gameId, playerId, missionsScope, playerPlay]);
 
   useEffect(() => {
     if (!gameId || !playerUid || !playerPlay) {
       return;
     }
-    return playerPlay.subscribeSubmissions(gameId, playerUid, setSubmissions);
-  }, [gameId, playerUid, playerPlay]);
+    return playerPlay.subscribeSubmissions(gameId, playerUid, (items) =>
+      setSubmissionsState({ scope: uidScope, items })
+    );
+  }, [gameId, playerUid, uidScope, playerPlay]);
 
   useEffect(() => {
     if (!gameId || !playerUid || !playerPlay) {
       return;
     }
-    return playerPlay.subscribeAccusations(gameId, playerUid, setAccusations);
-  }, [gameId, playerUid, playerPlay]);
+    return playerPlay.subscribeAccusations(gameId, playerUid, (items) =>
+      setAccusationsState({ scope: uidScope, items })
+    );
+  }, [gameId, playerUid, uidScope, playerPlay]);
 
   const createSubmission = useCallback(
     async (game: Game, activePlayer: Player, mission: GameMission) => {
@@ -75,10 +101,10 @@ export function usePlayerPlay(gameId: string | null, player: Player | null) {
 
   const active = Boolean(gameId && playerId);
   return {
-    catalog: active ? catalog : [],
-    missions: active ? missions : [],
-    submissions: active ? submissions : [],
-    accusations: active ? accusations : [],
+    catalog: active && catalogState.scope === catalogScope ? catalogState.items : EMPTY_CATALOG,
+    missions: active && missionsState.scope === missionsScope ? missionsState.items : EMPTY_MISSIONS,
+    submissions: active && submissionsState.scope === uidScope ? submissionsState.items : EMPTY_SUBMISSIONS,
+    accusations: active && accusationsState.scope === uidScope ? accusationsState.items : EMPTY_ACCUSATIONS,
     submittingMissionId,
     submissionsBusy: submittingMissionId !== null,
     accusationsBusy,
