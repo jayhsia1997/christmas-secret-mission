@@ -6,6 +6,8 @@ export type CatalogDocument = {
   points: number;
   descriptionEn: string;
   descriptionZh: string;
+  /** True when pending/approved or voided; Players may read this without learning the holder. */
+  closed: boolean;
 };
 
 export type PlayerMissionDocument = {
@@ -19,6 +21,7 @@ export function toCatalogDocument(mission: GameMission): CatalogDocument {
     points: mission.points,
     descriptionEn: mission.descriptionEn,
     descriptionZh: mission.descriptionZh,
+    closed: false,
   };
 }
 
@@ -53,6 +56,8 @@ export type CatalogMission = {
   points: number;
   descriptionEn: string;
   descriptionZh: string;
+  /** True when pending/approved or voided; omit from Accusation picks. */
+  closed: boolean;
 };
 
 export function fromCatalogDocument(id: string, data: CatalogDocument): CatalogMission {
@@ -63,5 +68,6 @@ export function fromCatalogDocument(id: string, data: CatalogDocument): CatalogM
     points: data.points,
     descriptionEn: data.descriptionEn,
     descriptionZh: data.descriptionZh,
+    closed: data.closed === true,
   };
 }

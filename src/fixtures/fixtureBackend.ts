@@ -221,7 +221,17 @@ function buildMissionsForGame(players: Player[], selfUid: string): GameMission[]
   ];
 }
 
-function toCatalog(missions: GameMission[]): CatalogMission[] {
+function catalogClosed(mission: GameMission, submissions: Submission[]): boolean {
+  return (
+    mission.voided ||
+    submissions.some(
+      (submission) =>
+        submission.missionId === mission.id && (submission.status === "pending" || submission.status === "approved")
+    )
+  );
+}
+
+function toCatalog(missions: GameMission[], submissions: Submission[]): CatalogMission[] {
   return missions.map((mission) => ({
     id: mission.id,
     bankId: mission.bankId,
@@ -229,6 +239,7 @@ function toCatalog(missions: GameMission[]): CatalogMission[] {
     points: mission.points,
     descriptionEn: mission.descriptionEn,
     descriptionZh: mission.descriptionZh,
+    closed: catalogClosed(mission, submissions),
   }));
 }
 
@@ -974,7 +985,8 @@ export class FixtureBackend {
   };
 
   readonly playGateway: PlayerPlayGateway = {
-    subscribeCatalog: (gameId, onCatalog) => this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId)))),
+    subscribeCatalog: (gameId, onCatalog) =>
+      this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId), this.submissionsOf(gameId)))),
     subscribePlayerMissions: (gameId, playerId, onMissions) =>
       this.watch(() => onMissions(this.missionsOf(gameId).filter((mission) => mission.holderPlayerId === playerId))),
     subscribeAllPlayerMissions: (gameId, playerIds, onMissions) =>
@@ -1056,6 +1068,7 @@ export class FixtureBackend {
           game: liveGame,
           players: this.playersOf(game.id),
           missions: this.missionsOf(game.id),
+          submissions: this.submissionsOf(game.id),
           accusations: this.accusationsOf(game.id),
         },
         {
@@ -1074,6 +1087,7 @@ export class FixtureBackend {
           game: liveGame,
           players: created.players,
           missions: created.missions,
+          submissions: this.submissionsOf(game.id),
           accusations: created.accusations,
         },
         { type: "ResolveAccusation", accusationId }
@@ -1293,7 +1307,8 @@ export class FixtureBackend {
     },
     subscribeGame: (gameId, onGame) => this.watch(() => onGame(this.game(gameId))),
     subscribePlayers: (gameId, onPlayers) => this.watch(() => onPlayers(this.playersOf(gameId))),
-    subscribeCatalog: (gameId, onCatalog) => this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId)))),
+    subscribeCatalog: (gameId, onCatalog) =>
+      this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId), this.submissionsOf(gameId)))),
     subscribeAllPlayerMissions: (gameId, playerIds, onMissions) =>
       this.watch(() => {
         if (playerIds.length === 0) {

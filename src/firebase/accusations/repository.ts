@@ -12,8 +12,7 @@ import { applyAccusationCommand } from "../../domain/game/applyAccusationCommand
 import type { Accusation, Game, GameMission, Player } from "../../domain/game/types";
 import { appendActivityLogAction } from "../activityLog/repository";
 import { fromGameDocument, type GameDocument } from "../games/mapGame";
-import type { CatalogMission } from "../missions/mapMission";
-import { type CatalogDocument } from "../missions/mapMission";
+import { fromCatalogDocument, type CatalogDocument, type CatalogMission } from "../missions/mapMission";
 import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
 import { fromAccusationDocument, toAccusationDocument, type AccusationDocument } from "./mapAccusation";
 
@@ -69,7 +68,8 @@ function catalogAsMission(catalog: CatalogMission): GameMission {
     descriptionEn: catalog.descriptionEn,
     descriptionZh: catalog.descriptionZh,
     holderPlayerId: "",
-    voided: false,
+    // Catalog.closed covers pending/approved Submissions and voided without exposing holders.
+    voided: catalog.closed,
   };
 }
 
@@ -110,11 +110,7 @@ export async function createPlayerAccusation(
     if (!catalogSnap.exists()) {
       throw new Error("Mission is not in the Catalog");
     }
-    const catalogData = catalogSnap.data() as CatalogDocument;
-    const catalogMission: CatalogMission = {
-      id: catalogSnap.id,
-      ...catalogData,
-    };
+    const catalogMission = fromCatalogDocument(catalogSnap.id, catalogSnap.data() as CatalogDocument);
 
     const slotSnaps = await Promise.all(
       Array.from({ length: liveGame.accusationLimit }, (_, slot) =>
@@ -135,6 +131,7 @@ export async function createPlayerAccusation(
         game: liveGame,
         players: [liveAccuser, liveAccused],
         missions: [catalogAsMission(catalogMission)],
+        submissions: [],
         accusations: knownAccusations,
       },
       {
@@ -200,6 +197,7 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
         game: liveGame,
         players: [liveAccuser],
         missions: [assumedHeld],
+        submissions: [],
         accusations: [existing],
       },
       { type: "UpholdAccusation", accusationId: pending.id }
@@ -221,6 +219,10 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
       score: liveAccuser.score + liveGame.accusationSuccessPoints,
     });
     tx.update(playerMissionRef(db, game.id, existing.accusedPlayerId, existing.missionId), { voided: true });
+    const catalogSnap = await tx.get(catalogRef(db, game.id, existing.missionId));
+    if (catalogSnap.exists() && (catalogSnap.data() as CatalogDocument).closed !== true) {
+      tx.update(catalogRef(db, game.id, existing.missionId), { closed: true });
+    }
     appendActivityLogAction(tx, db, game.id, {
       type: "UpholdAccusation",
       accusationId: upheld.id,
@@ -267,8 +269,10 @@ async function finalizeFailedAccusation(db: Firestore, game: Game, pending: Accu
             points: 0,
             descriptionEn: "",
             descriptionZh: "",
+            closed: false,
           }),
         ],
+        submissions: [],
         accusations: [existing],
       },
       { type: "DismissAccusation", accusationId: pending.id }
