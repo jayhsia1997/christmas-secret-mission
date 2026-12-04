@@ -1,40 +1,28 @@
-import type { PresetAvatarId } from "../domain/game/avatars";
+import { resolvePresetAvatarId } from "../domain/game/avatars";
 import { Icon } from "./Icon";
-import { PRESET_AVATAR_ICONS } from "./presetAvatarIcons";
-
-const TONES: Record<PresetAvatarId, string> = {
-  holly: "bg-[var(--primary-container)] text-[var(--on-primary-container)]",
-  bell: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
-  gift: "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]",
-  tree: "bg-[var(--surface-container-high)] text-[var(--on-surface)]",
-  star: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
-  candle: "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]",
-  mitten: "bg-[var(--primary-container)] text-[var(--on-primary-container)]",
-  sled: "bg-[var(--surface-container-high)] text-[var(--on-surface)]",
-};
-
-function isKnown(avatarId: string): avatarId is PresetAvatarId {
-  return avatarId in PRESET_AVATAR_ICONS;
-}
+import { PRESET_AVATAR_IMAGES } from "./presetAvatarImages";
 
 type Props = {
   avatarId: string;
-  /** Evergreen fill used for the viewer's own seat. */
   emphasized?: boolean;
+  size?: "sm" | "md" | "lg";
 };
 
-/** Round tonal avatar showing the preset's icon. Decorative: pair it with the Player's name. */
-export function PresetAvatar({ avatarId, emphasized }: Props) {
-  const known = isKnown(avatarId);
-  const tone = emphasized
-    ? "bg-[var(--primary)] text-[var(--on-primary)]"
-    : known
-      ? TONES[avatarId]
-      : "bg-[var(--surface-container-high)] text-[var(--on-surface)]";
+/** Decorative: the surrounding UI supplies the Player or avatar name. */
+export function PresetAvatar({ avatarId, emphasized, size = "md" }: Props) {
+  const id = resolvePresetAvatarId(avatarId);
+  const dim = size === "lg" ? "h-12 w-12" : size === "sm" ? "h-8 w-8" : "h-9 w-9";
 
   return (
-    <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tone}`}>
-      <Icon name={known ? PRESET_AVATAR_ICONS[avatarId] : "person"} className="text-[20px]" />
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--surface-container-high)] ${dim} ${emphasized ? "ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--surface)]" : ""}`}
+    >
+      {id ? (
+        <img src={PRESET_AVATAR_IMAGES[id]} alt="" width={256} height={256} className="h-full w-full object-cover" />
+      ) : (
+        <Icon name="person" className="text-[20px] text-[var(--on-surface)]" />
+      )}
     </span>
   );
 }

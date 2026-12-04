@@ -265,7 +265,7 @@ service cloud.firestore {
     }
 
     function validPresetAvatar(avatarId) {
-      return avatarId in ['holly', 'bell', 'gift', 'tree', 'star', 'candle', 'mitten', 'sled'];
+      return avatarId in ['santa', 'mrs-claus', 'reindeer', 'snowman', 'elf', 'polar-bear', 'penguin', 'fox', 'cat', 'dog', 'rabbit', 'owl', 'gingerbread', 'tree', 'nutcracker', 'angel', 'robin', 'mouse', 'hot-chocolate', 'star'];
     }
 
     function uidLockPath(gameId, uid) {

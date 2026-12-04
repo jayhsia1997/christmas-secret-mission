@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
-import { PRESET_AVATAR_ICONS } from "../../components/presetAvatarIcons";
+import { PresetAvatar } from "../../components/PresetAvatar";
 import { PRESET_AVATAR_IDS } from "../../domain/game/avatars";
 import { entryCard, entryHint, entryInput, entryLabel, entryLabelSm, entryPrimaryButton } from "./entryStyles";
 import { EntryAlert } from "./EntryAlert";
@@ -77,7 +77,7 @@ export function PlayerProfileForm({ gameCode, busy, onSubmit }: Props) {
                   onChange={() => setAvatarId(id)}
                   className="absolute inset-0 m-0 cursor-pointer opacity-0"
                 />
-                <Icon name={PRESET_AVATAR_ICONS[id]} className="text-[20px]" />
+                <PresetAvatar avatarId={id} size="lg" />
                 <span className={`text-center ${entryLabelSm}`}>{t(`player.avatars.${id}.label`)}</span>
               </label>
             ))}

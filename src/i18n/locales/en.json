@@ -257,7 +257,7 @@
         "nickname": "Your party nickname",
         "nicknamePlaceholder": "e.g. Elf Kevin",
         "nicknameHint": "Use a name people will recognise—it's who they'll accuse.",
-        "avatar": "Choose your badge",
+        "avatar": "Choose your avatar",
         "submit": "Join the Lobby",
         "joining": "Joining the Lobby…"
       },
@@ -373,37 +373,65 @@
       "intro": "Final leaderboard and Prize winners."
     },
     "avatars": {
-      "holly": {
-        "label": "Holly",
-        "glyph": "Holly"
+      "santa": {
+        "label": "Santa"
       },
-      "bell": {
-        "label": "Bell",
-        "glyph": "Bell"
+      "mrs-claus": {
+        "label": "Mrs Claus"
       },
-      "gift": {
-        "label": "Gift",
-        "glyph": "Gift"
+      "reindeer": {
+        "label": "Reindeer"
+      },
+      "snowman": {
+        "label": "Snowman"
+      },
+      "elf": {
+        "label": "Elf"
+      },
+      "polar-bear": {
+        "label": "Polar bear"
+      },
+      "penguin": {
+        "label": "Penguin"
+      },
+      "fox": {
+        "label": "Fox"
+      },
+      "cat": {
+        "label": "Cat"
+      },
+      "dog": {
+        "label": "Dog"
+      },
+      "rabbit": {
+        "label": "Rabbit"
+      },
+      "owl": {
+        "label": "Owl"
+      },
+      "gingerbread": {
+        "label": "Gingerbread"
       },
       "tree": {
-        "label": "Tree",
-        "glyph": "Tree"
+        "label": "Christmas tree"
+      },
+      "nutcracker": {
+        "label": "Nutcracker"
+      },
+      "angel": {
+        "label": "Angel"
+      },
+      "robin": {
+        "label": "Robin"
+      },
+      "mouse": {
+        "label": "Mouse"
+      },
+      "hot-chocolate": {
+        "label": "Hot chocolate"
       },
       "star": {
-        "label": "Star",
-        "glyph": "Star"
-      },
-      "candle": {
-        "label": "Candle",
-        "glyph": "Candle"
-      },
-      "mitten": {
-        "label": "Mitten",
-        "glyph": "Mitten"
-      },
-      "sled": {
-        "label": "Sled",
-        "glyph": "Sled"
+        "label": "Star"
       }
     }
   },
