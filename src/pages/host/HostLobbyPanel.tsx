@@ -159,7 +159,7 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReiss
             <button
               type="button"
               onClick={() => setManagingRoster((current) => !current)}
-              className="text-xs font-semibold text-[var(--primary)]"
+              className={`border-0 bg-transparent p-0 ${entryLabelSm} text-[var(--primary)]`}
             >
               {managingRoster ? t("host.lobby.doneManaging") : t("host.lobby.manageRoster")}
             </button>
@@ -171,7 +171,11 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReiss
             {t("host.lobby.waiting")}
           </p>
         ) : managingRoster ? (
-          <ul aria-labelledby={playersHeadingId} className="flex flex-col gap-3">
+          <ul
+            key="manage"
+            aria-labelledby={playersHeadingId}
+            className="host-lobby-roster m-0 flex list-none flex-col gap-3 p-0"
+          >
             {players.map((player) => (
               <li key={player.id} className={`${entryCard} gap-3`}>
                 <div className="flex items-center gap-3">
@@ -216,8 +220,9 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReiss
           </ul>
         ) : (
           <div
+            key="preview"
             aria-labelledby={playersHeadingId}
-            className="flex flex-wrap gap-2 rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3"
+            className="host-lobby-roster flex flex-wrap gap-2 rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3"
           >
             {players.slice(0, PREVIEW_CHIP_LIMIT).map((player) => (
               <span
