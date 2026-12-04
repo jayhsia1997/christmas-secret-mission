@@ -40,7 +40,6 @@ export function PlayerPage() {
   const revealGameId = state.status === "inReveal" ? state.game.id : null;
   const revealPlayerIds = state.status === "inReveal" ? state.players.map((player) => player.id) : [];
   const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<{ uid: string; message: string } | null>(null);
 
   function onSubmitCode(code: string) {
@@ -137,6 +136,7 @@ export function PlayerPage() {
     return (
       <section className="mx-auto w-full max-w-md">
         <PlayerMissionsView
+          key={`${inProgressGame.id}:${inProgressSelf.id}`}
           game={inProgressGame}
           self={inProgressSelf}
           missions={missions}
@@ -146,22 +146,12 @@ export function PlayerPage() {
           players={state.players}
           busy={busy || submissionsBusy || accusationsBusy}
           submittingMissionId={submittingMissionId}
-          actionError={actionError}
+          accusing={accusationsBusy}
           onSubmit={async (mission: GameMission) => {
-            setActionError(null);
-            try {
-              await createSubmission(inProgressGame, inProgressSelf, mission);
-            } catch (error) {
-              setActionError(error instanceof Error ? error.message : String(error));
-            }
+            await createSubmission(inProgressGame, inProgressSelf, mission);
           }}
           onAccuse={async (accused: Player, catalogMission: CatalogMission) => {
-            setActionError(null);
-            try {
-              await createAccusation(inProgressGame, inProgressSelf, accused, catalogMission);
-            } catch (error) {
-              setActionError(error instanceof Error ? error.message : String(error));
-            }
+            await createAccusation(inProgressGame, inProgressSelf, accused, catalogMission);
           }}
         />
       </section>

@@ -1,5 +1,14 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, fixtureControls, test } from "./support";
+
+async function expectClearsBottomNav(page: Page, lastCard: Locator, bottomNav: Locator) {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const lastCardBox = await lastCard.boundingBox();
+  const bottomNavBox = await bottomNav.boundingBox();
+  expect(lastCardBox).not.toBeNull();
+  expect(bottomNavBox).not.toBeNull();
+  expect(lastCardBox!.y + lastCardBox!.height).toBeLessThanOrEqual(bottomNavBox!.y);
+}
 
 const EASY_EN = "Get another Player to hand you a drink or snack without directly asking for it.";
 const MEDIUM_EN =
@@ -182,15 +191,30 @@ test("handles busy, pending, approved, rejected/retry, error, voided, and paused
   await fixture.click("Reject pending Submission");
   await expect(mediumCard).toContainText("Rejected");
   await expect(mediumCard).toContainText("Rejected by Host — you can try again");
+
+  // Failed retry keeps Rejected state without premature pending feedback.
+  await fixture.setOutcome("Submission command", "fail");
+  await mediumCard.getByRole("button", { name: "Submit again" }).click();
+  await expect(page.getByRole("alert")).toContainText("simulated network failure");
+  await expect(mediumCard).toContainText("Rejected");
+  await expect(mediumCard.getByRole("button", { name: "Submit again" })).toBeEnabled();
+
+  await fixture.setOutcome("Submission command", "succeed");
   await mediumCard.getByRole("button", { name: "Submit again" }).click();
   await expect(mediumCard).toContainText("Pending Host");
 
-  // Error keeps the Mission eligible without claiming success.
+  // Error keeps the Mission eligible without claiming success, and clears on destination switch.
   await fixture.setOutcome("Submission command", "fail");
   await hardCard.getByRole("button", { name: "Reveal Mission" }).click();
   await hardCard.getByRole("button", { name: "Submit completion" }).click();
   await expect(page.getByRole("alert")).toContainText("simulated network failure");
   await expect(hardCard).toContainText("Ready to submit");
+
+  const bottomNav = page.getByRole("navigation", { name: "Player navigation" });
+  await bottomNav.getByRole("button", { name: "Reveal" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await bottomNav.getByRole("button", { name: "Missions" }).click();
+  await hardCard.getByRole("button", { name: "Reveal Mission" }).click();
 
   // Pause retains screen, explains pause, and disables submission.
   await fixture.setOutcome("Submission command", "succeed");
@@ -207,6 +231,37 @@ test("handles busy, pending, approved, rejected/retry, error, voided, and paused
   await expect(hardCard.getByRole("button", { name: "Submit completion" })).toHaveCount(0);
 });
 
+test("preserves Accusation flow via bottom nav, retains screen on pause, and follows Results phase", async ({
+  page,
+}) => {
+  await startInProgress(page);
+  const fixture = fixtureControls(page);
+  const bottomNav = page.getByRole("navigation", { name: "Player navigation" });
+
+  await bottomNav.getByRole("button", { name: "Accuse" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Make an Accusation" })).toBeVisible();
+  await expect(page.getByText("3 / 3 left")).toBeVisible();
+
+  const accuseSubmitButton = page.getByRole("button", { name: "Accuse", exact: true }).first();
+  await page.getByRole("button", { name: "Mia Chen" }).click();
+  await page.getByRole("button", { name: EASY_EN }).click();
+  await accuseSubmitButton.click();
+  await expect(page.getByText("2 / 3 left")).toBeVisible();
+
+  // Pause retains the Accuse screen, shows the pause notice, and disables Accusation controls.
+  await fixture.setPaused(true);
+  await expect(page.getByRole("heading", { level: 1, name: "Make an Accusation" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Host paused the Game" })).toBeVisible();
+  await expect(accuseSubmitButton).toBeDisabled();
+  await fixture.setPaused(false);
+
+  // Authoritative transition to Results replaces the In Progress shell with final rankings.
+  await bottomNav.getByRole("button", { name: "Reveal" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Reveal hasn't started yet" })).toBeVisible();
+  await fixture.setPhase("Results");
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
+});
+
 test("mobile layout keeps long bilingual text readable and clears the fixed bottom navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startInProgress(page);
@@ -221,12 +276,11 @@ test("mobile layout keeps long bilingual text readable and clears the fixed bott
   expect(overflow).toBe(false);
 
   // Scroll to bottom and confirm the last Mission card clears the fixed bottom navigation bar.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const lastCardBox = await page.getByRole("article", { name: "Hard Mission" }).boundingBox();
-  const bottomNavBox = await page.getByRole("navigation", { name: "Player navigation" }).boundingBox();
-  expect(lastCardBox).not.toBeNull();
-  expect(bottomNavBox).not.toBeNull();
-  expect(lastCardBox!.y + lastCardBox!.height).toBeLessThanOrEqual(bottomNavBox!.y);
+  await expectClearsBottomNav(
+    page,
+    page.getByRole("article", { name: "Hard Mission" }),
+    page.getByRole("navigation", { name: "Player navigation" })
+  );
 
   // Only the global header stays pinned; the page-local Player header scrolls away.
   await expect(page.getByRole("banner")).toBeInViewport();
@@ -255,12 +309,17 @@ test.describe("Traditional Chinese", () => {
     await mediumCard.getByRole("button", { name: "點擊查看秘密任務" }).click();
     await expect(mediumCard).toContainText(MEDIUM_ZH);
 
+    const hardCard = page.getByRole("article", { name: "困難 Mission" });
+    await hardCard.getByRole("button", { name: "點擊查看秘密任務" }).click();
+
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
     );
     expect(overflow).toBe(false);
 
     const bottomNav = page.getByRole("navigation", { name: "玩家導覽列" });
+    await expectClearsBottomNav(page, hardCard, bottomNav);
+
     await bottomNav.getByRole("button", { name: "揭曉排行" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "尚未進入揭曉階段" })).toBeVisible();
   });

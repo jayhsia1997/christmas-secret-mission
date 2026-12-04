@@ -25,7 +25,7 @@ type Props = {
   players: Player[];
   busy: boolean;
   submittingMissionId: string | null;
-  actionError: string | null;
+  accusing: boolean;
   onSubmit: (mission: GameMission) => Promise<void>;
   onAccuse: (accused: Player, mission: CatalogMission) => Promise<void>;
 };
@@ -48,7 +48,7 @@ export function PlayerMissionsView({
   players,
   busy,
   submittingMissionId,
-  actionError,
+  accusing,
   onSubmit,
   onAccuse,
 }: Props) {
@@ -58,6 +58,7 @@ export function PlayerMissionsView({
   const [destination, setDestination] = useState<PlayerDestination>("missions");
   const [revealedIds, setRevealedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const concealAll = useCallback(() => {
@@ -107,8 +108,28 @@ export function PlayerMissionsView({
   function handleSelectDestination(next: PlayerDestination) {
     if (next !== destination) {
       concealAll();
+      setActionError(null);
       setDestination(next);
     }
+  }
+
+  async function runAction(work: () => Promise<void>): Promise<boolean> {
+    setActionError(null);
+    try {
+      await work();
+      return true;
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : String(error));
+      return false;
+    }
+  }
+
+  async function handleSubmitMission(mission: GameMission) {
+    await runAction(() => onSubmit(mission));
+  }
+
+  async function handleCreateAccusation(accused: Player, catalogMission: CatalogMission): Promise<boolean> {
+    return runAction(() => onAccuse(accused, catalogMission));
   }
 
   function revealMission(missionId: string) {
@@ -218,7 +239,7 @@ export function PlayerMissionsView({
                   submittingThis={submittingMissionId === mission.id}
                   onReveal={() => revealMission(mission.id)}
                   onHide={() => hideMission(mission.id)}
-                  onSubmit={onSubmit}
+                  onSubmit={handleSubmitMission}
                 />
               ))}
             </div>
@@ -235,7 +256,8 @@ export function PlayerMissionsView({
           selfId={self.id}
           locale={locale}
           busy={busy}
-          onAccuse={onAccuse}
+          accusing={accusing}
+          onAccuse={handleCreateAccusation}
         />
       ) : null}
 

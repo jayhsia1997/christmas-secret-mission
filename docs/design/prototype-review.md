@@ -77,11 +77,11 @@ Known limits:
 - The Lobby no longer shows the frozen rules card; the same values are in the help (?) sheet, and the Lobby banner says Missions appear when the Host starts.
 - Join errors from the backend (for example "Nickname is already taken") are shown as the backend's English message, as before.
 
-## Player concealed missions (#35) — Stitch `_2`
+## Player concealed missions (#35 / #40) — Stitch `_2`
 
-Status: prototype ready for owner review. Not yet accepted.
+Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted; #40 verified).
 
-States to review in both languages on a phone-sized window (`390×844`): three concealed Mission cards (Easy / Medium / Hard) with visible Difficulty, points, and status; independent reveal and manual conceal; conceal-all on bottom-nav switch, route navigation, and browser document visibility loss; eligible Submission, busy ("Submitting…"), pending, approved (+Score update), rejected + retry, voided, submission error, paused Game, long bilingual Mission text, Accusations destination (legacy functional UI), and Reveal/Results waiting state before Reveal.
+States verified in both languages on a phone-sized window (`390×844`): three concealed Mission cards (Easy / Medium / Hard) with visible Difficulty, points, and status; independent reveal and manual conceal; conceal-all on bottom-nav switch, route navigation, and browser document visibility loss; eligible Submission, busy ("Submitting…"), pending, approved (+Score update), rejected + failed/successful retry, voided, submission error & destination-switch error reset, paused Game across Missions and Accusations, long bilingual Mission text, fixed bottom-nav clearance in both locales, Accusations destination (preserved legacy functional UI), Reveal/Results waiting state before Reveal, and authoritative Reveal/Results transitions.
 
 Intentional deviations from Stitch:
 
