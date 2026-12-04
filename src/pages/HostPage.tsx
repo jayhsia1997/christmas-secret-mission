@@ -4,7 +4,6 @@ import { useAppServices } from "../app/services";
 import { Icon } from "../components/Icon";
 import type { Prize, PrizeRecipient } from "../domain/game/types";
 import { firebaseInit } from "../firebase/client";
-import { useGamePlayers } from "../hooks/useGamePlayers";
 import { useHostGame } from "../hooks/useHostGame";
 import { useHostLive } from "../hooks/useHostLive";
 import { useRevealMissions } from "../hooks/useRevealMissions";
@@ -27,10 +26,14 @@ export function HostPage() {
     submissions,
     accusations,
     activityLog,
-    busy: liveBusy,
+    busy,
     busyAction,
-    setActiveGame,
     signOut: hostSignOut,
+    createGame,
+    saveAndOpenLobby,
+    startGame,
+    kickPlayer,
+    reissuePlayer,
     approveSubmission,
     rejectSubmission,
     pauseGame,
@@ -46,17 +49,7 @@ export function HostPage() {
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.uid : null;
-  const {
-    busy: lifecycleBusy,
-    createGame,
-    savePrizes,
-    saveAccusationRewards,
-    openLobby,
-    startGame,
-    showResults,
-  } = useHostGame(firebaseInit.ok ? hostUid : null, { subscribe: false });
-  const lobbyGameId = state.status === "ready" && state.game?.phase === "Lobby" ? state.game.id : null;
-  const { busy: playersBusy, kick, reissue } = useGamePlayers(firebaseInit.ok ? lobbyGameId : null);
+  const { showResults } = useHostGame(firebaseInit.ok ? hostUid : null, { subscribe: false });
   const revealResultsGameId =
     state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
       ? state.game.id
@@ -73,8 +66,7 @@ export function HostPage() {
   const phase = state.status === "ready" ? state.game?.phase : undefined;
   const hideHostChrome =
     phase === "Setup" || phase === "Lobby" || phase === "InProgress" || phase === "Reveal" || phase === "Results";
-  const showCompactSignOut = phase === "Setup" || phase === "Lobby";
-  const busy = liveBusy || lifecycleBusy;
+  const wideHostLayout = phase === "Lobby" || phase === "InProgress";
 
   useEffect(() => {
     if (!hostLive || !hostLive.isEmailSignInLink()) {
@@ -109,9 +101,11 @@ export function HostPage() {
 
   async function onCreateGame() {
     setActionError(null);
+    if (!hostUid) {
+      return;
+    }
     try {
-      const created = await createGame();
-      setActiveGame(created);
+      await createGame(hostUid);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
     }
@@ -122,9 +116,7 @@ export function HostPage() {
     if (state.status !== "ready" || !state.game) {
       return;
     }
-    const withRewards = await saveAccusationRewards(accusationRewards, state.game);
-    const withPrizes = await savePrizes(prizes, withRewards);
-    await openLobby(withPrizes);
+    await saveAndOpenLobby(state.game, accusationRewards, prizes);
   }
 
   async function onSignOut() {
@@ -141,7 +133,7 @@ export function HostPage() {
   }
 
   return (
-    <section className={`page host-flow mx-auto w-full ${phase === "InProgress" ? "max-w-none" : "max-w-md"}`}>
+    <section className={`page host-flow mx-auto w-full ${wideHostLayout ? "max-w-none" : "max-w-md"}`}>
       {hideHostChrome ? null : (
         <header className="mb-6 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -166,17 +158,6 @@ export function HostPage() {
           <p className="player-entry__intro">{t("host.subtitle")}</p>
         </header>
       )}
-      {showCompactSignOut && auth.status === "signedIn" ? (
-        <div className="mb-3 flex justify-end">
-          <button
-            type="button"
-            onClick={() => void onSignOut()}
-            className="shrink-0 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-2 text-sm text-[var(--on-surface)]"
-          >
-            {t("host.auth.signOut")}
-          </button>
-        </div>
-      ) : null}
 
       {auth.status === "unconfigured" ? (
         <article role="status" className={`${entryCard} flex-row items-start gap-3`}>
@@ -270,6 +251,7 @@ export function HostPage() {
                 accusationLimit: state.game.accusationLimit,
               }}
               busy={busy}
+              onSignOut={() => void onSignOut()}
               onSaveAndOpenLobby={onSaveAndOpenLobby}
             />
           ) : null}
@@ -281,12 +263,13 @@ export function HostPage() {
                   <HostLobbyPanel
                     game={lobbyGame}
                     players={players}
-                    busy={busy || playersBusy}
+                    busy={busy}
+                    onSignOut={() => void onSignOut()}
                     onKick={async (playerId) => {
-                      await kick(lobbyGame, playerId);
+                      await kickPlayer(lobbyGame, playerId);
                     }}
                     onReissue={async (playerId) => {
-                      await reissue(lobbyGame, playerId);
+                      await reissuePlayer(lobbyGame, playerId);
                     }}
                     onStart={async () => {
                       setActionError(null);
@@ -308,7 +291,7 @@ export function HostPage() {
                     submissions={submissions}
                     accusations={accusations}
                     activityLog={activityLog}
-                    busy={busy || playersBusy}
+                    busy={busy}
                     busyAction={busyAction}
                     actionError={actionError}
                     onDismissError={() => setActionError(null)}
@@ -344,7 +327,7 @@ export function HostPage() {
                       players={players}
                       missions={revealResultsMissions}
                       activityLog={activityLog}
-                      busy={busy || playersBusy}
+                      busy={busy}
                       onShowResults={async (recipients: PrizeRecipient[]) => {
                         setActionError(null);
                         try {

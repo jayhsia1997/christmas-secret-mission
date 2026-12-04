@@ -1,6 +1,7 @@
 import type { HostLiveGateway, PlayerJoinGateway, PlayerPlayGateway, Unsubscribe } from "../app/services";
 import { activityLogEntriesFor } from "../domain/game/activityLogEntriesFor";
 import { applyAccusationCommand } from "../domain/game/applyAccusationCommand";
+import { applyCommand } from "../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
@@ -12,6 +13,7 @@ import type {
   Game,
   GameMission,
   GamePhase,
+  MissionBankEntry,
   Player,
   Submission,
 } from "../domain/game/types";
@@ -29,6 +31,8 @@ export type FixtureState = {
   uidCounter: number;
   hostAuthState: FixtureHostAuthMode;
   storedHostEmail: string | null;
+  /** Which Game `findGameForHost` returns for the signed-in fixture Host. */
+  hostActiveGameId: string | null;
   games: Game[];
   gameCodes: Record<string, string>;
   players: Record<string, Player[]>;
@@ -47,6 +51,8 @@ export const FIXTURE_LOBBY_CODE = "XMAS26";
 export const FIXTURE_IN_PROGRESS_CODE = "LATE42";
 export const FIXTURE_LOBBY_GAME_ID = "fixture-lobby";
 export const FIXTURE_IN_PROGRESS_GAME_ID = "fixture-in-progress";
+export const FIXTURE_SETUP_GAME_ID = "fixture-setup";
+export const FIXTURE_SETUP_CODE = "SETUP1";
 const STORAGE_KEY = "csm.fixture";
 
 export const FIXTURE_FAILURE_MESSAGE = "Fixture: simulated network failure";
@@ -358,11 +364,29 @@ function seedHostInProgressData() {
   return { players, missions, submissions, accusations, activityLog };
 }
 
+function fixtureMissionBank(playerCount: number): MissionBankEntry[] {
+  const templates = [...SELF_MISSION_TEMPLATES, ...OTHER_MISSION_TEMPLATES, ...HOST_EXTRA_MISSION_TEMPLATES];
+  const entries: MissionBankEntry[] = [];
+  for (let copy = 0; copy < Math.max(1, playerCount); copy += 1) {
+    for (const template of templates) {
+      entries.push({
+        id: `${template.bankId}-c${copy}`,
+        difficulty: template.difficulty,
+        points: template.points,
+        descriptionEn: template.descriptionEn,
+        descriptionZh: template.descriptionZh,
+      });
+    }
+  }
+  return entries;
+}
+
 export function seedFixtureState(): FixtureState {
   const hostData = seedHostInProgressData();
   return {
     uid: "device-1",
     uidCounter: 1,
+    hostActiveGameId: FIXTURE_IN_PROGRESS_GAME_ID,
     games: [
       fixtureGame(FIXTURE_LOBBY_GAME_ID, FIXTURE_LOBBY_CODE, "Lobby"),
       fixtureGame(FIXTURE_IN_PROGRESS_GAME_ID, FIXTURE_IN_PROGRESS_CODE, "InProgress"),
@@ -435,7 +459,10 @@ function readStoredState(storage: Storage | null): FixtureState | null {
     ) {
       return null;
     }
-    return parsed as FixtureState;
+    return {
+      ...(parsed as FixtureState),
+      hostActiveGameId: parsed.hostActiveGameId === undefined ? FIXTURE_IN_PROGRESS_GAME_ID : parsed.hostActiveGameId,
+    };
   } catch {
     return null;
   }
@@ -740,6 +767,47 @@ export class FixtureBackend {
     });
   }
 
+  /** Point the Host at a fresh Setup Game for Setup → Lobby → start journeys. */
+  jumpToHostSetup() {
+    const setupGame = fixtureGame(FIXTURE_SETUP_GAME_ID, FIXTURE_SETUP_CODE, "Setup");
+    const withoutSetup = this.state.games.filter((game) => game.id !== FIXTURE_SETUP_GAME_ID);
+    const remainingCodes = { ...this.state.gameCodes };
+    delete remainingCodes[FIXTURE_SETUP_CODE];
+    this.held = [];
+    this.update({
+      ...this.state,
+      hostAuthState: "signedIn",
+      hostActiveGameId: FIXTURE_SETUP_GAME_ID,
+      games: [...withoutSetup, setupGame],
+      gameCodes: { ...remainingCodes, [FIXTURE_SETUP_CODE]: FIXTURE_SETUP_GAME_ID },
+      players: { ...this.state.players, [FIXTURE_SETUP_GAME_ID]: [] },
+      missions: { ...this.state.missions, [FIXTURE_SETUP_GAME_ID]: [] },
+      submissions: { ...this.state.submissions, [FIXTURE_SETUP_GAME_ID]: [] },
+      accusations: { ...this.state.accusations, [FIXTURE_SETUP_GAME_ID]: [] },
+      activityLog: { ...this.state.activityLog, [FIXTURE_SETUP_GAME_ID]: [] },
+    });
+  }
+
+  /** Point the Host at the populated Lobby Game (`XMAS26`). */
+  jumpToHostLobby() {
+    this.held = [];
+    this.update({
+      ...this.state,
+      hostAuthState: "signedIn",
+      hostActiveGameId: FIXTURE_LOBBY_GAME_ID,
+    });
+  }
+
+  /** Restore the default Host Live Dashboard Game (`LATE42`). */
+  jumpToHostDashboard() {
+    this.held = [];
+    this.update({
+      ...this.state,
+      hostAuthState: "signedIn",
+      hostActiveGameId: FIXTURE_IN_PROGRESS_GAME_ID,
+    });
+  }
+
   addGuest(gameId: string) {
     const template = GUEST_POOL[this.state.nextGuestIndex % GUEST_POOL.length];
     const round = Math.floor(this.state.nextGuestIndex / GUEST_POOL.length);
@@ -1025,7 +1093,131 @@ export class FixtureBackend {
     },
     findGameForHost: async () => {
       await this.gate("hostLoad");
-      return this.game(FIXTURE_IN_PROGRESS_GAME_ID);
+      const activeId = this.state.hostActiveGameId;
+      return activeId ? (this.game(activeId) ?? null) : null;
+    },
+    createGame: async (hostUid) => {
+      await this.gate("hostAction");
+      const gameId = FIXTURE_SETUP_GAME_ID;
+      const gameCode = FIXTURE_SETUP_CODE;
+      const result = applyCommand(null, {
+        type: "CreateGame",
+        gameId,
+        hostUid,
+        gameCode,
+      });
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const withoutSetup = this.state.games.filter((game) => game.id !== gameId);
+      const codes = { ...this.state.gameCodes };
+      for (const [code, id] of Object.entries(codes)) {
+        if (id === gameId) {
+          delete codes[code];
+        }
+      }
+      this.update({
+        ...this.state,
+        hostActiveGameId: gameId,
+        games: [...withoutSetup, result.game],
+        gameCodes: { ...codes, [gameCode]: gameId },
+        players: { ...this.state.players, [gameId]: [] },
+        missions: { ...this.state.missions, [gameId]: [] },
+        submissions: { ...this.state.submissions, [gameId]: [] },
+        accusations: { ...this.state.accusations, [gameId]: [] },
+        activityLog: { ...this.state.activityLog, [gameId]: [] },
+      });
+      return result.game;
+    },
+    saveSetupAndOpenLobby: async (game, input) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const withRewards = applyCommand(liveGame, {
+        type: "ConfigureAccusationRewards",
+        successPoints: input.successPoints,
+        failurePoints: input.failurePoints,
+        accusationLimit: input.accusationLimit,
+      });
+      if (!withRewards.ok) {
+        throw new Error(withRewards.reason);
+      }
+      const withPrizes = applyCommand(withRewards.game, {
+        type: "ConfigurePrizes",
+        prizes: input.prizes,
+      });
+      if (!withPrizes.ok) {
+        throw new Error(withPrizes.reason);
+      }
+      const opened = applyCommand(withPrizes.game, { type: "OpenLobby" });
+      if (!opened.ok) {
+        throw new Error(opened.reason);
+      }
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? opened.game : item)),
+      });
+      return opened.game;
+    },
+    startGame: async (game) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const players = this.playersOf(game.id);
+      const result = applyCommand(liveGame, {
+        type: "StartGame",
+        players,
+        missionBank: fixtureMissionBank(players.length),
+      });
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        missions: { ...this.state.missions, [game.id]: result.missions ?? [] },
+      });
+      return result.game;
+    },
+    kickPlayer: async (game, playerId) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyPlayerCommand(
+        { game: liveGame, players: this.playersOf(game.id) },
+        { type: "KickPlayer", playerId }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+      });
+    },
+    reissuePlayer: async (game, playerId) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyPlayerCommand(
+        { game: liveGame, players: this.playersOf(game.id) },
+        { type: "ReissuePlayerAccess", playerId }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+      });
     },
     subscribeGame: (gameId, onGame) => this.watch(() => onGame(this.game(gameId))),
     subscribePlayers: (gameId, onPlayers) => this.watch(() => onPlayers(this.playersOf(gameId))),

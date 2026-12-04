@@ -1,9 +1,11 @@
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AvatarBadge } from "../../components/AvatarBadge";
+import { Icon } from "../../components/Icon";
+import { PresetAvatar } from "../../components/PresetAvatar";
 import { buildJoinUrl } from "../../domain/game/gameCode";
 import type { Game, Player } from "../../domain/game/types";
+import { entryCard, entryHint, entryLabelSm, entryPrimaryButton } from "../player/entryStyles";
 
 const PREVIEW_CHIP_LIMIT = 8;
 
@@ -11,13 +13,15 @@ type Props = {
   game: Game;
   players: Player[];
   busy?: boolean;
+  onSignOut?: () => void;
   onKick: (playerId: string) => Promise<void>;
   onReissue: (playerId: string) => Promise<void>;
   onStart: () => Promise<void>;
 };
 
-export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart }: Props) {
+export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReissue, onStart }: Props) {
   const { t } = useTranslation();
+  const playersHeadingId = useId();
   const joinUrl = buildJoinUrl(window.location.origin, game.gameCode);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
@@ -59,85 +63,98 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
   }
 
   return (
-    <section className="flex flex-col gap-6 pb-24">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-surface-variant)]">
-            {t("host.lobby.phaseEyebrow")}
-          </p>
-          <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">
-            {t("host.lobby.heading")}
-          </h2>
-          <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("host.lobby.intro")}</p>
+    <section className="flex flex-col gap-5 pb-28">
+      <header className="host-phase-status">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className={`${entryLabelSm} text-[var(--on-primary)]/85`}>{t("host.lobby.phaseEyebrow")}</span>
+          <h1 className="player-entry__headline text-[var(--on-primary)]">{t("host.lobby.heading")}</h1>
         </div>
-        <span className="shrink-0 rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
-          {t("host.lobby.waitingBadge")}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
+            {t("host.lobby.waitingBadge")}
+          </span>
+          {onSignOut ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label={t("host.auth.signOut")}
+              className="inline-flex h-9 items-center gap-1 rounded-md border-0 bg-[var(--primary-container)] px-2.5 text-xs font-semibold text-[var(--on-primary-container)]"
+            >
+              <Icon name="logout" className="text-[16px]" />
+              <span className="hidden sm:inline">{t("host.auth.signOut")}</span>
+            </button>
+          ) : null}
+        </div>
       </header>
 
-      <article className="flex flex-col items-center gap-4 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 text-center">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-[var(--on-surface-variant)]">{t("host.lobby.scanHint")}</span>
-          <span className="font-[family-name:var(--font-mono)] text-[22px] font-semibold tracking-[0.08em] text-[var(--primary)] tabular-nums">
-            {game.gameCode}
-          </span>
-        </div>
+      <p className="player-entry__intro">{t("host.lobby.intro")}</p>
 
-        <div className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
-          {qrDataUrl ? (
-            <img src={qrDataUrl} alt={t("host.lobby.qrAlt", { code: game.gameCode })} className="h-52 w-52" />
-          ) : qrError ? (
-            <p className="text-sm text-[var(--error)]" role="alert">
-              {qrError}
-            </p>
-          ) : (
-            <p className="text-sm text-[var(--on-surface-variant)]">{t("host.lobby.qrLoading")}</p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void copyJoinLink()}
-          className="inline-flex w-full items-center justify-center gap-2 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-2.5 text-sm font-semibold text-[var(--on-surface)]"
-        >
-          {copied ? t("host.lobby.copied") : t("host.lobby.copyLink")}
-        </button>
-        <p className="break-all text-xs text-[var(--on-surface-variant)]">{joinUrl}</p>
-      </article>
-
-      <section className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold text-[var(--on-surface)]">{t("host.lobby.rulesTitle")}</h3>
-        <article className="flex flex-col gap-3 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.missionsPerPlayer")}</span>
-            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
-              {t("host.lobby.missionsPerPlayerValue")}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <article className={`${entryCard} items-center text-center`}>
+          <div className="flex flex-col gap-1">
+            <span className={entryHint}>{t("host.lobby.scanHint")}</span>
+            <span className="font-[family-name:var(--font-mono)] text-[22px] font-semibold tracking-[0.08em] text-[var(--primary)] tabular-nums">
+              {game.gameCode}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
-            <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.missionPoints")}</span>
-            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
-              {t("host.lobby.missionPointsValue")}
-            </span>
+
+          <div className="rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
+            {qrDataUrl ? (
+              <img src={qrDataUrl} alt={t("host.lobby.qrAlt", { code: game.gameCode })} className="h-52 w-52" />
+            ) : qrError ? (
+              <p className="text-sm text-[var(--error)]" role="alert">
+                {qrError}
+              </p>
+            ) : (
+              <p className="text-sm text-[var(--on-surface-variant)]">{t("host.lobby.qrLoading")}</p>
+            )}
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
-            <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.accusationRules")}</span>
-            <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--on-surface-variant)]">
-              {t("host.lobby.accusationRulesValue", {
-                success: game.accusationSuccessPoints,
-                failure: game.accusationFailurePoints,
-                limit: game.accusationLimit,
-              })}
-            </span>
-          </div>
+
+          <button
+            type="button"
+            onClick={() => void copyJoinLink()}
+            className="inline-flex w-full items-center justify-center gap-2 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-4 py-2.5 text-sm font-semibold text-[var(--on-surface)]"
+          >
+            <Icon name="content_copy" className="text-[18px]" />
+            <span>{copied ? t("host.lobby.copied") : t("host.lobby.copyLink")}</span>
+          </button>
+          <p className="break-all text-xs text-[var(--on-surface-variant)]">{joinUrl}</p>
         </article>
-      </section>
+
+        <section className="flex flex-col gap-2">
+          <h2 className="player-entry__section-title">{t("host.lobby.rulesTitle")}</h2>
+          <article className={entryCard}>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.missionsPerPlayer")}</span>
+              <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
+                {t("host.lobby.missionsPerPlayerValue")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
+              <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.missionPoints")}</span>
+              <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--primary)]">
+                {t("host.lobby.missionPointsValue")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-[var(--outline-variant)] pt-3">
+              <span className="text-sm text-[var(--on-surface)]">{t("host.lobby.accusationRules")}</span>
+              <span className="font-[family-name:var(--font-mono)] text-sm tabular-nums text-[var(--on-surface-variant)]">
+                {t("host.lobby.accusationRulesValue", {
+                  success: game.accusationSuccessPoints,
+                  failure: game.accusationFailurePoints,
+                  limit: game.accusationLimit,
+                })}
+              </span>
+            </div>
+          </article>
+        </section>
+      </div>
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-semibold text-[var(--on-surface)]">
+          <h2 id={playersHeadingId} className="player-entry__section-title">
             {t("host.lobby.playersTitle", { count: players.length })}
-          </h3>
+          </h2>
           {players.length > 0 ? (
             <button
               type="button"
@@ -150,18 +167,15 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
         </div>
 
         {players.length === 0 ? (
-          <p className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 text-sm text-[var(--on-surface-variant)]">
+          <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 text-sm text-[var(--on-surface-variant)]">
             {t("host.lobby.waiting")}
           </p>
         ) : managingRoster ? (
-          <ul className="flex flex-col gap-3">
+          <ul aria-labelledby={playersHeadingId} className="flex flex-col gap-3">
             {players.map((player) => (
-              <li
-                key={player.id}
-                className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3"
-              >
+              <li key={player.id} className={`${entryCard} gap-3`}>
                 <div className="flex items-center gap-3">
-                  <AvatarBadge avatarId={player.avatarId} />
+                  <PresetAvatar avatarId={player.avatarId} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-[var(--on-surface)]">{player.nickname}</p>
                     <p className="text-xs text-[var(--on-surface-variant)]">
@@ -169,7 +183,7 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={busy || player.uid === null}
@@ -201,7 +215,10 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
             ))}
           </ul>
         ) : (
-          <div className="flex flex-wrap gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3">
+          <div
+            aria-labelledby={playersHeadingId}
+            className="flex flex-wrap gap-2 rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3"
+          >
             {players.slice(0, PREVIEW_CHIP_LIMIT).map((player) => (
               <span
                 key={player.id}
@@ -222,9 +239,13 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
           </div>
         )}
         {actionError ? (
-          <p className="text-sm text-[var(--error)]" role="alert">
-            {actionError}
-          </p>
+          <div
+            className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-[14px] leading-[20px] text-[var(--on-error-container)]"
+            role="alert"
+          >
+            <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
+            <span>{actionError}</span>
+          </div>
         ) : null}
       </section>
 
@@ -239,9 +260,14 @@ export function HostLobbyPanel({ game, players, busy, onKick, onReissue, onStart
                 setActionError(error instanceof Error ? error.message : String(error));
               });
             }}
-            className="inline-flex w-full items-center justify-center rounded bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-50"
+            className={entryPrimaryButton}
           >
-            {busy ? t("host.lobby.starting") : t("host.lobby.start")}
+            {busy ? (
+              <Icon name="progress_activity" className="icon-spin text-[18px]" />
+            ) : (
+              <Icon name="play_arrow" className="text-[18px]" />
+            )}
+            <span>{busy ? t("host.lobby.starting") : t("host.lobby.start")}</span>
           </button>
           {players.length === 0 ? (
             <p className="text-center text-xs text-[var(--on-surface-variant)]">{t("host.lobby.startHint")}</p>

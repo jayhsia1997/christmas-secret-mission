@@ -341,8 +341,13 @@ p {
   flex: 1;
 }
 
-.app-main:has(.host-live-dashboard) {
+.app-main:has(.host-live-dashboard),
+.app-main:has(.host-flow) {
   width: min(76rem, 100%);
+}
+
+.app-main:has(.host-live-dashboard),
+.app-main:has(.host-phase-status) {
   padding-top: 0.75rem;
 }
 

@@ -39,6 +39,9 @@ export function FixturePanel({ backend }: Props) {
   );
   const lobbyGame = snapshot.games.find((game) => game.id === FIXTURE_LOBBY_GAME_ID);
   const hostGame = snapshot.games.find((game) => game.id === FIXTURE_IN_PROGRESS_GAME_ID);
+  const hostActiveGame = snapshot.games.find((game) => game.id === snapshot.hostActiveGameId);
+  const playerRosterGameId =
+    hostActiveGame?.phase === "Lobby" || hostActiveGame?.phase === "Setup" ? hostActiveGame.id : FIXTURE_LOBBY_GAME_ID;
   const lobbySubmissions = snapshot.submissions[FIXTURE_LOBBY_GAME_ID] ?? [];
   const hostSubmissions = snapshot.submissions[FIXTURE_IN_PROGRESS_GAME_ID] ?? [];
   const hasPendingSubmission = lobbySubmissions.some((submission) => submission.status === "pending");
@@ -148,10 +151,10 @@ export function FixturePanel({ backend }: Props) {
             >
               Mixed Mission states
             </button>
-            <button type="button" onClick={() => backend.addGuest(FIXTURE_LOBBY_GAME_ID)}>
+            <button type="button" onClick={() => backend.addGuest(playerRosterGameId)}>
               Add Player
             </button>
-            <button type="button" onClick={() => backend.clearGuests(FIXTURE_LOBBY_GAME_ID)}>
+            <button type="button" onClick={() => backend.clearGuests(playerRosterGameId)}>
               Remove other Players
             </button>
             <button type="button" disabled={!selfSeat} onClick={() => backend.kickSelf(FIXTURE_LOBBY_GAME_ID)}>
@@ -182,6 +185,33 @@ export function FixturePanel({ backend }: Props) {
               }}
             >
               Jump to In Progress (missions)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                backend.jumpToHostSetup();
+                window.location.assign("/host");
+              }}
+            >
+              Jump to Host Setup
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                backend.jumpToHostLobby();
+                window.location.assign("/host");
+              }}
+            >
+              Jump to Host Lobby
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                backend.jumpToHostDashboard();
+                window.location.assign("/host");
+              }}
+            >
+              Jump to Host Dashboard
             </button>
             <button
               type="button"

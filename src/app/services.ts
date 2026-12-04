@@ -1,5 +1,5 @@
 import { createContext, use } from "react";
-import type { Accusation, ActivityLogEntry, Game, GameMission, Player, Submission } from "../domain/game/types";
+import type { Accusation, ActivityLogEntry, Game, GameMission, Player, Prize, Submission } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type Unsubscribe = () => void;
@@ -48,6 +48,20 @@ export type HostLiveGateway = {
   completeEmailSignInLink(email: string, link?: string): Promise<void>;
   signOut(): Promise<void>;
   findGameForHost(hostUid: string): Promise<Game | null>;
+  createGame(hostUid: string): Promise<Game>;
+  /** Configure Accusation Rewards + Prizes and open Lobby in one Host command window. */
+  saveSetupAndOpenLobby(
+    game: Game,
+    input: {
+      successPoints: number;
+      failurePoints: number;
+      accusationLimit: number;
+      prizes: Prize[];
+    }
+  ): Promise<Game>;
+  startGame(game: Game): Promise<Game>;
+  kickPlayer(game: Game, playerId: string): Promise<void>;
+  reissuePlayer(game: Game, playerId: string): Promise<void>;
   subscribeGame(gameId: string, onGame: (game: Game | null) => void): Unsubscribe;
   subscribePlayers(gameId: string, onPlayers: (players: Player[]) => void): Unsubscribe;
   subscribeCatalog(gameId: string, onCatalog: (missions: CatalogMission[]) => void): Unsubscribe;

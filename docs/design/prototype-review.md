@@ -34,12 +34,15 @@ The dashed **Fixture** button (bottom left) opens developer controls:
 | Open as new device                  | A different device (new anonymous identity)                            |
 | Reset fixture                       | Start over                                                             |
 | Host Live Dashboard · `LATE42`      | Open `/host` directly in a populated In Progress Host dashboard        |
+| Jump to Host Setup                  | Open `/host` on a fresh Setup Game (`SETUP1`) for configuration        |
+| Jump to Host Lobby                  | Open `/host` on the populated Lobby Game (`XMAS26`)                    |
+| Jump to Host Dashboard              | Restore Host active Game to `LATE42` In Progress                       |
 | Host Email Link return              | Open `/host?hostSignInLink=1` to verify auto-complete or email confirm |
 | QR link · Lobby / In Progress       | QR join links for `XMAS26` (open Lobby) and `LATE42` (not joinable)    |
 
 Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to reclaim); `LATE42` is In Progress with four Players, 12 bilingual Missions, two pending Submissions, five approved Submissions, two automatically resolved Accusations, and a chronological Activity Log for `/host`. Any other code is "not found". Use the global header's language toggle for 繁體中文 / English. Fixture state lives in the tab's `sessionStorage`, so reloading keeps your seat (same-device rejoin).
 
-Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`, `e2e/public-and-host-auth.spec.ts`).
+Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`, `e2e/public-and-host-auth.spec.ts`, `e2e/host-setup-lobby.spec.ts`).
 
 ## Player join and Lobby (#34 / #39) — Stitch `_1`
 
@@ -131,6 +134,32 @@ Known limits:
 
 - Ending In Progress in fixture mode transitions to the existing `HostRevealPanel`, where `useRevealMissions` still reads Firebase directly and shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
 - Sign Out in fixture mode transitions Host auth to signed-out so the Host Email Link flow can be previewed and tested directly; production signs out via Firebase Auth.
+
+## Host Setup and invitation Lobby (#42) — Stitch `_9` & `qr_code`
+
+Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted). Browser seam coverage is in `e2e/host-setup-lobby.spec.ts`; owner visual sign-off is still via fixture preview.
+
+How to preview: run `pnpm run preview:fixture`, open Fixture controls, then **Jump to Host Setup** or **Jump to Host Lobby**. Review at mobile (`390×844`) and desktop (`1280×800`) widths in both 繁體中文 and English.
+
+States covered in automated browser tests and/or fixture preview: Setup scoring steppers (Accusation Rewards + Limit), required Prizes for ranks 1–3, command error on open Lobby, Lobby with Game Code + QR + copy link, empty and populated Player chips, manage roster (kick / re-issue), start eligibility, busy start, and start into In Progress. No Mission Bank editing or broadcasts.
+
+Intentional deviations from Stitch:
+
+| Stitch                                                       | Implementation                                                                        | Reason                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Sticky evergreen page header with no global bar              | Real sticky global App Header above a scrolling evergreen Stitch page header          | Owner decision: keep the global header; only it stays sticky                         |
+| Event name, duration chips, Mission-count chips, fair toggle | Omitted; Setup keeps Accusation Rewards, Limit, and Prizes only                       | Existing configuration fields are authoritative; mock-only settings are out of scope |
+| Sample points `100 / 150 / 200`, `+100` / `-50`              | Authoritative `10 / 20 / 30`, configured Accusation Rewards / Limit                   | Domain scoring rules win                                                             |
+| Footer CTA "建立房間並產生 QR Code" without Prize fields     | CTA "Save Setup and open Lobby" after Prize fields                                    | Prizes are required before Lobby (`CONTEXT.md`)                                      |
+| Lobby footer secondary "調整任務庫"                          | Omitted; single primary start control                                                 | Mission Bank CRUD is out of scope                                                    |
+| Lobby sample "45 分鐘" / "2 項任務"                          | Frozen rules show 3 Missions (Easy + Medium + Hard) and configured Accusation Rewards | Product assignment rules are fixed at three Missions                                 |
+| Initials / plain chips only in roster management             | `PresetAvatar` icons when managing the roster; nickname chips in the compact preview  | Matches redesigned Player identity                                                   |
+| Not shown                                                    | Empty Lobby, loading/busy/error, and desktop two-column QR + rules layout             | Required Host operational states                                                     |
+
+Known limits:
+
+- Reveal/Results still use `useHostGame` / Firebase for `showResults` until #50 finishes unifying the remaining Host lifecycle behind AppServices.
+- Fixture **Add Player** targets the Host's active Lobby/Setup Game when one is selected; otherwise it continues to seed `XMAS26`.
 
 ## Home, Rules, and Host sign-in (#38) — Stitch `_1` & `_8`
 
