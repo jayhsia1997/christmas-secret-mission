@@ -4,7 +4,8 @@ import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type Unsubscribe = () => void;
 
-export type HostAuthState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; uid: string };
+export type HostAuthState =
+  { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; uid: string } | { status: "unconfigured" };
 
 /** Auth + data operations behind the Player join/Lobby flow. */
 export type PlayerJoinGateway = {
@@ -41,6 +42,10 @@ export type PlayerPlayGateway = {
 /** Auth + data + command operations behind the Host Live Dashboard. */
 export type HostLiveGateway = {
   subscribeHostAuth(onAuth: (state: HostAuthState) => void): Unsubscribe;
+  isEmailSignInLink(link?: string): boolean;
+  readStoredEmailForSignIn(): string | null;
+  sendEmailSignInLink(email: string): Promise<void>;
+  completeEmailSignInLink(email: string, link?: string): Promise<void>;
   signOut(): Promise<void>;
   findGameForHost(hostUid: string): Promise<Game | null>;
   subscribeGame(gameId: string, onGame: (game: Game | null) => void): Unsubscribe;

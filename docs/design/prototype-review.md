@@ -12,30 +12,33 @@ Open the printed URL (for example `http://localhost:5173/player`). This runs the
 
 The dashed **Fixture** button (bottom left) opens developer controls:
 
-| Control                             | Use it to show                                                      |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| Phase of `XMAS26`                   | Host starting the Game (Lobby → In Progress), Reveal, Results       |
-| Paused                              | Paused In Progress notice and disabled submission actions           |
-| Game Code lookup: hold / fail       | Loading ("Checking Game Code…") and lookup error                    |
-| Join command: hold / fail           | Busy join button and join error                                     |
-| Submission command: hold / fail     | Busy submit button ("Submitting…") and submission error             |
-| Host dashboard load: hold / fail    | Host loading status ("Loading your Game…") and load error           |
-| Host dashboard command: hold / fail | Busy Host action buttons ("Approving…", etc.) and command error     |
-| Release held requests               | Finish a held lookup, join, submission, or Host command             |
-| Approve / Reject pending Submission | Host approving (+points) or rejecting (retryable) a Submission      |
-| Void / Restore Hard Mission         | Voided Mission state (caught by an Accusation)                      |
-| Mixed Mission states                | One-click approved + rejected + voided cards for visual review      |
-| Clear / Add Host pending Submission | Empty queue or re-populated pending Submissions on `/host`          |
-| Jump to In Progress (missions)      | Open `XMAS26` directly in In Progress as Kevin Wu                   |
-| Add Player / Remove other Players   | Long or empty Lobby                                                 |
-| Open as new device                  | A different device (new anonymous identity)                         |
-| Reset fixture                       | Start over                                                          |
-| Host Live Dashboard · `LATE42`      | Open `/host` directly in a populated In Progress Host dashboard     |
-| QR link · Lobby / In Progress       | QR join links for `XMAS26` (open Lobby) and `LATE42` (not joinable) |
+| Control                             | Use it to show                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| Phase of `XMAS26`                   | Host starting the Game (Lobby → In Progress), Reveal, Results          |
+| Paused                              | Paused In Progress notice and disabled submission actions              |
+| Game Code lookup: hold / fail       | Loading ("Checking Game Code…") and lookup error                       |
+| Join command: hold / fail           | Busy join button and join error                                        |
+| Submission command: hold / fail     | Busy submit button ("Submitting…") and submission error                |
+| Host auth state                     | Signed in, signed out, loading, or unconfigured Host auth states       |
+| Host auth: hold / fail              | Busy Host Email Link send/complete and auth error recovery             |
+| Host dashboard load: hold / fail    | Host loading status ("Loading your Game…") and load error              |
+| Host dashboard command: hold / fail | Busy Host action buttons ("Approving…", etc.) and command error        |
+| Release held requests               | Finish a held lookup, join, submission, or Host command                |
+| Approve / Reject pending Submission | Host approving (+points) or rejecting (retryable) a Submission         |
+| Void / Restore Hard Mission         | Voided Mission state (caught by an Accusation)                         |
+| Mixed Mission states                | One-click approved + rejected + voided cards for visual review         |
+| Clear / Add Host pending Submission | Empty queue or re-populated pending Submissions on `/host`             |
+| Jump to In Progress (missions)      | Open `XMAS26` directly in In Progress as Kevin Wu                      |
+| Add Player / Remove other Players   | Long or empty Lobby                                                    |
+| Open as new device                  | A different device (new anonymous identity)                            |
+| Reset fixture                       | Start over                                                             |
+| Host Live Dashboard · `LATE42`      | Open `/host` directly in a populated In Progress Host dashboard        |
+| Host Email Link return              | Open `/host?hostSignInLink=1` to verify auto-complete or email confirm |
+| QR link · Lobby / In Progress       | QR join links for `XMAS26` (open Lobby) and `LATE42` (not joinable)    |
 
 Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to reclaim); `LATE42` is In Progress with four Players, 12 bilingual Missions, two pending Submissions, five approved Submissions, two automatically resolved Accusations, and a chronological Activity Log for `/host`. Any other code is "not found". Use the global header's language toggle for 繁體中文 / English. Fixture state lives in the tab's `sessionStorage`, so reloading keeps your seat (same-device rejoin).
 
-Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`).
+Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`, `e2e/public-and-host-auth.spec.ts`).
 
 ## Player join and Lobby (#34) — Stitch `_1`
 
@@ -121,4 +124,20 @@ Intentional deviations from Stitch:
 Known limits:
 
 - Ending In Progress in fixture mode transitions to the existing `HostRevealPanel`, where `useRevealMissions` still reads Firebase directly and shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
-- Sign Out in fixture mode is a no-op so the demo Host dashboard stays accessible for review; production signs out via Firebase Auth.
+- Sign Out in fixture mode transitions Host auth to signed-out so the Host Email Link flow can be previewed and tested directly; production signs out via Firebase Auth.
+
+## Home, Rules, and Host sign-in (#38) — Stitch `_1` & `_8`
+
+Status: implemented on the owner-accepted Stitch design direction (#37 accepted).
+
+How to preview: run `pnpm run preview:fixture` and inspect `/`, `/rules`, and `/host` (switch **Host auth state** to `signedOut`, `loading`, or `unconfigured` in the Fixture panel, and use **Host Email Link return** for `/host?hostSignInLink=1`). Verify both 繁體中文 and English at mobile (`390×844`) and desktop (`1280×800`) widths.
+
+Visual comparison and intentional deviations from Stitch:
+
+| Surface / Stitch reference                                 | Implementation                                                                                                                                                                                   | Reason                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Home (no dedicated Stitch screen; extends `_1`)            | Sticky global App Header + scrolling page-local header (`celebration` chip, Playfair event title, tagline), primary Join card, secondary outlined Host card, quiet tonal Rules row               | Matches `docs/design-system.md` hierarchy: Join is clearly primary, Host is secondary, Rules is a quiet link               |
+| Rules (`_8`: sticky page header + `XMAS-26` + back button) | Sticky global App Header + scrolling page-local header (`menu_book` chip, `Rules` title, intro)                                                                                                  | Owner decision: keep the global App Header as the sole sticky top bar; `/rules` is also reachable before joining any Game  |
+| Rules (`_8`: "即時通知中心" broadcast & approval cards)    | Omitted                                                                                                                                                                                          | No Player notification center or Host broadcast inbox exists (`CONTEXT.md`); footnote states updates appear on own screens |
+| Rules (`_8`: hard-coded `+100 ~ +200 pt`, `-50 pt`)        | Authoritative default values (`10 / 20 / 30`, `+5`, `−10`, `3`) plus all five gameplay explanation cards with tonal Material icon badges                                                         | Preserves authoritative domain rules and existing gameplay explanations verbatim                                           |
+| Host sign-in (no dedicated Stitch screen; extends `_1`)    | Scrolling page-local Host header + elevated Email Link card (`Passwordless` badge, email field, evergreen submit, sent/error/busy banners, return hint) plus elevated loading/unconfigured cards | Preserves Firebase Email Link auth, same-device auto-complete, cross-device email confirmation, and ownership contracts    |

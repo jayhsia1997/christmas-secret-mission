@@ -40,9 +40,16 @@ export function fixtureControls(page: Page) {
           await box.uncheck();
         }
       }),
+    setHostAuth: (mode: "signedIn" | "signedOut" | "loading" | "unconfigured") =>
+      withPanel(() => panel.getByRole("group", { name: "Host auth state" }).getByLabel(mode, { exact: true }).check()),
     setOutcome: (
       request:
-        "Game Code lookup" | "Join command" | "Submission command" | "Host dashboard load" | "Host dashboard command",
+        | "Game Code lookup"
+        | "Join command"
+        | "Submission command"
+        | "Host auth"
+        | "Host dashboard load"
+        | "Host dashboard command",
       outcome: "succeed" | "hold" | "fail"
     ) => withPanel(() => panel.getByRole("group", { name: request }).getByLabel(outcome, { exact: true }).check()),
     releaseHeld: () => withPanel(() => panel.getByRole("button", { name: "Release held requests" }).click()),

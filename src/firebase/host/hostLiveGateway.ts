@@ -2,6 +2,12 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import type { HostLiveGateway } from "../../app/services";
 import { subscribeAccusations } from "../accusations/repository";
 import { subscribeActivityLog } from "../activityLog/repository";
+import {
+  completeHostEmailLinkSignIn,
+  isHostEmailSignInLink,
+  readEmailForSignIn,
+  sendHostEmailLink,
+} from "../auth/emailLink";
 import type { FirebaseClients } from "../client";
 import {
   adjustHostPlayerScore,
@@ -21,6 +27,10 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
       onAuthStateChanged(auth, (user) => {
         onAuth(user ? { status: "signedIn", uid: user.uid } : { status: "signedOut" });
       }),
+    isEmailSignInLink: (link) => isHostEmailSignInLink(auth, link),
+    readStoredEmailForSignIn: () => readEmailForSignIn(),
+    sendEmailSignInLink: (email) => sendHostEmailLink(auth, email),
+    completeEmailSignInLink: (email, link) => completeHostEmailLinkSignIn(auth, email, link),
     signOut: () => signOut(auth),
     findGameForHost: (hostUid) => findGameForHost(db, hostUid),
     subscribeGame: (gameId, onGame) => subscribeHostGame(db, gameId, onGame),

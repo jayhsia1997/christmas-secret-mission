@@ -1,44 +1,43 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  completeHostEmailLinkSignIn,
-  isHostEmailSignInLink,
-  readEmailForSignIn,
-  sendHostEmailLink,
-} from "../../firebase/auth/emailLink";
-import { firebaseInit } from "../../firebase/client";
+import { useAppServices } from "../../app/services";
+import { Icon } from "../../components/Icon";
+import { entryCard, entryInput, entryLabel, entryLabelSm, entryPrimaryButton } from "../player/entryStyles";
 
 type Props = {
   needEmailForLink: boolean;
+  onCompleted?: () => void;
 };
 
-export function HostEmailLinkForm({ needEmailForLink }: Props) {
+export function HostEmailLinkForm({ needEmailForLink, onCompleted }: Props) {
   const { t } = useTranslation();
-  const [email, setEmail] = useState(() => readEmailForSignIn() ?? "");
+  const { hostLive } = useAppServices();
+  const [email, setEmail] = useState(() => hostLive?.readStoredEmailForSignIn() ?? "");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "completing">("idle");
   const [error, setError] = useState<string | null>(null);
+
+  const busy = status === "sending" || status === "completing";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
-    if (!firebaseInit.ok) {
+    if (!hostLive) {
       setError(t("firebase.unconfigured"));
       return;
     }
 
-    const { auth } = firebaseInit.clients;
-
     try {
-      if (needEmailForLink || isHostEmailSignInLink(auth)) {
+      if (needEmailForLink || hostLive.isEmailSignInLink()) {
         setStatus("completing");
-        await completeHostEmailLinkSignIn(auth, email);
+        await hostLive.completeEmailSignInLink(email);
         window.history.replaceState({}, document.title, "/host");
+        onCompleted?.();
         return;
       }
 
       setStatus("sending");
-      await sendHostEmailLink(auth, email);
+      await hostLive.sendEmailSignInLink(email);
       setStatus("sent");
     } catch (err) {
       setStatus("idle");
@@ -47,9 +46,28 @@ export function HostEmailLinkForm({ needEmailForLink }: Props) {
   }
 
   return (
-    <form className="flex max-w-md flex-col gap-4" onSubmit={onSubmit}>
+    <form className={entryCard} onSubmit={onSubmit}>
+      <div className="flex items-start gap-3">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--primary-container)] text-[var(--on-primary-container)]">
+          <Icon name={status === "sent" ? "mark_email_read" : "mail"} className="text-[20px]" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="player-entry__section-title">
+              {needEmailForLink ? t("host.auth.confirmTitle") : t("host.auth.sendTitle")}
+            </h2>
+            <span
+              className={`rounded-full bg-[var(--surface-container-low)] px-2 py-0.5 text-[var(--on-surface-variant)] ${entryLabelSm}`}
+            >
+              {t("host.auth.noPasswordBadge")}
+            </span>
+          </div>
+          <p className="player-entry__intro">{needEmailForLink ? t("host.auth.confirmEmail") : t("host.auth.intro")}</p>
+        </div>
+      </div>
+
       <div className="flex flex-col gap-2">
-        <label htmlFor="host-email" className="text-sm font-semibold text-[var(--ink)]">
+        <label htmlFor="host-email" className={entryLabel}>
           {t("host.auth.emailLabel")}
         </label>
         <input
@@ -57,36 +75,54 @@ export function HostEmailLinkForm({ needEmailForLink }: Props) {
           name="email"
           type="email"
           autoComplete="email"
+          placeholder={t("host.auth.emailPlaceholder")}
           required
+          disabled={busy}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-3 py-3 text-base text-[var(--ink)] outline-none focus:border-[var(--focus)]"
+          className={`${entryInput} bg-[var(--surface-container-lowest)]`}
         />
       </div>
 
       {error ? (
-        <p className="text-sm text-red-300" role="alert">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-[var(--radius)] border border-[var(--error)]/30 bg-[var(--error-container)] px-3 py-2.5 text-[14px] leading-[20px] text-[var(--on-error-container)]"
+        >
+          <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
+          <span>{error}</span>
+        </div>
       ) : null}
 
       {status === "sent" ? (
-        <p className="text-sm text-[var(--muted)]" role="status">
-          {t("host.auth.linkSent")}
-        </p>
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-[var(--radius)] border border-[var(--primary)]/20 bg-[var(--primary-container)] px-3 py-2.5 text-[14px] leading-[20px] text-[var(--on-primary-container)]"
+        >
+          <Icon name="mark_email_read" className="mt-0.5 shrink-0 text-[18px]" />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold">{t("host.auth.sentTitle")}</span>
+            <span>{t("host.auth.linkSent")}</span>
+          </div>
+        </div>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={status === "sending" || status === "completing"}
-        className="rounded-lg bg-[var(--accent)] px-4 py-3 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
-      >
-        {needEmailForLink
-          ? t("host.auth.completeSignIn")
-          : status === "sending"
-            ? t("host.auth.sending")
-            : t("host.auth.sendLink")}
+      <button type="submit" disabled={busy} className={entryPrimaryButton}>
+        {busy ? <Icon name="progress_activity" className="icon-spin text-[18px]" /> : null}
+        <span>
+          {needEmailForLink
+            ? status === "completing"
+              ? t("host.auth.completing")
+              : t("host.auth.completeSignIn")
+            : status === "sending"
+              ? t("host.auth.sending")
+              : t("host.auth.sendLink")}
+        </span>
       </button>
+
+      <p className="player-entry__intro border-t border-[var(--outline-variant)] pt-3 text-[12px] leading-[18px]">
+        {t("host.auth.returnHint")}
+      </p>
     </form>
   );
 }

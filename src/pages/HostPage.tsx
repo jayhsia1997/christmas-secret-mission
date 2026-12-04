@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAppServices } from "../app/services";
 import { Icon } from "../components/Icon";
 import type { Prize, PrizeRecipient } from "../domain/game/types";
-import { completeHostEmailLinkSignIn, isHostEmailSignInLink, readEmailForSignIn } from "../firebase/auth/emailLink";
 import { firebaseInit } from "../firebase/client";
 import { useGamePlayers } from "../hooks/useGamePlayers";
 import { useHostGame } from "../hooks/useHostGame";
@@ -13,10 +13,12 @@ import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
 import { HostRevealPanel } from "./host/HostRevealPanel";
 import { HostSetupForm, type AccusationRewardsDraft } from "./host/HostSetupForm";
+import { entryCard, entryLabelSm, entryPrimaryButton } from "./player/entryStyles";
 import { ResultsView } from "./shared/ResultsView";
 
 export function HostPage() {
   const { t } = useTranslation();
+  const { hostLive } = useAppServices();
   const {
     auth,
     gameState: state,
@@ -37,10 +39,10 @@ export function HostPage() {
     endInProgress,
   } = useHostLive();
   const [needEmailForLink, setNeedEmailForLink] = useState(() => {
-    if (!firebaseInit.ok) {
+    if (!hostLive) {
       return false;
     }
-    return isHostEmailSignInLink(firebaseInit.clients.auth) && !readEmailForSignIn();
+    return hostLive.isEmailSignInLink() && !hostLive.readStoredEmailForSignIn();
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.uid : null;
@@ -75,22 +77,18 @@ export function HostPage() {
   const busy = liveBusy || lifecycleBusy;
 
   useEffect(() => {
-    if (!firebaseInit.ok) {
+    if (!hostLive || !hostLive.isEmailSignInLink()) {
       return;
     }
 
-    const { auth: firebaseAuth } = firebaseInit.clients;
-    if (!isHostEmailSignInLink(firebaseAuth)) {
-      return;
-    }
-
-    const storedEmail = readEmailForSignIn();
+    const storedEmail = hostLive.readStoredEmailForSignIn();
     if (!storedEmail) {
       return;
     }
 
     let cancelled = false;
-    void completeHostEmailLinkSignIn(firebaseAuth, storedEmail)
+    void hostLive
+      .completeEmailSignInLink(storedEmail)
       .then(() => {
         if (!cancelled) {
           window.history.replaceState({}, document.title, "/host");
@@ -107,7 +105,7 @@ export function HostPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hostLive]);
 
   async function onCreateGame() {
     setActionError(null);
@@ -145,23 +143,28 @@ export function HostPage() {
   return (
     <section className={`page host-flow mx-auto w-full ${phase === "InProgress" ? "max-w-none" : "max-w-md"}`}>
       {hideHostChrome ? null : (
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--on-surface)]">
-              {t("host.title")}
-            </h1>
-            <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("host.subtitle")}</p>
+        <header className="mb-6 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-container)] px-3 py-1 text-[var(--on-primary-container)]">
+              <Icon name="verified" className="text-[14px]" />
+              <span className={entryLabelSm}>
+                {auth.status === "signedIn" ? t("host.title") : t("host.auth.eyebrow")}
+              </span>
+            </span>
+            {auth.status === "signedIn" ? (
+              <button
+                type="button"
+                onClick={() => void onSignOut()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[13px] font-semibold text-[var(--on-surface)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container-low)]"
+              >
+                <Icon name="logout" className="text-[16px]" />
+                <span>{t("host.auth.signOut")}</span>
+              </button>
+            ) : null}
           </div>
-          {auth.status === "signedIn" ? (
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              className="shrink-0 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-2 text-sm text-[var(--on-surface)]"
-            >
-              {t("host.auth.signOut")}
-            </button>
-          ) : null}
-        </div>
+          <h1 className="player-entry__title">{t("host.title")}</h1>
+          <p className="player-entry__intro">{t("host.subtitle")}</p>
+        </header>
       )}
       {showCompactSignOut && auth.status === "signedIn" ? (
         <div className="mb-3 flex justify-end">
@@ -176,13 +179,21 @@ export function HostPage() {
       ) : null}
 
       {auth.status === "unconfigured" ? (
-        <p className="text-sm text-[var(--on-surface-variant)]">{t("firebase.unconfigured")}</p>
+        <article role="status" className={`${entryCard} flex-row items-start gap-3`}>
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--secondary-container)] text-[var(--on-secondary-container)]">
+            <Icon name="warning" className="text-[20px]" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h2 className="player-entry__section-title">{t("host.auth.unconfiguredTitle")}</h2>
+            <p className="player-entry__intro">{t("firebase.unconfigured")}</p>
+          </div>
+        </article>
       ) : null}
 
       {auth.status === "loading" ? (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-3 text-sm text-[var(--on-surface-variant)]"
+          className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-3.5 text-[14px] text-[var(--on-surface-variant)]"
         >
           <Icon name="progress_activity" className="icon-spin text-[18px] text-[var(--primary)]" />
           <span>{t("host.auth.checking")}</span>
@@ -190,21 +201,23 @@ export function HostPage() {
       ) : null}
 
       {linkError ? (
-        <p
-          className="mb-4 rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+        <div
+          className="mb-4 flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-[14px] leading-[20px] text-[var(--on-error-container)]"
           role="alert"
         >
-          {linkError}
-        </p>
+          <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
+          <span>{linkError}</span>
+        </div>
       ) : null}
 
       {auth.status === "signedOut" ? (
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-[var(--on-surface-variant)]">
-            {needEmailForLink ? t("host.auth.confirmEmail") : t("host.auth.intro")}
-          </p>
-          <HostEmailLinkForm needEmailForLink={needEmailForLink} />
-        </div>
+        <HostEmailLinkForm
+          needEmailForLink={needEmailForLink}
+          onCompleted={() => {
+            setNeedEmailForLink(false);
+            setLinkError(null);
+          }}
+        />
       ) : null}
 
       {auth.status === "signedIn" ? (
@@ -212,7 +225,7 @@ export function HostPage() {
           {state.status === "loading" ? (
             <div
               role="status"
-              className="flex items-center gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-3 text-sm text-[var(--on-surface-variant)]"
+              className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-3.5 text-[14px] text-[var(--on-surface-variant)]"
             >
               <Icon name="progress_activity" className="icon-spin text-[18px] text-[var(--primary)]" />
               <span>{t("host.game.loading")}</span>
@@ -222,7 +235,7 @@ export function HostPage() {
           {state.status === "error" ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+              className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-[14px] leading-[20px] text-[var(--on-error-container)]"
             >
               <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
               <span>{state.message}</span>
@@ -230,25 +243,22 @@ export function HostPage() {
           ) : null}
 
           {state.status === "ready" && !state.game ? (
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-[var(--on-surface-variant)]">{t("host.game.createIntro")}</p>
+            <article className={entryCard}>
+              <p className="player-entry__intro">{t("host.game.createIntro")}</p>
               {actionError ? (
-                <p
-                  className="rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
+                <div
+                  className="flex items-start gap-2 rounded-[var(--radius)] border border-[var(--error)]/30 bg-[var(--error-container)] px-3 py-2.5 text-[14px] text-[var(--on-error-container)]"
                   role="alert"
                 >
-                  {actionError}
-                </p>
+                  <Icon name="error" className="mt-0.5 shrink-0 text-[18px]" />
+                  <span>{actionError}</span>
+                </div>
               ) : null}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void onCreateGame()}
-                className="rounded-lg bg-[var(--primary)] px-4 py-3 text-base font-semibold text-[var(--on-primary)] disabled:opacity-60"
-              >
-                {busy ? t("host.game.creating") : t("host.game.create")}
+              <button type="button" disabled={busy} onClick={() => void onCreateGame()} className={entryPrimaryButton}>
+                {busy ? <Icon name="progress_activity" className="icon-spin text-[18px]" /> : null}
+                <span>{busy ? t("host.game.creating") : t("host.game.create")}</span>
               </button>
-            </div>
+            </article>
           ) : null}
 
           {state.status === "ready" && state.game?.phase === "Setup" ? (
