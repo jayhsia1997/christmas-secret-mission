@@ -66,7 +66,7 @@ function Stepper({
         aria-label={decreaseLabel}
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
-        className="flex h-8 w-8 items-center justify-center rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-[family-name:var(--font-mono)] text-sm disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-[family-name:var(--font-mono)] text-sm leading-none disabled:opacity-40"
       >
         −
       </button>
@@ -78,7 +78,7 @@ function Stepper({
         aria-label={increaseLabel}
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
-        className="flex h-8 w-8 items-center justify-center rounded bg-[var(--primary-container)] font-[family-name:var(--font-mono)] text-sm text-[var(--on-primary-container)] disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded border-0 bg-[var(--primary-container)] font-[family-name:var(--font-mono)] text-sm leading-none text-[var(--on-primary-container)] disabled:opacity-40"
       >
         +
       </button>
@@ -278,17 +278,15 @@ export function HostSetupForm({ initialPrizes, initialAccusationRewards, busy, o
         </div>
       ) : null}
 
-      <div className="fixed bottom-0 left-0 right-0 z-10 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3">
-        <div className="mx-auto w-full max-w-md">
-          <button type="submit" disabled={busy} className={entryPrimaryButton}>
-            {busy ? (
-              <Icon name="progress_activity" className="icon-spin text-[18px]" />
-            ) : (
-              <Icon name="qr_code_2" className="text-[18px]" />
-            )}
-            <span>{busy ? t("host.setup.saving") : t("host.setup.openLobby")}</span>
-          </button>
-        </div>
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button type="submit" disabled={busy} className={entryPrimaryButton}>
+          {busy ? (
+            <Icon name="progress_activity" className="icon-spin text-[16px]" />
+          ) : (
+            <Icon name="qr_code_2" className="text-[16px]" />
+          )}
+          <span>{busy ? t("host.setup.saving") : t("host.setup.openLobby")}</span>
+        </button>
       </div>
     </form>
   );

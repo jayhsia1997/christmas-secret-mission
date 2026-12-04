@@ -36,9 +36,9 @@ test("Host Setup preserves Accusation Rewards, Limit, and Prizes, then opens Lob
   await page.mouse.wheel(0, 900);
   await expect(header).toBeInViewport();
   await expect(main.getByRole("heading", { level: 1, name: "Create the secret-mission Game" })).not.toBeInViewport();
-  await expect(main.getByRole("button", { name: "Save Setup and open Lobby" })).toBeInViewport();
+  await expect(main.getByRole("button", { name: "Open Lobby and generate QR" })).toBeInViewport();
 
-  await main.getByRole("button", { name: "Save Setup and open Lobby" }).click();
+  await main.getByRole("button", { name: "Open Lobby and generate QR" }).click();
 
   await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
   await expect(main.getByText("SETUP1", { exact: true })).toBeVisible();
@@ -139,7 +139,7 @@ test("Host Setup command busy and failure recover without leaving Setup", async 
   await main.getByRole("group", { name: "Prize — rank 3" }).getByLabel("Prize name").fill("Cocoa");
 
   await controls.setOutcome("Host dashboard command", "hold");
-  await main.getByRole("button", { name: "Save Setup and open Lobby" }).click();
+  await main.getByRole("button", { name: "Open Lobby and generate QR" }).click();
   await expect(main.getByRole("button", { name: "Opening Lobby…" })).toBeDisabled();
   await controls.releaseHeld();
   await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
@@ -150,11 +150,11 @@ test("Host Setup command busy and failure recover without leaving Setup", async 
   await main.getByRole("group", { name: "Prize — rank 3" }).getByLabel("Prize name").fill("Cocoa");
 
   await controls.setOutcome("Host dashboard command", "fail");
-  await main.getByRole("button", { name: "Save Setup and open Lobby" }).click();
+  await main.getByRole("button", { name: "Open Lobby and generate QR" }).click();
   await expect(main.getByRole("alert")).toContainText("Fixture: simulated network failure");
   await expect(main.getByRole("heading", { level: 1, name: "Create the secret-mission Game" })).toBeVisible();
 
   await controls.setOutcome("Host dashboard command", "succeed");
-  await main.getByRole("button", { name: "Save Setup and open Lobby" }).click();
+  await main.getByRole("button", { name: "Open Lobby and generate QR" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
 });

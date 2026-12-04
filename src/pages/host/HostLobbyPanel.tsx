@@ -249,30 +249,28 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReiss
         ) : null}
       </section>
 
-      <div className="fixed bottom-0 left-0 right-0 z-10 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-2">
-          <button
-            type="button"
-            disabled={busy || players.length === 0}
-            onClick={() => {
-              setActionError(null);
-              void onStart().catch((error: unknown) => {
-                setActionError(error instanceof Error ? error.message : String(error));
-              });
-            }}
-            className={entryPrimaryButton}
-          >
-            {busy ? (
-              <Icon name="progress_activity" className="icon-spin text-[18px]" />
-            ) : (
-              <Icon name="play_arrow" className="text-[18px]" />
-            )}
-            <span>{busy ? t("host.lobby.starting") : t("host.lobby.start")}</span>
-          </button>
-          {players.length === 0 ? (
-            <p className="text-center text-xs text-[var(--on-surface-variant)]">{t("host.lobby.startHint")}</p>
-          ) : null}
-        </div>
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md flex-col gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          disabled={busy || players.length === 0}
+          onClick={() => {
+            setActionError(null);
+            void onStart().catch((error: unknown) => {
+              setActionError(error instanceof Error ? error.message : String(error));
+            });
+          }}
+          className={entryPrimaryButton}
+        >
+          {busy ? (
+            <Icon name="progress_activity" className="icon-spin text-[16px]" />
+          ) : (
+            <Icon name="play_arrow" className="text-[16px]" />
+          )}
+          <span>{busy ? t("host.lobby.starting") : t("host.lobby.start")}</span>
+        </button>
+        {players.length === 0 ? (
+          <p className="text-center text-xs text-[var(--on-surface-variant)]">{t("host.lobby.startHint")}</p>
+        ) : null}
       </div>
     </section>
   );

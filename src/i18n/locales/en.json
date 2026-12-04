@@ -77,7 +77,7 @@
       "prizeRank": "Prize — rank {{rank}}",
       "prizeName": "Prize name",
       "prizeDescription": "Description (optional)",
-      "openLobby": "Save Setup and open Lobby",
+      "openLobby": "Open Lobby and generate QR",
       "saving": "Opening Lobby…"
     },
     "lobby": {

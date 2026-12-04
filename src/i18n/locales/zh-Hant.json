@@ -77,7 +77,7 @@
       "prizeRank": "Prize — 第 {{rank}} 名",
       "prizeName": "Prize 名稱",
       "prizeDescription": "說明（選填）",
-      "openLobby": "儲存 Setup 並開啟 Lobby",
+      "openLobby": "開啟 Lobby 並產生 QR Code",
       "saving": "開啟 Lobby 中…"
     },
     "lobby": {
