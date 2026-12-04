@@ -347,20 +347,45 @@
         "hint": "Keep completing your Missions and watching for other Players' secret moves."
       },
       "accuseTitle": "Make an Accusation",
-      "accuseHint": "Name the Player you think holds a Catalog text. Correct catch: +{{success}} and void. Wrong: −{{failure}}.",
-      "accuseRemaining": "{{remaining}} / {{max}} left",
-      "accuseTarget": "Target Player",
-      "accuseMission": "Catalog Mission",
+      "accuseRewardsSummary": "Correct +{{success}} pt · Wrong −{{failure}} pt",
+      "accuseRemainingLabel": "Remaining",
+      "accuseRemainingCount": "{{remaining}} / {{max}}",
+      "accuseStepTarget": "1. Choose a suspect",
+      "accuseStepMission": "2. Choose the Mission",
+      "accuseMissionSearchLabel": "Search Mission Catalog",
       "accuseMissionSearch": "Search Catalog text…",
       "accuseMissionEmpty": "No Catalog text matches that search.",
-      "accuse": "Accuse",
+      "accuseReview": "Review & Accuse",
+      "accuseTargetAction": "Accuse {{name}}",
       "accusing": "Sending Accusation…",
       "accuseLimitReached": "You have used all Accusations for this Game.",
       "accuseNoTargets": "No other Players to accuse yet.",
+      "accuseConfirm": {
+        "title": "Confirm Accusation",
+        "autoNotice": "This resolves automatically as soon as you confirm — the Host does not judge Accusations.",
+        "targetLabel": "Target Player",
+        "missionLabel": "Mission Catalog text",
+        "successLabel": "Correct catch",
+        "failureLabel": "Wrong catch",
+        "remainingLabel": "Remaining chances",
+        "cancel": "Cancel",
+        "confirm": "Confirm Accusation"
+      },
+      "accuseOutcome": {
+        "upheldTitle": "Correct catch! +{{success}} pt",
+        "upheldDetail": "{{name}}'s Mission is now voided.",
+        "dismissedTitle": "Wrong catch · −{{failure}} pt",
+        "dismissedDetail": "{{name}} does not hold this Mission."
+      },
+      "accuseHistoryTitle": "My Accusations",
+      "accuseHistoryEmpty": "You haven't made any Accusations yet.",
+      "accuseHistoryTarget": "Accused {{name}}",
+      "accuseDeltaSuccess": "+{{points}} pt",
+      "accuseDeltaFailure": "−{{points}} pt",
       "accusation": {
         "pending": "Accusation resolving…",
-        "upheld": "Correct catch — you scored +{{success}}",
-        "dismissed": "Wrong catch — Score −{{failure}}"
+        "upheld": "Correct catch — Mission voided",
+        "dismissed": "Wrong catch"
       },
       "difficulty": {
         "Easy": "Easy",

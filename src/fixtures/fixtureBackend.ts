@@ -20,7 +20,7 @@ import type { CatalogMission } from "../firebase/missions/mapMission";
 /** How the next gateway call of a kind behaves. `hold` waits until released, to show busy/loading UI. */
 export type FixtureOutcome = "succeed" | "hold" | "fail";
 
-export type FixtureRequestKind = "lookup" | "join" | "submit" | "hostAuth" | "hostLoad" | "hostAction";
+export type FixtureRequestKind = "lookup" | "join" | "submit" | "accuse" | "hostAuth" | "hostLoad" | "hostAction";
 
 export type FixtureHostAuthMode = "signedIn" | "signedOut" | "loading" | "unconfigured";
 
@@ -400,6 +400,7 @@ export function seedFixtureState(): FixtureState {
       lookup: "succeed",
       join: "succeed",
       submit: "succeed",
+      accuse: "succeed",
       hostAuth: "succeed",
       hostLoad: "succeed",
       hostAction: "succeed",
@@ -426,6 +427,7 @@ function readStoredState(storage: Storage | null): FixtureState | null {
       !parsed.accusations ||
       !parsed.activityLog ||
       !parsed.outcomes?.submit ||
+      !parsed.outcomes?.accuse ||
       !parsed.outcomes?.hostAuth ||
       !parsed.outcomes?.hostLoad ||
       !parsed.outcomes?.hostAction ||
@@ -941,6 +943,7 @@ export class FixtureBackend {
         onAccusations(this.accusationsOf(gameId).filter((accusation) => accusation.accuserPlayerId === seat.id));
       }),
     createAccusation: async (game, accuser, accused, catalogMission) => {
+      await this.gate("accuse");
       const liveGame = this.game(game.id);
       if (!liveGame) {
         throw new Error("Game does not exist");

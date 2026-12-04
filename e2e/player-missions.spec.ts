@@ -240,19 +240,22 @@ test("preserves Accusation flow via bottom nav, retains screen on pause, and fol
 
   await bottomNav.getByRole("button", { name: "Accuse" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Make an Accusation" })).toBeVisible();
-  await expect(page.getByText("3 / 3 left")).toBeVisible();
+  await expect(page.getByText("3 / 3")).toBeVisible();
 
-  const accuseSubmitButton = page.getByRole("button", { name: "Accuse", exact: true }).first();
-  await page.getByRole("button", { name: "Mia Chen" }).click();
-  await page.getByRole("button", { name: EASY_EN }).click();
-  await accuseSubmitButton.click();
-  await expect(page.getByText("2 / 3 left")).toBeVisible();
+  await page.getByRole("group", { name: "1. Choose a suspect" }).getByRole("button", { name: "Mia Chen" }).click();
+  await page.getByRole("group", { name: "2. Choose the Mission" }).getByRole("radio", { name: EASY_EN }).check();
+  await page.getByRole("button", { name: "Accuse Mia Chen" }).click();
+  await page
+    .getByRole("dialog", { name: "Confirm Accusation" })
+    .getByRole("button", { name: "Confirm Accusation" })
+    .click();
+  await expect(page.getByText("2 / 3")).toBeVisible();
 
   // Pause retains the Accuse screen, shows the pause notice, and disables Accusation controls.
   await fixture.setPaused(true);
   await expect(page.getByRole("heading", { level: 1, name: "Make an Accusation" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Host paused the Game" })).toBeVisible();
-  await expect(accuseSubmitButton).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Review & Accuse" })).toBeDisabled();
   await fixture.setPaused(false);
 
   // Authoritative transition to Results replaces the In Progress shell with final rankings.

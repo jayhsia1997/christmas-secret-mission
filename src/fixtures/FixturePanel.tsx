@@ -18,6 +18,7 @@ const REQUEST_LABELS: Record<FixtureRequestKind, string> = {
   lookup: "Game Code lookup",
   join: "Join command",
   submit: "Submission command",
+  accuse: "Accusation command",
   hostAuth: "Host auth",
   hostLoad: "Host dashboard load",
   hostAction: "Host dashboard command",
