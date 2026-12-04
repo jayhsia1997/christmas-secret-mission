@@ -20,11 +20,15 @@ import type { CatalogMission } from "../firebase/missions/mapMission";
 /** How the next gateway call of a kind behaves. `hold` waits until released, to show busy/loading UI. */
 export type FixtureOutcome = "succeed" | "hold" | "fail";
 
-export type FixtureRequestKind = "lookup" | "join" | "submit" | "hostLoad" | "hostAction";
+export type FixtureRequestKind = "lookup" | "join" | "submit" | "hostAuth" | "hostLoad" | "hostAction";
+
+export type FixtureHostAuthMode = "signedIn" | "signedOut" | "loading" | "unconfigured";
 
 export type FixtureState = {
   uid: string;
   uidCounter: number;
+  hostAuthState: FixtureHostAuthMode;
+  storedHostEmail: string | null;
   games: Game[];
   gameCodes: Record<string, string>;
   players: Record<string, Player[]>;
@@ -392,7 +396,16 @@ export function seedFixtureState(): FixtureState {
       [FIXTURE_LOBBY_GAME_ID]: [],
       [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.activityLog,
     },
-    outcomes: { lookup: "succeed", join: "succeed", submit: "succeed", hostLoad: "succeed", hostAction: "succeed" },
+    outcomes: {
+      lookup: "succeed",
+      join: "succeed",
+      submit: "succeed",
+      hostAuth: "succeed",
+      hostLoad: "succeed",
+      hostAction: "succeed",
+    },
+    hostAuthState: "signedIn",
+    storedHostEmail: null,
     nextGuestIndex: 0,
     submissionCounter: 10,
     accusationCounter: 2,
@@ -413,8 +426,10 @@ function readStoredState(storage: Storage | null): FixtureState | null {
       !parsed.accusations ||
       !parsed.activityLog ||
       !parsed.outcomes?.submit ||
+      !parsed.outcomes?.hostAuth ||
       !parsed.outcomes?.hostLoad ||
-      !parsed.outcomes?.hostAction
+      !parsed.outcomes?.hostAction ||
+      !parsed.hostAuthState
     ) {
       return null;
     }
@@ -613,6 +628,10 @@ export class FixtureBackend {
     this.update({ ...this.state, outcomes: { ...this.state.outcomes, [kind]: outcome } });
   }
 
+  setHostAuthState(mode: FixtureHostAuthMode) {
+    this.update({ ...this.state, hostAuthState: mode });
+  }
+
   /** Approve or reject the latest pending Submission in a Game using real domain rules. */
   resolvePendingSubmission(gameId: string, decision: "approve" | "reject") {
     const liveGame = this.game(gameId);
@@ -775,6 +794,15 @@ export class FixtureBackend {
     }
   }
 
+  private async gateHostEmail(email: string): Promise<string> {
+    await this.gate("hostAuth");
+    const trimmed = email.trim();
+    if (!trimmed) {
+      throw new Error("Email is required");
+    }
+    return trimmed;
+  }
+
   readonly gateway: PlayerJoinGateway = {
     ensureUser: async () => this.state.uid,
     switchUser: async () => {
@@ -935,19 +963,32 @@ export class FixtureBackend {
   };
 
   readonly hostLiveGateway: HostLiveGateway = {
-    subscribeHostAuth: (onAuth) => {
-      let active = true;
-      queueMicrotask(() => {
-        if (active) {
+    subscribeHostAuth: (onAuth) =>
+      this.watch(() => {
+        if (this.state.hostAuthState === "signedIn") {
           onAuth({ status: "signedIn", uid: "fixture-host" });
+          return;
         }
-      });
-      return () => {
-        active = false;
-      };
+        onAuth({ status: this.state.hostAuthState });
+      }),
+    isEmailSignInLink: (link = window.location.href) => {
+      try {
+        return new URL(link, window.location.origin).searchParams.get("hostSignInLink") === "1";
+      } catch {
+        return false;
+      }
+    },
+    readStoredEmailForSignIn: () => this.state.storedHostEmail,
+    sendEmailSignInLink: async (email) => {
+      const trimmed = await this.gateHostEmail(email);
+      this.update({ ...this.state, storedHostEmail: trimmed });
+    },
+    completeEmailSignInLink: async (email) => {
+      await this.gateHostEmail(email);
+      this.update({ ...this.state, hostAuthState: "signedIn", storedHostEmail: null });
     },
     signOut: async () => {
-      // Fixture mode stays signed in as the demo Host so preview controls remain reachable.
+      this.update({ ...this.state, hostAuthState: "signedOut" });
     },
     findGameForHost: async () => {
       await this.gate("hostLoad");

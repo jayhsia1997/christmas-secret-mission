@@ -6,16 +6,19 @@ import {
   FIXTURE_LOBBY_CODE,
   FIXTURE_LOBBY_GAME_ID,
   type FixtureBackend,
+  type FixtureHostAuthMode,
   type FixtureOutcome,
   type FixtureRequestKind,
 } from "./fixtureBackend";
 
 const PHASES: readonly GamePhase[] = ["Lobby", "InProgress", "Reveal", "Results"];
+const HOST_AUTH_MODES: readonly FixtureHostAuthMode[] = ["signedIn", "signedOut", "loading", "unconfigured"];
 const OUTCOMES: readonly FixtureOutcome[] = ["succeed", "hold", "fail"];
 const REQUEST_LABELS: Record<FixtureRequestKind, string> = {
   lookup: "Game Code lookup",
   join: "Join command",
   submit: "Submission command",
+  hostAuth: "Host auth",
   hostLoad: "Host dashboard load",
   hostAction: "Host dashboard command",
 };
@@ -78,6 +81,21 @@ export function FixturePanel({ backend }: Props) {
               />
               Paused
             </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Host auth state</legend>
+            {HOST_AUTH_MODES.map((mode) => (
+              <label key={mode}>
+                <input
+                  type="radio"
+                  name="fixture-host-auth"
+                  checked={snapshot.hostAuthState === mode}
+                  onChange={() => backend.setHostAuthState(mode)}
+                />
+                {mode}
+              </label>
+            ))}
           </fieldset>
 
           {(Object.keys(REQUEST_LABELS) as FixtureRequestKind[]).map((kind) => (
@@ -180,6 +198,7 @@ export function FixturePanel({ backend }: Props) {
 
           <nav className="fixture-panel__links" aria-label="Fixture join links">
             <a href="/host">Host Live Dashboard · {FIXTURE_IN_PROGRESS_CODE}</a>
+            <a href="/host?hostSignInLink=1">Host Email Link return</a>
             <a href={`/player?code=${FIXTURE_LOBBY_CODE}`}>QR link · Lobby {FIXTURE_LOBBY_CODE}</a>
             <a href={`/player?code=${FIXTURE_IN_PROGRESS_CODE}`}>QR link · In Progress {FIXTURE_IN_PROGRESS_CODE}</a>
           </nav>
