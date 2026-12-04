@@ -130,6 +130,7 @@ export async function createPlayerSubmission(
     }
 
     tx.set(submissionRef(db, game.id, created.id), toSubmissionDocument(created, uid));
+    tx.update(catalogRef(db, game.id, created.missionId), { closed: true });
     appendActivityLogAction(tx, db, game.id, {
       type: "CreateSubmission",
       submissionId: created.id,
@@ -196,7 +197,7 @@ export async function approveHostSubmission(
       status: approved.status,
     });
     tx.update(playerRef(db, game.id, scored.id), { score: scored.score });
-    tx.update(catalogRef(db, game.id, existing.missionId), { closed: true });
+    // Catalog was closed when the pending Submission was created; keep it closed.
     appendActivityLogAction(tx, db, game.id, {
       type: "ApproveSubmission",
       submissionId: approved.id,
@@ -262,6 +263,9 @@ export async function rejectHostSubmission(
     tx.update(submissionRef(db, game.id, submissionId), {
       status: rejected.status,
     });
+    if (!liveMission.voided) {
+      tx.update(catalogRef(db, game.id, existing.missionId), { closed: false });
+    }
     appendActivityLogAction(tx, db, game.id, {
       type: "RejectSubmission",
       submissionId: rejected.id,

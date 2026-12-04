@@ -6,7 +6,7 @@ export type CatalogDocument = {
   points: number;
   descriptionEn: string;
   descriptionZh: string;
-  /** True when Host-approved or voided; Players may read this without learning the holder. */
+  /** True when pending/approved or voided; Players may read this without learning the holder. */
   closed: boolean;
 };
 
@@ -56,7 +56,7 @@ export type CatalogMission = {
   points: number;
   descriptionEn: string;
   descriptionZh: string;
-  /** True when Host-approved or voided; omit from Accusation picks. */
+  /** True when pending/approved or voided; omit from Accusation picks. */
   closed: boolean;
 };
 

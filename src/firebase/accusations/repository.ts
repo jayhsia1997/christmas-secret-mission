@@ -68,7 +68,7 @@ function catalogAsMission(catalog: CatalogMission): GameMission {
     descriptionEn: catalog.descriptionEn,
     descriptionZh: catalog.descriptionZh,
     holderPlayerId: "",
-    // Catalog.closed covers Host-approved and voided without exposing holders.
+    // Catalog.closed covers pending/approved Submissions and voided without exposing holders.
     voided: catalog.closed,
   };
 }
@@ -219,7 +219,10 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
       score: liveAccuser.score + liveGame.accusationSuccessPoints,
     });
     tx.update(playerMissionRef(db, game.id, existing.accusedPlayerId, existing.missionId), { voided: true });
-    tx.update(catalogRef(db, game.id, existing.missionId), { closed: true });
+    const catalogSnap = await tx.get(catalogRef(db, game.id, existing.missionId));
+    if (catalogSnap.exists() && (catalogSnap.data() as CatalogDocument).closed !== true) {
+      tx.update(catalogRef(db, game.id, existing.missionId), { closed: true });
+    }
     appendActivityLogAction(tx, db, game.id, {
       type: "UpholdAccusation",
       accusationId: upheld.id,

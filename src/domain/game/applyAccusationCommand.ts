@@ -44,12 +44,15 @@ function accusationCountForPlayer(accusations: Accusation[], accuserPlayerId: st
   return accusations.filter((accusation) => accusation.accuserPlayerId === accuserPlayerId).length;
 }
 
-function hasApprovedSubmission(submissions: Submission[], missionId: string): boolean {
-  return submissions.some((submission) => submission.missionId === missionId && submission.status === "approved");
+function hasBlockingSubmission(submissions: Submission[], missionId: string): boolean {
+  return submissions.some(
+    (submission) =>
+      submission.missionId === missionId && (submission.status === "pending" || submission.status === "approved")
+  );
 }
 
 function isOpenForAccusation(mission: GameMission, submissions: Submission[]): boolean {
-  return !mission.voided && !hasApprovedSubmission(submissions, mission.id);
+  return !mission.voided && !hasBlockingSubmission(submissions, mission.id);
 }
 
 function correctCatch(

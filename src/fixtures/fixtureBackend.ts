@@ -224,7 +224,10 @@ function buildMissionsForGame(players: Player[], selfUid: string): GameMission[]
 function catalogClosed(mission: GameMission, submissions: Submission[]): boolean {
   return (
     mission.voided ||
-    submissions.some((submission) => submission.missionId === mission.id && submission.status === "approved")
+    submissions.some(
+      (submission) =>
+        submission.missionId === mission.id && (submission.status === "pending" || submission.status === "approved")
+    )
   );
 }
 

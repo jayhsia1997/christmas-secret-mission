@@ -33,11 +33,11 @@ The global bilingual seed set of Mission templates (from `docs/secret_mission_ch
 _Avoid_: Catalog (that is per-Game), CSV (the file is the source, not the runtime term)
 
 **Mission**:
-A secret text objective assigned to exactly one Player, copied from the Mission Bank into a Game. Each Player receives exactly three Missions: one Easy, one Medium, and one Hard. The same Mission text is never assigned to more than one Player in a Game. A successful Accusation against a Mission voids it: the holder cannot score it; the text stays listed on the Mission Catalog but the holder mapping stays secret until Reveal. A Mission that is already Host-approved (has an `approved` Submission) or already voided cannot be a successful Accusation catch. UI shows `description_zh` or `description_en` by active locale.
+A secret text objective assigned to exactly one Player, copied from the Mission Bank into a Game. Each Player receives exactly three Missions: one Easy, one Medium, and one Hard. The same Mission text is never assigned to more than one Player in a Game. A successful Accusation against a Mission voids it: the holder cannot score it; the text stays listed on the Mission Catalog but the holder mapping stays secret until Reveal. A Mission that already has a `pending` or `approved` Submission, or is already voided, cannot be a successful Accusation catch. If the Host rejects a pending Submission and the Mission is not voided, it becomes open for Accusation again. UI shows `description_zh` or `description_en` by active locale.
 _Avoid_: Task, quest, challenge, objective
 
 **Mission Catalog**:
-The public list of all Mission texts in the Game (drawn from the Mission Bank at start). Everyone can read the texts; only assignment of holder remains secret until Reveal. Catalog entries carry a public `closed` signal when Host-approved or voided (Players may infer a text is closed without learning the holder). An Accusation names a Player plus one still-open text from this catalog; the Accuse Mission picker omits closed texts. Host Mission Catalog and Reveal still list all texts.
+The public list of all Mission texts in the Game (drawn from the Mission Bank at start). Everyone can read the texts; only assignment of holder remains secret until Reveal. Catalog entries carry a public `closed` signal when a Submission is pending or Host-approved, or when the Mission is voided (Players may infer a text is closed without learning the holder). Host rejection of a non-voided Mission clears `closed`. An Accusation names a Player plus one still-open text from this catalog; the Accuse Mission picker omits closed texts. Host Mission Catalog and Reveal still list all texts.
 _Avoid_: Mission Bank (global seed), task list
 
 **Difficulty**:
@@ -49,7 +49,7 @@ A Player's claim that one of their Missions is complete, awaiting Host verificat
 _Avoid_: Report, check-in, completion mark
 
 **Accusation**:
-A Player's claim that another Player holds a specific Mission Catalog text. Resolved instantly: a correct catch (accused holds that Mission and it is still open—not voided and not Host-approved) succeeds; otherwise it fails. Creating an Accusation against a closed Catalog text is rejected. No Host decision.
+A Player's claim that another Player holds a specific Mission Catalog text. Resolved instantly: a correct catch (accused holds that Mission and it is still open—not voided, and with no pending or approved Submission) succeeds; otherwise it fails. Creating an Accusation against a closed Catalog text is rejected. No Host decision.
 _Avoid_: Report, call-out, snitch
 
 **Game Code**:

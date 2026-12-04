@@ -120,6 +120,56 @@ describe("applyAccusationCommand CreateAccusation", () => {
     });
   });
 
+  it("rejects CreateAccusation for a Mission with a pending Submission", () => {
+    expect(
+      applyAccusationCommand(
+        {
+          game: inProgressGame(),
+          players: seats,
+          missions: [mission()],
+          submissions: [{ id: "bob__E0", playerId: "bob", missionId: "E0", status: "pending" }],
+          accusations: [],
+        },
+        {
+          type: "CreateAccusation",
+          accusationId: "alice__0",
+          accuserPlayerId: "alice",
+          accusedPlayerId: "bob",
+          missionId: "E0",
+        }
+      )
+    ).toEqual({
+      ok: false,
+      reason: "Mission is no longer open for Accusation",
+    });
+  });
+
+  it("allows CreateAccusation after a Submission was rejected", () => {
+    expect(
+      applyAccusationCommand(
+        {
+          game: inProgressGame(),
+          players: seats,
+          missions: [mission()],
+          submissions: [{ id: "bob__E0", playerId: "bob", missionId: "E0", status: "rejected" }],
+          accusations: [],
+        },
+        {
+          type: "CreateAccusation",
+          accusationId: "alice__0",
+          accuserPlayerId: "alice",
+          accusedPlayerId: "bob",
+          missionId: "E0",
+        }
+      )
+    ).toEqual({
+      ok: true,
+      players: seats,
+      missions: [mission()],
+      accusations: [pendingAccusation()],
+    });
+  });
+
   it("rejects CreateAccusation for a voided Mission", () => {
     expect(
       applyAccusationCommand(
@@ -253,6 +303,29 @@ describe("applyAccusationCommand ResolveAccusation", () => {
           players: [player({ score: 12 }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
           missions: [mission()],
           submissions: [{ id: "bob__E0", playerId: "bob", missionId: "E0", status: "approved" }],
+          accusations: [pendingAccusation()],
+        },
+        { type: "ResolveAccusation", accusationId: "alice__0" }
+      )
+    ).toEqual({
+      ok: true,
+      players: [
+        player({ score: 12 - DEFAULT_ACCUSATION_FAILURE_POINTS }),
+        player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 }),
+      ],
+      missions: [mission()],
+      accusations: [pendingAccusation({ status: "dismissed" })],
+    });
+  });
+
+  it("resolves a Mission with a pending Submission as dismissed without success Reward", () => {
+    expect(
+      applyAccusationCommand(
+        {
+          game: inProgressGame(),
+          players: [player({ score: 12 }), player({ id: "bob", uid: "anon-2", nickname: "Bob", score: 10 })],
+          missions: [mission()],
+          submissions: [{ id: "bob__E0", playerId: "bob", missionId: "E0", status: "pending" }],
           accusations: [pendingAccusation()],
         },
         { type: "ResolveAccusation", accusationId: "alice__0" }

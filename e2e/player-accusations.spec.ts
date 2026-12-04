@@ -303,18 +303,32 @@ test("closes open confirmation dialog on authoritative phase change and preserve
   await expect(page.getByText("3 / 3")).toBeVisible();
 });
 
-test("Accuse Mission picker hides Host-approved and voided Catalog texts without disclosing holders", async ({
+test("Accuse Mission picker hides pending, Host-approved, and voided Catalog texts without disclosing holders", async ({
   page,
 }) => {
   await openAccuseScreen(page);
   const fixture = fixtureControls(page);
   const missionGroup = page.getByRole("group", { name: "2. Choose the Mission" });
+  const bottomNav = page.getByRole("navigation", { name: "Player navigation" });
 
   await expect(missionGroup.getByRole("radio", { name: SELF_EASY_EN })).toBeVisible();
   await expect(missionGroup.getByRole("radio", { name: SELF_HARD_EN })).toBeVisible();
   await expect(missionGroup.getByRole("radio", { name: MIA_EASY_EN })).toBeVisible();
   await expect(missionGroup).not.toContainText("Mia Chen");
   await expect(missionGroup).not.toContainText("Kevin Wu");
+
+  // Pending Submission temporarily closes the Catalog text; Host reject reopens it.
+  await bottomNav.getByRole("button", { name: "Missions" }).click();
+  const easyCard = page.getByRole("article", { name: "Easy Mission" });
+  await easyCard.getByRole("button", { name: "Reveal Mission" }).click();
+  await easyCard.getByRole("button", { name: "Submit completion" }).click();
+  await expect(easyCard).toContainText("Pending Host");
+  await bottomNav.getByRole("button", { name: "Accuse" }).click();
+  await expect(missionGroup.getByRole("radio", { name: SELF_EASY_EN })).toHaveCount(0);
+  await expect(missionGroup.getByRole("radio", { name: MIA_EASY_EN })).toBeVisible();
+
+  await fixture.click("Reject pending Submission");
+  await expect(missionGroup.getByRole("radio", { name: SELF_EASY_EN })).toBeVisible();
 
   // Mixed states: Easy approved (closed), Hard voided (closed); Medium rejected stays open.
   await fixture.click("Mixed Mission states");

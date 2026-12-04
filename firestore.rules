@@ -582,6 +582,24 @@ service cloud.firestore {
         && request.resource.data.closed == true;
     }
 
+    function validCatalogReopen() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+        && resource.data.closed == true
+        && request.resource.data.closed == false;
+    }
+
+    function submissionPath(gameId, submissionId) {
+      return /databases/$(database)/documents/games/$(gameId)/submissions/$(submissionId);
+    }
+
+    function playerHasPendingSubmissionAfter(gameId, missionId) {
+      return exists(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid))
+        && existsAfter(submissionPath(gameId, authPlayerId(gameId) + '__' + missionId))
+        && getAfter(submissionPath(gameId, authPlayerId(gameId) + '__' + missionId)).data.status == 'pending'
+        && getAfter(submissionPath(gameId, authPlayerId(gameId) + '__' + missionId)).data.uid == request.auth.uid
+        && getAfter(submissionPath(gameId, authPlayerId(gameId) + '__' + missionId)).data.missionId == missionId;
+    }
+
     function validPlayerMissionCreate() {
       return request.resource.data.keys().hasOnly(['voided'])
         && request.resource.data.voided == false;
@@ -768,16 +786,28 @@ service cloud.firestore {
           && isLobbyPhase(gameDoc(gameId))
           && validCatalogCreate();
         allow update: if isInProgressPhase(gameDoc(gameId))
-          && validCatalogClose()
           && (
             (
-              isEmailLinkHost()
-              && isHost(gameDoc(gameId))
+              validCatalogClose()
+              && (
+                (
+                  isEmailLinkHost()
+                  && isHost(gameDoc(gameId))
+                )
+                || (
+                  isAnonymousPlayer()
+                  && !isPaused(gameDoc(gameId))
+                  && (
+                    playerHasUpheldCatchForMissionAfter(gameId, missionId)
+                    || playerHasPendingSubmissionAfter(gameId, missionId)
+                  )
+                )
+              )
             )
             || (
-              isAnonymousPlayer()
-              && !isPaused(gameDoc(gameId))
-              && playerHasUpheldCatchForMissionAfter(gameId, missionId)
+              validCatalogReopen()
+              && isEmailLinkHost()
+              && isHost(gameDoc(gameId))
             )
           );
         allow delete: if false;
