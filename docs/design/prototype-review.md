@@ -104,8 +104,6 @@ Intentional deviations from Stitch:
 
 Known limits:
 
-- The Accusation destination retains the existing functional Accusation + Mission Catalog UI until #41 redesigns it.
-- Switching to Reveal/Results via the Host phase control in fixture mode shows the existing Reveal/Results views; fixture `useRevealMissions` still reads Firebase directly, so fixture Reveal shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
 - Visibility-loss conceal uses browser `document.visibilitychange` (`hidden`) and `window.pagehide`; it is a visual privacy interaction, not screenshot prevention.
 
 ## Host Live Dashboard (#36 / #43) — Stitch `_4`, `_6`, `_7`
@@ -138,8 +136,30 @@ Intentional deviations from Stitch:
 
 Known limits:
 
-- Ending In Progress in fixture mode transitions to the existing `HostRevealPanel`, where `useRevealMissions` still reads Firebase directly and shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
 - Sign Out in fixture mode transitions Host auth to signed-out so the Host Email Link flow can be previewed and tested directly; production signs out via Firebase Auth.
+
+## Reveal and Results across roles (#44) — Stitch `_5`
+
+Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted). Browser seam coverage is in `e2e/reveal-results.spec.ts` (with phase transitions also covered from Player missions/accusations and Host live dashboard).
+
+How to preview: run `pnpm run preview:fixture`, end In Progress from `/host` (or set Phase of `XMAS26` to Reveal/Results from a joined Player). Review at mobile (`390×844`) and desktop widths in both 繁體中文 and English.
+
+States verified in both languages: Player waiting Reveal (no holders / rankings), authoritative Reveal with all Mission holders via AppServices (fixture and Firebase), Host Score leaderboard + Prize recipient overrides + Show Results, Results leaderboard with configured Prizes, Host-only Activity Log on Host Reveal/Results, Player Results without Host controls, loading/empty Mission and Prize copy, and fixed Show Results bar clearance on mobile.
+
+Intentional deviations from Stitch:
+
+| Stitch                                                    | Implementation                                                       | Reason                                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Single long page merging Reveal + final rankings          | Separate Reveal and Results phases with shared Winterberry chrome    | Domain keeps distinct phases; Host publishes Results deliberately (`CONTEXT.md`) |
+| Mock prize titles (`最佳影帝`) and stats lines            | Configured Prize names as rank badges; omit invented stats           | Product Prizes and Score are authoritative                                       |
+| `就是你` chip on a fixed sample row                       | Real `It's you` / `就是你` badge for the viewing Player on Results   | Matches Stitch intent without hard-coding a seat                                 |
+| Inflated Mission outcome chips (`+200 pt`, `遭 Mia 識破`) | Difficulty · points / Voided from domain Missions                    | Existing Mission / void rules                                                    |
+| Player bottom nav remains after Reveal                    | Bottom nav only during In Progress; Reveal/Results replace the shell | Authoritative phase router on `/player`                                          |
+| Initials rank avatars                                     | `PresetAvatar` matching join / missions / Host dashboard             | Consistent Player identity                                                       |
+
+Known limits:
+
+- Remaining Host lifecycle paths outside Reveal/`showResults` (if any) continue under #50 as needed; Reveal missions and Show Results are on `AppServices`.
 
 ## Host Setup and invitation Lobby (#42) — Stitch `_9` & `qr_code`
 
@@ -164,7 +184,7 @@ Intentional deviations from Stitch:
 
 Known limits:
 
-- Reveal/Results still use `useHostGame` / Firebase for `showResults` until #50 finishes unifying the remaining Host lifecycle behind AppServices.
+- Reveal missions and Show Results are on `AppServices` (#44); any remaining Host lifecycle unification stays under #50.
 - Fixture **Add Player** targets the Host's active Lobby/Setup Game when one is selected; otherwise it continues to seed `XMAS26`.
 
 ## Home, Rules, and Host sign-in (#38) — Stitch `_1` & `_8`

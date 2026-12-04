@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAppServices, type HostAuthState } from "../app/services";
-import type { Accusation, ActivityLogEntry, Game, Player, Prize, Submission } from "../domain/game/types";
+import type {
+  Accusation,
+  ActivityLogEntry,
+  Game,
+  Player,
+  Prize,
+  PrizeRecipient,
+  Submission,
+} from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type HostSessionAuthState = HostAuthState | { status: "unconfigured" };
@@ -241,6 +249,12 @@ export function useHostLive() {
     [hostLive, runLiveCommand]
   );
 
+  const showResults = useCallback(
+    (currentGame: Game, recipients?: PrizeRecipient[]) =>
+      runLiveCommand("showResults", () => hostLive!.showResults(currentGame, recipients)),
+    [hostLive, runLiveCommand]
+  );
+
   const createGame = useCallback(
     async (hostUid: string) => {
       const created = await runLiveCommand("create", () => hostLive!.createGame(hostUid));
@@ -306,5 +320,6 @@ export function useHostLive() {
     resumeGame,
     adjustScore,
     endInProgress,
+    showResults,
   };
 }

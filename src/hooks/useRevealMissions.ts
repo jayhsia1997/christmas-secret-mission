@@ -1,45 +1,30 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAppServices } from "../app/services";
 import type { GameMission } from "../domain/game/types";
-import { firebaseInit } from "../firebase/client";
-import type { CatalogMission, PlayerMissionDocument } from "../firebase/missions/mapMission";
-import {
-  mergeAllPlayerMissions,
-  subscribeAllPlayerMissionItems,
-  subscribeCatalog,
-} from "../firebase/missions/repository";
 
-export function useRevealMissions(gameId: string | null, playerIds: string[]) {
-  const [catalog, setCatalog] = useState<CatalogMission[]>([]);
-  const [itemsByPlayer, setItemsByPlayer] = useState<
-    Record<string, Array<{ id: string; data: PlayerMissionDocument }>>
-  >({});
-  const playerKey = [...playerIds].sort().join("|");
-  const active = Boolean(gameId && playerKey);
+type RevealMissionsSource = "player" | "host";
+
+/**
+ * Subscribe to every Player's Missions for Reveal / Results via AppServices
+ * (Firebase in production; fixture in `vite --mode fixture`).
+ */
+export function useRevealMissions(gameId: string | null, playerIds: string[], source: RevealMissionsSource = "player") {
+  const { playerPlay, hostLive } = useAppServices();
+  const gateway = source === "host" ? hostLive : playerPlay;
+  const [missions, setMissions] = useState<GameMission[]>([]);
+  const playerKey = useMemo(() => [...playerIds].sort().join("|"), [playerIds]);
+  const active = Boolean(gameId && playerKey && gateway);
 
   useEffect(() => {
-    if (!gameId || !firebaseInit.ok) {
-      return;
-    }
-    return subscribeCatalog(firebaseInit.clients.db, gameId, setCatalog);
-  }, [gameId]);
-
-  useEffect(() => {
-    if (!gameId || !firebaseInit.ok || !playerKey) {
+    if (!gameId || !gateway || !playerKey) {
+      setMissions([]);
       return;
     }
     const stablePlayerIds = playerKey.split("|");
-    return subscribeAllPlayerMissionItems(firebaseInit.clients.db, gameId, stablePlayerIds, setItemsByPlayer);
-  }, [gameId, playerKey]);
-
-  const missions: GameMission[] = useMemo(() => {
-    if (!active) {
-      return [];
-    }
-    return mergeAllPlayerMissions(catalog, itemsByPlayer);
-  }, [active, catalog, itemsByPlayer]);
+    return gateway.subscribeAllPlayerMissions(gameId, stablePlayerIds, setMissions);
+  }, [gameId, gateway, playerKey]);
 
   return {
-    catalog: gameId ? catalog : [],
-    missions,
+    missions: active ? missions : [],
   };
 }

@@ -275,7 +275,7 @@ test("closes open confirmation dialog on authoritative phase change and preserve
   // Authoritative phase change closes dialog and switches to Reveal.
   await fixture.setPhase("Reveal");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Mission Reveal" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Secret Mission Reveal" })).toBeVisible();
 
   // Phase-change race while command is in-flight: domain rejects and Score stays 0.
   await fixture.setPhase("InProgress");

@@ -14,7 +14,7 @@ export function PlayerRevealView({ missions, players, gameCode }: Props) {
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col pb-8">
       <RevealResultsHero
         phaseLabel={t("player.reveal.phaseLabel")}
         title={t("player.reveal.title")}

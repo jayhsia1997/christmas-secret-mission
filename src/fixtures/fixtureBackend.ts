@@ -4,6 +4,7 @@ import { applyAccusationCommand } from "../domain/game/applyAccusationCommand";
 import { applyCommand } from "../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
+import { applyRevealResultsCommand } from "../domain/game/applyRevealResultsCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
 import type {
   Accusation,
@@ -960,6 +961,15 @@ export class FixtureBackend {
     subscribeCatalog: (gameId, onCatalog) => this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId)))),
     subscribePlayerMissions: (gameId, playerId, onMissions) =>
       this.watch(() => onMissions(this.missionsOf(gameId).filter((mission) => mission.holderPlayerId === playerId))),
+    subscribeAllPlayerMissions: (gameId, playerIds, onMissions) =>
+      this.watch(() => {
+        if (playerIds.length === 0) {
+          onMissions([]);
+          return;
+        }
+        const allowed = new Set(playerIds);
+        onMissions(this.missionsOf(gameId).filter((mission) => allowed.has(mission.holderPlayerId)));
+      }),
     subscribeSubmissions: (gameId, playerUid, onSubmissions) =>
       this.watch(() => {
         const seat = this.playersOf(gameId).find((player) => player.uid === playerUid);
@@ -1222,6 +1232,15 @@ export class FixtureBackend {
     subscribeGame: (gameId, onGame) => this.watch(() => onGame(this.game(gameId))),
     subscribePlayers: (gameId, onPlayers) => this.watch(() => onPlayers(this.playersOf(gameId))),
     subscribeCatalog: (gameId, onCatalog) => this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId)))),
+    subscribeAllPlayerMissions: (gameId, playerIds, onMissions) =>
+      this.watch(() => {
+        if (playerIds.length === 0) {
+          onMissions([]);
+          return;
+        }
+        const allowed = new Set(playerIds);
+        onMissions(this.missionsOf(gameId).filter((mission) => allowed.has(mission.holderPlayerId)));
+      }),
     subscribeSubmissions: (gameId, onSubmissions) => this.watch(() => onSubmissions(this.submissionsOf(gameId))),
     subscribeAccusations: (gameId, onAccusations) => this.watch(() => onAccusations(this.accusationsOf(gameId))),
     subscribeActivityLog: (gameId, onEntries) => this.watch(() => onEntries(this.activityLogOf(gameId))),
@@ -1401,6 +1420,25 @@ export class FixtureBackend {
         submissions: { ...this.state.submissions, [game.id]: result.submissions },
         accusations: { ...this.state.accusations, [game.id]: result.accusations },
         ...logUpdate,
+      });
+      return result.game;
+    },
+    showResults: async (game, recipients) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyRevealResultsCommand(
+        { game: liveGame, players: this.playersOf(game.id) },
+        recipients ? { type: "ShowResults", recipients } : { type: "ShowResults" }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
       });
       return result.game;
     },

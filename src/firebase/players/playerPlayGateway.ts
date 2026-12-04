@@ -2,7 +2,13 @@ import type { PlayerPlayGateway } from "../../app/services";
 import { createPlayerAccusation, subscribeAccusations } from "../accusations/repository";
 import type { FirebaseClients } from "../client";
 import type { CatalogMission, PlayerMissionDocument } from "../missions/mapMission";
-import { mergePlayerMissions, subscribeCatalog, subscribePlayerMissionItems } from "../missions/repository";
+import {
+  mergeAllPlayerMissions,
+  mergePlayerMissions,
+  subscribeAllPlayerMissionItems,
+  subscribeCatalog,
+  subscribePlayerMissionItems,
+} from "../missions/repository";
 import { createPlayerSubmission, subscribeSubmissions } from "../submissions/repository";
 
 export function createFirebasePlayerPlayGateway({ db }: FirebaseClients): PlayerPlayGateway {
@@ -22,6 +28,28 @@ export function createFirebasePlayerPlayGateway({ db }: FirebaseClients): Player
       });
       const unsubItems = subscribePlayerMissionItems(db, gameId, playerId, (items) => {
         latestItems = items;
+        emit();
+      });
+
+      return () => {
+        unsubCatalog();
+        unsubItems();
+      };
+    },
+    subscribeAllPlayerMissions: (gameId, playerIds, onMissions) => {
+      let latestCatalog: CatalogMission[] = [];
+      let latestItemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = {};
+
+      const emit = () => {
+        onMissions(mergeAllPlayerMissions(latestCatalog, latestItemsByPlayer));
+      };
+
+      const unsubCatalog = subscribeCatalog(db, gameId, (catalog) => {
+        latestCatalog = catalog;
+        emit();
+      });
+      const unsubItems = subscribeAllPlayerMissionItems(db, gameId, playerIds, (itemsByPlayer) => {
+        latestItemsByPlayer = itemsByPlayer;
         emit();
       });
 

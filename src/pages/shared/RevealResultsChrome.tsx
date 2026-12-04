@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { AvatarBadge } from "../../components/AvatarBadge";
-import type { GameMission, Player } from "../../domain/game/types";
+import { Icon } from "../../components/Icon";
+import { PresetAvatar } from "../../components/PresetAvatar";
+import type { GameMission, Player, Prize } from "../../domain/game/types";
 import { missionDescription } from "../../domain/missionBank/missionDescription";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
@@ -18,19 +19,18 @@ type RevealResultsHeroProps = {
 /** Shared Reveal/Results page chrome — continuous long-page skin across the phase boundary. */
 export function RevealResultsHero({ phaseLabel, title, intro, gameCode }: RevealResultsHeroProps) {
   return (
-    <header className="-mx-[var(--page-margin)] bg-[var(--primary)] px-[var(--page-margin)] py-6 text-[var(--on-primary)]">
+    <header className="reveal-results-hero -mx-[var(--page-margin)] bg-[var(--primary)] px-[var(--page-margin)] py-6 text-[var(--on-primary)]">
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
-          {phaseLabel}
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
+          <Icon name="emoji_events" className="text-[14px]" />
+          <span>{phaseLabel}</span>
         </span>
         {gameCode ? (
           <span className="font-[family-name:var(--font-mono)] text-sm opacity-90 tabular-nums">{gameCode}</span>
         ) : null}
       </div>
-      <h2 className="mt-3 font-[family-name:var(--font-display)] text-[28px] leading-[34px] text-[var(--on-primary)]">
-        {title}
-      </h2>
-      <p className="mt-2 text-sm text-[var(--on-primary)]/90">{intro}</p>
+      <h1 className="mt-3 font-[family-name:var(--font-display)] text-[28px] leading-[34px]">{title}</h1>
+      <p className="mt-2 text-sm opacity-90">{intro}</p>
     </header>
   );
 }
@@ -38,6 +38,11 @@ export function RevealResultsHero({ phaseLabel, title, intro, gameCode }: Reveal
 type LeaderboardProps = {
   players: Player[];
   title: string;
+  /** Configured Prizes shown as rank badges when present (Results / Host Reveal). */
+  prizes?: Prize[];
+  /** Highlight the viewing Player's row (Stitch "it's you"). */
+  selfPlayerId?: string;
+  selfBadgeLabel?: string;
 };
 
 function rankTone(rank: number): {
@@ -73,33 +78,60 @@ function rankTone(rank: number): {
   };
 }
 
-export function RevealResultsLeaderboard({ players, title }: LeaderboardProps) {
+export function RevealResultsLeaderboard({
+  players,
+  title,
+  prizes = [],
+  selfPlayerId,
+  selfBadgeLabel,
+}: LeaderboardProps) {
   const { t } = useTranslation();
+  const prizeByRank = useMemo(() => new Map(prizes.map((prize) => [prize.rank, prize])), [prizes]);
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">{title}</h3>
+    <section className="flex flex-col gap-3" aria-label={title}>
+      <h2 className="font-[family-name:var(--font-display)] text-xl text-[var(--on-surface)] sm:text-2xl">{title}</h2>
       {players.length === 0 ? (
         <p className="text-sm text-[var(--on-surface-variant)]">{t("results.leaderboardEmpty")}</p>
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {players.map((player, index) => {
             const rank = index + 1;
             const tone = rankTone(rank);
+            const prize = prizeByRank.get(rank as 1 | 2 | 3);
+            const isSelf = selfPlayerId !== undefined && player.id === selfPlayerId;
             return (
               <li
                 key={player.id}
-                className={`flex items-center justify-between gap-3 rounded-md border p-3 ${tone.row}`}
+                className={`flex items-center justify-between gap-3 rounded-md border p-3 ${tone.row} ${
+                  rank === 1 ? "p-4" : ""
+                }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-[family-name:var(--font-mono)] text-sm font-bold ${tone.badge}`}
+                    className={`inline-flex shrink-0 items-center justify-center rounded-full font-[family-name:var(--font-mono)] text-sm font-bold ${tone.badge} ${
+                      rank === 1 ? "h-10 w-10" : "h-9 w-9"
+                    }`}
                   >
                     {rank}
                   </span>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <AvatarBadge avatarId={player.avatarId} size="sm" />
-                    <span className="truncate text-base font-semibold text-[var(--on-surface)]">{player.nickname}</span>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <PresetAvatar avatarId={player.avatarId} size="sm" emphasized={isSelf} />
+                      <span className="truncate text-base font-semibold text-[var(--on-surface)]">
+                        {player.nickname}
+                      </span>
+                      {prize ? (
+                        <span className="rounded-sm bg-[var(--surface-container-lowest)] px-2 py-0.5 text-xs font-semibold text-[var(--secondary)]">
+                          {prize.name}
+                        </span>
+                      ) : null}
+                      {isSelf && selfBadgeLabel ? (
+                        <span className="rounded-sm bg-[var(--primary-container)] px-2 py-0.5 text-xs font-semibold text-[var(--on-primary-container)]">
+                          {selfBadgeLabel}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
                 <span className={`font-[family-name:var(--font-mono)] text-[22px] tabular-nums ${tone.score}`}>
@@ -135,7 +167,7 @@ export function RevealMissionList({
   holderMissingLabel,
   metaLabel,
 }: MissionListProps) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const locale: AppLocale = isAppLocale(i18n.language) ? i18n.language : "en";
   const orderedMissions = useMemo(
     () =>
@@ -150,15 +182,17 @@ export function RevealMissionList({
   );
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3" aria-label={title}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">{title}</h3>
+        <h2 className="font-[family-name:var(--font-display)] text-xl text-[var(--on-surface)] sm:text-2xl">{title}</h2>
         <span className="text-xs text-[var(--on-surface-variant)]">{playersCountLabel}</span>
       </div>
       {orderedMissions.length === 0 ? (
-        <p className="text-sm text-[var(--on-surface-variant)]">{loadingLabel}</p>
+        <p className="text-sm text-[var(--on-surface-variant)]" role="status">
+          {loadingLabel}
+        </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {orderedMissions.map((mission) => {
             const holder = playersById.get(mission.holderPlayerId);
             return (
@@ -167,28 +201,25 @@ export function RevealMissionList({
                 className="flex flex-col gap-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-base font-semibold text-[var(--on-surface)]">
-                    {holder?.nickname ?? holderMissingLabel}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    {holder ? <PresetAvatar avatarId={holder.avatarId} size="sm" /> : null}
+                    <span className="truncate text-base font-semibold text-[var(--on-surface)]">
+                      {holder?.nickname ?? holderMissingLabel}
+                    </span>
+                  </div>
                   <span
                     className={
                       mission.voided
-                        ? "rounded-sm bg-[var(--error-container)] px-2 py-0.5 text-xs font-semibold text-[var(--on-error-container)]"
-                        : "rounded-sm bg-[var(--primary-container)] px-2 py-0.5 text-xs font-semibold text-[var(--on-primary-container)]"
+                        ? "shrink-0 rounded-sm bg-[var(--error-container)] px-2 py-0.5 text-xs font-semibold text-[var(--on-error-container)]"
+                        : "shrink-0 rounded-sm bg-[var(--primary-container)] px-2 py-0.5 text-xs font-semibold text-[var(--on-primary-container)]"
                     }
                   >
                     {mission.voided ? voidedLabel : metaLabel(mission)}
                   </span>
                 </div>
-                <p className="text-sm text-[var(--on-surface-variant)]">{missionDescription(mission, locale)}</p>
-                {holder ? (
-                  <div className="flex items-center gap-2 text-xs text-[var(--on-surface-variant)]">
-                    <AvatarBadge avatarId={holder.avatarId} size="sm" />
-                    <span>
-                      {t(`host.play.difficulty.${mission.difficulty}`)} · {mission.points}
-                    </span>
-                  </div>
-                ) : null}
+                <p className="text-sm text-balance text-[var(--on-surface-variant)]">
+                  {missionDescription(mission, locale)}
+                </p>
               </li>
             );
           })}

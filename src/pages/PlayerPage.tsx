@@ -170,6 +170,7 @@ export function PlayerPage() {
           players={state.players}
           titleKey="player.results.title"
           introKey="player.results.intro"
+          selfPlayerId={state.self.id}
         />
       ) : null}
     </section>
