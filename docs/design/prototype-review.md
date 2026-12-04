@@ -108,13 +108,19 @@ Known limits:
 - Switching to Reveal/Results via the Host phase control in fixture mode shows the existing Reveal/Results views; fixture `useRevealMissions` still reads Firebase directly, so fixture Reveal shows "Loading Missions…" until #44 wires Reveal onto `AppServices`.
 - Visibility-loss conceal uses browser `document.visibilitychange` (`hidden`) and `window.pagehide`; it is a visual privacy interaction, not screenshot prevention.
 
-## Host Live Dashboard (#36) — Stitch `_4`, `_6`, `_7`
+## Host Live Dashboard (#36 / #43) — Stitch `_4`, `_6`, `_7`
 
-Status: prototype ready for owner review. Not yet accepted.
+Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted; #43 verified). Browser seam coverage is in `e2e/host-dashboard.spec.ts`.
 
-How to preview: run `pnpm run preview:fixture` and open `/host` (or click **Host Live Dashboard · LATE42** inside the Fixture panel). Review at mobile (`390×844`) and desktop (`1280×800`) widths in both 繁體中文 and English.
+How to preview: run `pnpm run preview:fixture` and open `/host` (or click **Host Live Dashboard · LATE42** / **Jump to Host Dashboard** inside the Fixture panel). Review at mobile (`390×844`) and desktop (`1280×800`) widths in both 繁體中文 and English.
 
-States to review in both languages: populated queue (2 pending Submissions, 5 approved, 4 Players), empty queue (approve/reject both or click **Clear Host pending queue**), automatic Accusation outcomes in the Host-only Activity Log, Player-card Score adjustment (`−` / `+`), read-only Mission Catalog with Difficulty filter chips, Paused banner and Resume toggle, End In Progress pending-Submission warning (cancel vs. dismiss & end → Reveal), loading (**Host dashboard load: hold** + reload), load error (**Host dashboard load: fail** + reload), busy (**Host dashboard command: hold** + Approve/Reject/Pause/Score), and command error (**Host dashboard command: fail** + dismiss).
+States verified in both languages: populated queue (2 pending Submissions, 5 approved, 4 Players), empty queue after approve/reject, automatic Accusation outcomes in the Host-only Activity Log without judgment controls, Player-card Score adjustment (`−` / `+` / direct numeric input), read-only Mission Catalog with Difficulty filter chips, suggested timer, Paused banner and Resume toggle, End In Progress pending-Submission warning (cancel vs. dismiss & end → Reveal), loading / load error / busy / command error via fixture controls, and Player-route role visibility (no Host Activity Log or Host judgment controls).
+
+Mobile visual verification (`390×844`, English and 繁體中文):
+
+- Retained sticky global App Header sits above the scrolling evergreen page header (`HOST` eyebrow + Game Code + suggested timer); page header scrolls away while Header and fixed Pause/End bar stay in view.
+- Mobile work-area tabs (`Queue` / `Players` / `Catalog` / `Log`) switch one card at a time; desktop (`1280×800`) shows Players | Submissions | Catalog columns with the Host-only Activity Log full-width below, without mobile tabs.
+- Pending Submission cards, Player Score steppers, and Catalog filter chips wrap cleanly in both locales; fixed bottom controls clear the last Submission card with safe-area padding.
 
 Intentional deviations from Stitch:
 

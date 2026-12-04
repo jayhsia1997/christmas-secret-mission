@@ -11,6 +11,17 @@ export type HostLiveGameState =
   | { status: "ready"; game: Game | null }
   | { status: "error"; message: string };
 
+type ScopedList<T> = {
+  scope: string;
+  items: T[];
+};
+
+const EMPTY_PLAYERS: Player[] = [];
+const EMPTY_CATALOG: CatalogMission[] = [];
+const EMPTY_SUBMISSIONS: Submission[] = [];
+const EMPTY_ACCUSATIONS: Accusation[] = [];
+const EMPTY_ACTIVITY_LOG: ActivityLogEntry[] = [];
+
 export function useHostLive() {
   const { hostLive } = useAppServices();
   const [auth, setAuth] = useState<HostSessionAuthState>(() =>
@@ -20,11 +31,23 @@ export function useHostLive() {
   const [loadedForUid, setLoadedForUid] = useState<string | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [catalog, setCatalog] = useState<CatalogMission[]>([]);
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [accusations, setAccusations] = useState<Accusation[]>([]);
-  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
+  const [playersState, setPlayersState] = useState<ScopedList<Player>>({ scope: "", items: EMPTY_PLAYERS });
+  const [catalogState, setCatalogState] = useState<ScopedList<CatalogMission>>({
+    scope: "",
+    items: EMPTY_CATALOG,
+  });
+  const [submissionsState, setSubmissionsState] = useState<ScopedList<Submission>>({
+    scope: "",
+    items: EMPTY_SUBMISSIONS,
+  });
+  const [accusationsState, setAccusationsState] = useState<ScopedList<Accusation>>({
+    scope: "",
+    items: EMPTY_ACCUSATIONS,
+  });
+  const [activityLogState, setActivityLogState] = useState<ScopedList<ActivityLogEntry>>({
+    scope: "",
+    items: EMPTY_ACTIVITY_LOG,
+  });
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
@@ -107,40 +130,46 @@ export function useHostLive() {
       ? gameState.game.id
       : null;
 
+  const trackedScope = trackedGameId ?? "";
+  const playScope = playGameId ?? "";
+  const activityLogScope = activityLogGameId ?? "";
+
   useEffect(() => {
     if (!trackedGameId || !hostLive) {
       return;
     }
-    return hostLive.subscribePlayers(trackedGameId, setPlayers);
-  }, [hostLive, trackedGameId]);
+    return hostLive.subscribePlayers(trackedGameId, (items) => setPlayersState({ scope: trackedScope, items }));
+  }, [hostLive, trackedGameId, trackedScope]);
 
   useEffect(() => {
     if (!playGameId || !hostLive) {
       return;
     }
-    return hostLive.subscribeCatalog(playGameId, setCatalog);
-  }, [hostLive, playGameId]);
+    return hostLive.subscribeCatalog(playGameId, (items) => setCatalogState({ scope: playScope, items }));
+  }, [hostLive, playGameId, playScope]);
 
   useEffect(() => {
     if (!playGameId || !hostLive) {
       return;
     }
-    return hostLive.subscribeSubmissions(playGameId, setSubmissions);
-  }, [hostLive, playGameId]);
+    return hostLive.subscribeSubmissions(playGameId, (items) => setSubmissionsState({ scope: playScope, items }));
+  }, [hostLive, playGameId, playScope]);
 
   useEffect(() => {
     if (!playGameId || !hostLive) {
       return;
     }
-    return hostLive.subscribeAccusations(playGameId, setAccusations);
-  }, [hostLive, playGameId]);
+    return hostLive.subscribeAccusations(playGameId, (items) => setAccusationsState({ scope: playScope, items }));
+  }, [hostLive, playGameId, playScope]);
 
   useEffect(() => {
     if (!activityLogGameId || !hostLive) {
       return;
     }
-    return hostLive.subscribeActivityLog(activityLogGameId, setActivityLog);
-  }, [activityLogGameId, hostLive]);
+    return hostLive.subscribeActivityLog(activityLogGameId, (items) =>
+      setActivityLogState({ scope: activityLogScope, items })
+    );
+  }, [activityLogGameId, activityLogScope, hostLive]);
 
   const setActiveGame = useCallback(
     (next: Game) => {
@@ -256,11 +285,12 @@ export function useHostLive() {
   return {
     auth,
     gameState,
-    players: trackedGameId ? players : [],
-    catalog: playGameId ? catalog : [],
-    submissions: playGameId ? submissions : [],
-    accusations: playGameId ? accusations : [],
-    activityLog: activityLogGameId ? activityLog : [],
+    players: trackedGameId && playersState.scope === trackedScope ? playersState.items : EMPTY_PLAYERS,
+    catalog: playGameId && catalogState.scope === playScope ? catalogState.items : EMPTY_CATALOG,
+    submissions: playGameId && submissionsState.scope === playScope ? submissionsState.items : EMPTY_SUBMISSIONS,
+    accusations: playGameId && accusationsState.scope === playScope ? accusationsState.items : EMPTY_ACCUSATIONS,
+    activityLog:
+      activityLogGameId && activityLogState.scope === activityLogScope ? activityLogState.items : EMPTY_ACTIVITY_LOG,
     busy,
     busyAction,
     setActiveGame,
