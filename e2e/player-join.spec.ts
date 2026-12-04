@@ -240,3 +240,16 @@ test.describe("Traditional Chinese", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Join the party" })).toBeVisible();
   });
 });
+
+test("avatar choices avoid native highlighting and show one selected border", async ({ page }) => {
+  await page.goto("/player?code=XMAS26");
+  const choice = page.getByRole("radio", { name: "Penguin", exact: true });
+  await choice.tap();
+  await expect(choice).toBeChecked();
+  const circle = choice.locator("..");
+  await expect.soft(circle).toHaveCSS("box-shadow", "none");
+  await expect.soft(circle).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+  await expect.soft(circle).toHaveCSS("user-select", "none");
+  await expect(circle).toHaveCSS("border-top-width", "3px");
+  await expect(circle.locator("img")).toHaveAttribute("draggable", "false");
+});

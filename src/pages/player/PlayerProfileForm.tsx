@@ -63,22 +63,22 @@ export function PlayerProfileForm({ gameCode, busy, onSubmit }: Props) {
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className={`${entryLabel} mb-2 p-0`}>{t("player.entry.profile.avatar")}</legend>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 justify-items-center gap-3">
             {PRESET_AVATAR_IDS.map((id) => (
               <label
                 key={id}
-                className="relative flex cursor-pointer flex-col items-center gap-1 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-1 py-3 text-[var(--on-surface-variant)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container)] has-[:checked]:border-[var(--primary)] has-[:checked]:bg-[var(--primary-container)] has-[:checked]:text-[var(--on-primary-container)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent-gold)]"
+                className="relative flex h-16 w-16 cursor-pointer select-none items-center justify-center rounded-full [-webkit-tap-highlight-color:transparent] border-2 border-[var(--outline-variant)] bg-[var(--surface-container-low)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container)] has-[:checked]:border-[3px] has-[:checked]:border-[var(--primary)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[var(--accent-gold)]"
               >
                 <input
                   type="radio"
                   name={avatarGroupName}
                   value={id}
+                  aria-label={t(`player.avatars.${id}.label`)}
                   checked={avatarId === id}
                   onChange={() => setAvatarId(id)}
                   className="absolute inset-0 m-0 cursor-pointer opacity-0"
                 />
                 <PresetAvatar avatarId={id} size="lg" />
-                <span className={`text-center ${entryLabelSm}`}>{t(`player.avatars.${id}.label`)}</span>
               </label>
             ))}
           </div>
