@@ -394,6 +394,14 @@ service cloud.firestore {
         || (accusationId == accuserPlayerId + '__9' && limit >= 10);
     }
 
+    function catalogIsOpen(gameId, missionId) {
+      return exists(catalogPath(gameId, missionId))
+        && (
+          !('closed' in get(catalogPath(gameId, missionId)).data)
+          || get(catalogPath(gameId, missionId)).data.closed == false
+        );
+    }
+
     function validAccusationCreate(gameId, accusationId) {
       return request.resource.data.keys().hasOnly([
           'accuserPlayerId', 'accusedPlayerId', 'missionId', 'status', 'uid'
@@ -413,7 +421,7 @@ service cloud.firestore {
         && validAccusationSlotId(gameId, accusationId, request.resource.data.accuserPlayerId)
         && isOwnPlayerSeat(gameId, request.resource.data.accuserPlayerId)
         && exists(/databases/$(database)/documents/games/$(gameId)/players/$(request.resource.data.accusedPlayerId))
-        && exists(catalogPath(gameId, request.resource.data.missionId));
+        && catalogIsOpen(gameId, request.resource.data.missionId);
     }
 
     function accusationPath(gameId, accusationId) {
@@ -432,6 +440,7 @@ service cloud.firestore {
     function validPlayerAccusationUphold(gameId) {
       return validPlayerAccusationFieldsUnchanged()
         && request.resource.data.status == 'upheld'
+        && catalogIsOpen(gameId, resource.data.missionId)
         && exists(playerMissionPath(
           gameId,
           resource.data.accusedPlayerId,
@@ -481,6 +490,13 @@ service cloud.firestore {
         && accusationSlotAfter(gameId, accusationId).data.missionId == missionId;
     }
 
+    function accusationSlotCatchForMissionAfter(gameId, accusationId, missionId) {
+      return existsAfter(accusationPath(gameId, accusationId))
+        && accusationSlotAfter(gameId, accusationId).data.status == 'upheld'
+        && accusationSlotAfter(gameId, accusationId).data.uid == request.auth.uid
+        && accusationSlotAfter(gameId, accusationId).data.missionId == missionId;
+    }
+
     function authPlayerId(gameId) {
       return get(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid)).data.playerId;
     }
@@ -499,6 +515,23 @@ service cloud.firestore {
           || (limit >= 8 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__7', accusedId, missionId))
           || (limit >= 9 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__8', accusedId, missionId))
           || (limit >= 10 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__9', accusedId, missionId))
+        );
+    }
+
+    function playerHasUpheldCatchForMissionAfter(gameId, missionId) {
+      let limit = accusationLimitOf(gameDoc(gameId));
+      return exists(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid))
+        && (
+          (limit >= 1 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__0', missionId))
+          || (limit >= 2 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__1', missionId))
+          || (limit >= 3 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__2', missionId))
+          || (limit >= 4 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__3', missionId))
+          || (limit >= 5 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__4', missionId))
+          || (limit >= 6 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__5', missionId))
+          || (limit >= 7 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__6', missionId))
+          || (limit >= 8 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__7', missionId))
+          || (limit >= 9 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__8', missionId))
+          || (limit >= 10 && accusationSlotCatchForMissionAfter(gameId, authPlayerId(gameId) + '__9', missionId))
         );
     }
 
@@ -530,13 +563,23 @@ service cloud.firestore {
 
     function validCatalogCreate() {
       return request.resource.data.keys().hasOnly([
-          'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh'
+          'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh', 'closed'
         ])
         && request.resource.data.bankId is string
         && request.resource.data.difficulty in ['Easy', 'Medium', 'Hard']
         && request.resource.data.points is int
         && request.resource.data.descriptionEn is string
-        && request.resource.data.descriptionZh is string;
+        && request.resource.data.descriptionZh is string
+        && request.resource.data.closed == false;
+    }
+
+    function validCatalogClose() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+        && (
+          !('closed' in resource.data)
+          || resource.data.closed == false
+        )
+        && request.resource.data.closed == true;
     }
 
     function validPlayerMissionCreate() {
@@ -724,7 +767,20 @@ service cloud.firestore {
           && isHost(gameDoc(gameId))
           && isLobbyPhase(gameDoc(gameId))
           && validCatalogCreate();
-        allow update, delete: if false;
+        allow update: if isInProgressPhase(gameDoc(gameId))
+          && validCatalogClose()
+          && (
+            (
+              isEmailLinkHost()
+              && isHost(gameDoc(gameId))
+            )
+            || (
+              isAnonymousPlayer()
+              && !isPaused(gameDoc(gameId))
+              && playerHasUpheldCatchForMissionAfter(gameId, missionId)
+            )
+          );
+        allow delete: if false;
       }
 
       match /playerMissions/{playerId}/items/{missionId} {

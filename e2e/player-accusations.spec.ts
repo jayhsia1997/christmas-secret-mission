@@ -2,6 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, fixtureControls, test } from "./support";
 
 const SELF_EASY_EN = "Get another Player to hand you a drink or snack without directly asking for it.";
+const SELF_HARD_EN =
+  "Get two Players standing near the tree to say 'Merry Christmas' at the exact same moment while taking a group photo.";
 const MIA_EASY_EN = "Start a spontaneous toast that at least three Players join.";
 const MIA_MEDIUM_EN = "Convince someone to swap seats with you without saying you want their spot.";
 const MIA_HARD_EN = "Hide a green sticker under a table coaster without anyone noticing.";
@@ -299,6 +301,40 @@ test("closes open confirmation dialog on authoritative phase change and preserve
   await expect(page.getByText("Score 0 pt")).toBeVisible();
   await page.getByRole("navigation", { name: "Player navigation" }).getByRole("button", { name: "Accuse" }).click();
   await expect(page.getByText("3 / 3")).toBeVisible();
+});
+
+test("Accuse Mission picker hides Host-approved and voided Catalog texts without disclosing holders", async ({
+  page,
+}) => {
+  await openAccuseScreen(page);
+  const fixture = fixtureControls(page);
+  const missionGroup = page.getByRole("group", { name: "2. Choose the Mission" });
+
+  await expect(missionGroup.getByRole("radio", { name: SELF_EASY_EN })).toBeVisible();
+  await expect(missionGroup.getByRole("radio", { name: SELF_HARD_EN })).toBeVisible();
+  await expect(missionGroup.getByRole("radio", { name: MIA_EASY_EN })).toBeVisible();
+  await expect(missionGroup).not.toContainText("Mia Chen");
+  await expect(missionGroup).not.toContainText("Kevin Wu");
+
+  // Mixed states: Easy approved (closed), Hard voided (closed); Medium rejected stays open.
+  await fixture.click("Mixed Mission states");
+  await expect(missionGroup.getByRole("radio", { name: SELF_EASY_EN })).toHaveCount(0);
+  await expect(missionGroup.getByRole("radio", { name: SELF_HARD_EN })).toHaveCount(0);
+  await expect(missionGroup.getByRole("radio", { name: MIA_EASY_EN })).toBeVisible();
+  await expect(missionGroup).not.toContainText("Mia Chen");
+  await expect(missionGroup).not.toContainText("Kevin Wu");
+
+  // Successful catch voids Mia's Easy — picker drops that text; history can still name it later.
+  await page.getByRole("group", { name: "1. Choose a suspect" }).getByRole("button", { name: "Mia Chen" }).click();
+  await missionGroup.getByRole("radio", { name: MIA_EASY_EN }).check();
+  await page.getByRole("button", { name: "Accuse Mia Chen" }).click();
+  await page
+    .getByRole("dialog", { name: "Confirm Accusation" })
+    .getByRole("button", { name: "Confirm Accusation" })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Correct catch");
+  await expect(missionGroup.getByRole("radio", { name: MIA_EASY_EN })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "My Accusations" })).toContainText(MIA_EASY_EN);
 });
 
 test.describe("Traditional Chinese", () => {

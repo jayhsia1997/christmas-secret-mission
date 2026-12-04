@@ -98,6 +98,8 @@ export function PlayerAccusationsView({
     [catalog]
   );
 
+  const openCatalog = useMemo(() => orderedCatalog.filter((mission) => !mission.closed), [orderedCatalog]);
+
   const targets = useMemo(
     () => players.filter((player) => player.id !== selfId).sort((a, b) => a.nickname.localeCompare(b.nickname)),
     [players, selfId]
@@ -114,10 +116,10 @@ export function PlayerAccusationsView({
   const filteredCatalog = useMemo(() => {
     const needle = missionQuery.trim().toLowerCase();
     if (!needle) {
-      return orderedCatalog;
+      return openCatalog;
     }
-    return orderedCatalog.filter((mission) => missionDescription(mission, locale).toLowerCase().includes(needle));
-  }, [orderedCatalog, missionQuery, locale]);
+    return openCatalog.filter((mission) => missionDescription(mission, locale).toLowerCase().includes(needle));
+  }, [openCatalog, missionQuery, locale]);
 
   const remaining = accusationLimit - ownAccusations.length;
   const canAccuse = !paused && remaining > 0 && targets.length > 0;
@@ -273,7 +275,7 @@ export function PlayerAccusationsView({
 
           <fieldset
             className="m-0 flex flex-col gap-2 border-0 p-0"
-            disabled={busy || !canAccuse || orderedCatalog.length === 0}
+            disabled={busy || !canAccuse || openCatalog.length === 0}
           >
             <legend className="mb-2 text-[16px] leading-[22px] font-semibold text-[var(--on-surface)]">
               {t("player.play.accuseStepMission")}
@@ -296,7 +298,7 @@ export function PlayerAccusationsView({
               />
             </div>
 
-            {orderedCatalog.length === 0 ? (
+            {catalog.length === 0 ? (
               <p className="m-0 text-[14px] leading-[21px] text-[var(--on-surface-variant)]">
                 {t("player.play.catalogLoading")}
               </p>

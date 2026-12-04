@@ -1,9 +1,18 @@
-import type { Accusation, AccusationCommand, AccusationCommandResult, Game, GameMission, Player } from "./types";
+import type {
+  Accusation,
+  AccusationCommand,
+  AccusationCommandResult,
+  Game,
+  GameMission,
+  Player,
+  Submission,
+} from "./types";
 
 export type AccusationCommandContext = {
   game: Game;
   players: Player[];
   missions: GameMission[];
+  submissions: Submission[];
   accusations: Accusation[];
 };
 
@@ -35,9 +44,22 @@ function accusationCountForPlayer(accusations: Accusation[], accuserPlayerId: st
   return accusations.filter((accusation) => accusation.accuserPlayerId === accuserPlayerId).length;
 }
 
-function correctCatch(missions: GameMission[], accusedPlayerId: string, missionId: string): GameMission | undefined {
+function hasApprovedSubmission(submissions: Submission[], missionId: string): boolean {
+  return submissions.some((submission) => submission.missionId === missionId && submission.status === "approved");
+}
+
+function isOpenForAccusation(mission: GameMission, submissions: Submission[]): boolean {
+  return !mission.voided && !hasApprovedSubmission(submissions, mission.id);
+}
+
+function correctCatch(
+  missions: GameMission[],
+  submissions: Submission[],
+  accusedPlayerId: string,
+  missionId: string
+): GameMission | undefined {
   const held = findMission(missions, missionId);
-  if (!held || held.holderPlayerId !== accusedPlayerId || held.voided) {
+  if (!held || held.holderPlayerId !== accusedPlayerId || !isOpenForAccusation(held, submissions)) {
     return undefined;
   }
   return held;
@@ -47,7 +69,7 @@ export function applyAccusationCommand(
   context: AccusationCommandContext,
   command: AccusationCommand
 ): AccusationCommandResult {
-  const { game, players, missions, accusations } = context;
+  const { game, players, missions, submissions, accusations } = context;
 
   switch (command.type) {
     case "CreateAccusation": {
@@ -89,8 +111,12 @@ export function applyAccusationCommand(
       if (!findPlayer(players, accusedPlayerId)) {
         return { ok: false, reason: "Accused Player does not exist" };
       }
-      if (!findMission(missions, missionId)) {
+      const catalogMission = findMission(missions, missionId);
+      if (!catalogMission) {
         return { ok: false, reason: "Mission is not in the Catalog" };
+      }
+      if (!isOpenForAccusation(catalogMission, submissions)) {
+        return { ok: false, reason: "Mission is no longer open for Accusation" };
       }
       if (findAccusation(accusations, accusationId)) {
         return { ok: false, reason: "Accusation already exists" };
@@ -143,7 +169,7 @@ export function applyAccusationCommand(
         return { ok: false, reason: "Accuser does not exist" };
       }
 
-      const caught = correctCatch(missions, existing.accusedPlayerId, existing.missionId);
+      const caught = correctCatch(missions, submissions, existing.accusedPlayerId, existing.missionId);
 
       if (caught) {
         return {
@@ -201,7 +227,7 @@ export function applyAccusationCommand(
         return { ok: false, reason: "Accuser does not exist" };
       }
 
-      const caught = correctCatch(missions, existing.accusedPlayerId, existing.missionId);
+      const caught = correctCatch(missions, submissions, existing.accusedPlayerId, existing.missionId);
       if (!caught) {
         return {
           ok: false,

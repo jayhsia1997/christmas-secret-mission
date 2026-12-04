@@ -196,6 +196,7 @@ export async function approveHostSubmission(
       status: approved.status,
     });
     tx.update(playerRef(db, game.id, scored.id), { score: scored.score });
+    tx.update(catalogRef(db, game.id, existing.missionId), { closed: true });
     appendActivityLogAction(tx, db, game.id, {
       type: "ApproveSubmission",
       submissionId: approved.id,
