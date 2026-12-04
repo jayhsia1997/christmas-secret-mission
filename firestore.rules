@@ -381,7 +381,7 @@ service cloud.firestore {
     }
 
     function validAccusationSlotId(gameId, accusationId, accuserPlayerId) {
-      let limit = accusationLimitOf(gameDoc(gameId).data);
+      let limit = accusationLimitOf(gameDoc(gameId));
       return (accusationId == accuserPlayerId + '__0' && limit >= 1)
         || (accusationId == accuserPlayerId + '__1' && limit >= 2)
         || (accusationId == accuserPlayerId + '__2' && limit >= 3)
@@ -460,7 +460,7 @@ service cloud.firestore {
     }
 
     function playerHasResolvedAccusationAfter(gameId, playerId, status) {
-      let limit = accusationLimitOf(gameDoc(gameId).data);
+      let limit = accusationLimitOf(gameDoc(gameId));
       return (limit >= 1 && accusationSlotResolvedAfter(gameId, playerId + '__0', status))
         || (limit >= 2 && accusationSlotResolvedAfter(gameId, playerId + '__1', status))
         || (limit >= 3 && accusationSlotResolvedAfter(gameId, playerId + '__2', status))
@@ -486,7 +486,7 @@ service cloud.firestore {
     }
 
     function playerHasUpheldCatchAfter(gameId, accusedId, missionId) {
-      let limit = accusationLimitOf(gameDoc(gameId).data);
+      let limit = accusationLimitOf(gameDoc(gameId));
       return exists(/databases/$(database)/documents/games/$(gameId)/uidLocks/$(request.auth.uid))
         && (
           (limit >= 1 && accusationSlotCatchAfter(gameId, authPlayerId(gameId) + '__0', accusedId, missionId))
@@ -511,12 +511,12 @@ service cloud.firestore {
         && (
           (
             request.resource.data.score
-              == resource.data.score + accusationSuccessPointsOf(gameDoc(gameId).data)
+              == resource.data.score + accusationSuccessPointsOf(gameDoc(gameId))
             && playerHasResolvedAccusationAfter(gameId, playerId, 'upheld')
           )
           || (
             request.resource.data.score
-              == resource.data.score - accusationFailurePointsOf(gameDoc(gameId).data)
+              == resource.data.score - accusationFailurePointsOf(gameDoc(gameId))
             && playerHasResolvedAccusationAfter(gameId, playerId, 'dismissed')
           )
         );
