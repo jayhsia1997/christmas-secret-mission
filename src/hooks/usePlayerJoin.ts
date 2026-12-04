@@ -58,6 +58,7 @@ export function usePlayerJoin(initialCode: string | null) {
   const normalizedInitial = initialCode ? normalizeCode(initialCode) : null;
   const [codeInput, setCodeInput] = useState(normalizedInitial ?? "");
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   const activeCode = submittedCode ?? normalizedInitial;
 
   const [resolved, setResolved] = useState<ResolvedJoin | null>(null);
@@ -153,7 +154,7 @@ export function usePlayerJoin(initialCode: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [activeCode, gateway]);
+  }, [activeCode, gateway, lookupAttempt]);
 
   const gameId = resolved?.code === activeCode ? resolved.gameId : null;
 
@@ -189,6 +190,7 @@ export function usePlayerJoin(initialCode: string | null) {
     }
     setCodeInput(next);
     setSubmittedCode(next);
+    setLookupAttempt((attempt) => attempt + 1);
     setResolved(null);
     setLiveGame(null);
     setPlayers([]);
@@ -237,7 +239,6 @@ export function usePlayerJoin(initialCode: string | null) {
       if (!nextGameId || !game) {
         throw new Error("Join is not ready");
       }
-      setPlayers([]);
       setResolved({
         code: activeCode,
         uid,
@@ -245,7 +246,6 @@ export function usePlayerJoin(initialCode: string | null) {
         game,
         error: null,
       });
-      setLiveGame(game);
     } finally {
       setBusy(false);
     }
@@ -264,27 +264,29 @@ export function usePlayerJoin(initialCode: string | null) {
       ? resolveError === "codeRequired"
         ? { status: "error", code: "codeRequired" }
         : { status: "needCode" }
-      : !resolved || resolved.code !== activeCode || !uid
+      : !resolved || resolved.code !== activeCode
         ? { status: "loading" }
         : resolveError && !game
           ? resolveError === "lobbyClosed"
             ? { status: "notJoinable", code: resolveError }
             : { status: "error", code: resolveError }
-          : game && self
-            ? game.phase === "Lobby"
-              ? { status: "inLobby", game, uid, self, players }
-              : game.phase === "InProgress"
-                ? { status: "inProgress", game, uid, self, players }
-                : game.phase === "Reveal"
-                  ? { status: "inReveal", game, uid, self, players }
-                  : game.phase === "Results"
-                    ? { status: "inResults", game, uid, self, players }
-                    : { status: "notJoinable", code: "lobbyClosed" }
-            : game
+          : !uid
+            ? { status: "loading" }
+            : game && self
               ? game.phase === "Lobby"
-                ? { status: "needProfile", game, uid }
-                : { status: "notJoinable", code: "lobbyClosed" }
-              : { status: "loading" };
+                ? { status: "inLobby", game, uid, self, players }
+                : game.phase === "InProgress"
+                  ? { status: "inProgress", game, uid, self, players }
+                  : game.phase === "Reveal"
+                    ? { status: "inReveal", game, uid, self, players }
+                    : game.phase === "Results"
+                      ? { status: "inResults", game, uid, self, players }
+                      : { status: "notJoinable", code: "lobbyClosed" }
+              : game
+                ? game.phase === "Lobby"
+                  ? { status: "needProfile", game, uid }
+                  : { status: "notJoinable", code: "lobbyClosed" }
+                : { status: "loading" };
 
   return {
     state,

@@ -761,6 +761,35 @@ export class FixtureBackend {
     });
   }
 
+  private applySelfPlayerCommand(gameId: string, type: "KickPlayer" | "ReissuePlayerAccess") {
+    const liveGame = this.game(gameId);
+    const selfSeat = this.selfSeatOf(gameId);
+    if (!liveGame || !selfSeat) {
+      return;
+    }
+    const result = applyPlayerCommand(
+      { game: liveGame, players: this.playersOf(gameId) },
+      { type, playerId: selfSeat.id }
+    );
+    if (!result.ok) {
+      return;
+    }
+    this.update({
+      ...this.state,
+      players: { ...this.state.players, [gameId]: result.players },
+    });
+  }
+
+  /** Simulate Host removing this device's Player seat. */
+  kickSelf(gameId: string) {
+    this.applySelfPlayerCommand(gameId, "KickPlayer");
+  }
+
+  /** Simulate Host reissuing access for this device's Player seat (clears uid so it can be reclaimed). */
+  reissueSelf(gameId: string) {
+    this.applySelfPlayerCommand(gameId, "ReissuePlayerAccess");
+  }
+
   /** Simulate opening the Web App on another device (new anonymous identity). */
   switchDevice() {
     const uidCounter = this.state.uidCounter + 1;
@@ -806,6 +835,7 @@ export class FixtureBackend {
   readonly gateway: PlayerJoinGateway = {
     ensureUser: async () => this.state.uid,
     switchUser: async () => {
+      await this.gate("join");
       this.switchDevice();
       return this.state.uid;
     },

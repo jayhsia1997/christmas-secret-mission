@@ -57,6 +57,8 @@ export function fixtureControls(page: Page) {
       name:
         | "Add Player"
         | "Remove other Players"
+        | "Remove my seat"
+        | "Reissue my seat"
         | "Approve pending Submission"
         | "Reject pending Submission"
         | "Void Hard Mission"

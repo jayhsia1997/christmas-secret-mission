@@ -25,6 +25,9 @@ export function PlayerProfileForm({ gameCode, busy, onSubmit }: Props) {
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (busy) {
+          return;
+        }
         setError(null);
         void onSubmit({ nickname, avatarId }).catch((err: unknown) => {
           setError(err instanceof Error ? err.message : String(err));
@@ -50,6 +53,7 @@ export function PlayerProfileForm({ gameCode, busy, onSubmit }: Props) {
           <input
             value={nickname}
             onChange={(event) => setNickname(event.target.value)}
+            disabled={busy}
             maxLength={24}
             autoComplete="nickname"
             aria-describedby={hintId}
@@ -67,16 +71,17 @@ export function PlayerProfileForm({ gameCode, busy, onSubmit }: Props) {
             {PRESET_AVATAR_IDS.map((id) => (
               <label
                 key={id}
-                className="relative flex h-16 w-16 cursor-pointer select-none items-center justify-center rounded-full [-webkit-tap-highlight-color:transparent] border-2 border-[var(--outline-variant)] bg-[var(--surface-container-low)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container)] has-[:checked]:border-[3px] has-[:checked]:border-[var(--primary)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[var(--accent-gold)]"
+                className="relative flex h-16 w-16 cursor-pointer select-none items-center justify-center rounded-full [-webkit-tap-highlight-color:transparent] border-2 border-[var(--outline-variant)] bg-[var(--surface-container-low)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container)] has-[:checked]:border-[3px] has-[:checked]:border-[var(--primary)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[var(--accent-gold)]"
               >
                 <input
                   type="radio"
                   name={avatarGroupName}
                   value={id}
+                  disabled={busy}
                   aria-label={t(`player.avatars.${id}.label`)}
                   checked={avatarId === id}
                   onChange={() => setAvatarId(id)}
-                  className="absolute inset-0 m-0 cursor-pointer opacity-0"
+                  className="absolute inset-0 m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
                 />
                 <PresetAvatar avatarId={id} size="lg" />
               </label>
