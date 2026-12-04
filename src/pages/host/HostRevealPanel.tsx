@@ -87,7 +87,7 @@ export function HostRevealPanel({ game, players, missions, activityLog, busy, on
               {t("host.reveal.prizesEmpty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {assignablePrizes.map((prize) => {
                 const recipientId = draft.find((item) => item.rank === prize.rank)?.playerId ?? "";
                 const recipient = recipientId ? playersById.get(recipientId) : undefined;

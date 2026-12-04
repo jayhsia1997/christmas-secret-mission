@@ -19,7 +19,7 @@ type RevealResultsHeroProps = {
 /** Shared Reveal/Results page chrome — continuous long-page skin across the phase boundary. */
 export function RevealResultsHero({ phaseLabel, title, intro, gameCode }: RevealResultsHeroProps) {
   return (
-    <header className="-mx-[var(--page-margin)] bg-[var(--primary)] px-[var(--page-margin)] py-6 text-[var(--on-primary)]">
+    <header className="reveal-results-hero -mx-[var(--page-margin)] bg-[var(--primary)] px-[var(--page-margin)] py-6 text-[var(--on-primary)]">
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
           <Icon name="emoji_events" className="text-[14px]" />
@@ -29,10 +29,8 @@ export function RevealResultsHero({ phaseLabel, title, intro, gameCode }: Reveal
           <span className="font-[family-name:var(--font-mono)] text-sm opacity-90 tabular-nums">{gameCode}</span>
         ) : null}
       </div>
-      <h1 className="mt-3 font-[family-name:var(--font-display)] text-[28px] leading-[34px] text-[var(--on-primary)]">
-        {title}
-      </h1>
-      <p className="mt-2 text-sm text-[var(--on-primary)]/90">{intro}</p>
+      <h1 className="mt-3 font-[family-name:var(--font-display)] text-[28px] leading-[34px]">{title}</h1>
+      <p className="mt-2 text-sm opacity-90">{intro}</p>
     </header>
   );
 }
@@ -96,7 +94,7 @@ export function RevealResultsLeaderboard({
       {players.length === 0 ? (
         <p className="text-sm text-[var(--on-surface-variant)]">{t("results.leaderboardEmpty")}</p>
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {players.map((player, index) => {
             const rank = index + 1;
             const tone = rankTone(rank);
@@ -194,7 +192,7 @@ export function RevealMissionList({
           {loadingLabel}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {orderedMissions.map((mission) => {
             const holder = playersById.get(mission.holderPlayerId);
             return (

@@ -372,6 +372,12 @@ p {
   color: var(--on-primary);
 }
 
+/* Unlayered so it beats base h1/p colors; Tailwind utilities sit in @layer. */
+.reveal-results-hero h1,
+.reveal-results-hero p {
+  color: inherit;
+}
+
 @media (min-width: 1024px) {
   .host-phase-status {
     margin: 0;

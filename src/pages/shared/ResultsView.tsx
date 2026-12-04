@@ -55,7 +55,7 @@ export function ResultsView({ game, players, titleKey, introKey, missions, activ
               {t("results.prizesEmpty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {displayPrizes.map((prize) => {
                 const recipientId = recipients.find((item) => item.rank === prize.rank)?.playerId;
                 const recipient = recipientId ? playersById.get(recipientId) : undefined;
