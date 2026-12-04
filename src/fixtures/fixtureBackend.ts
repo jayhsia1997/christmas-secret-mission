@@ -845,9 +845,15 @@ export class FixtureBackend {
     if (!result.ok) {
       return;
     }
+    const logUpdate = this.withActivityLog(gameId, {
+      type,
+      playerId: selfSeat.id,
+      nickname: selfSeat.nickname,
+    });
     this.update({
       ...this.state,
       players: { ...this.state.players, [gameId]: result.players },
+      ...logUpdate,
     });
   }
 
@@ -946,11 +952,21 @@ export class FixtureBackend {
       if (!result.ok) {
         throw new Error(result.reason);
       }
-      this.update({ ...this.state, players: { ...this.state.players, [game.id]: result.players } });
       const seat = result.players.find((player) => player.id === playerId);
       if (!seat) {
         throw new Error("Joined Player seat missing");
       }
+      const logUpdate = this.withActivityLog(
+        game.id,
+        namedSeat
+          ? { type: "ClaimPlayerSeat", playerId: seat.id, nickname: seat.nickname }
+          : { type: "JoinPlayer", playerId: seat.id, nickname: seat.nickname }
+      );
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+        ...logUpdate,
+      });
       return seat;
     },
     subscribeGame: (gameId, onGame) => this.watch(() => onGame(this.game(gameId))),
@@ -999,16 +1015,23 @@ export class FixtureBackend {
       if (!result.ok) {
         throw new Error(result.reason);
       }
+      const created = result.submissions.find((submission) => submission.id === submissionId);
+      if (!created) {
+        throw new Error("Created Submission missing");
+      }
+      const logUpdate = this.withActivityLog(game.id, {
+        type: "CreateSubmission",
+        submissionId,
+        playerId: player.id,
+        missionId: mission.id,
+      });
       this.update({
         ...this.state,
         players: { ...this.state.players, [game.id]: result.players },
         submissions: { ...this.state.submissions, [game.id]: result.submissions },
         submissionCounter: nextCounter,
+        ...logUpdate,
       });
-      const created = result.submissions.find((submission) => submission.id === submissionId);
-      if (!created) {
-        throw new Error("Created Submission missing");
-      }
       return created;
     },
     subscribeAccusations: (gameId, playerUid, onAccusations) =>
@@ -1058,17 +1081,38 @@ export class FixtureBackend {
       if (!resolved.ok) {
         throw new Error(resolved.reason);
       }
+      const accusation = resolved.accusations.find((item) => item.id === accusationId);
+      if (!accusation) {
+        throw new Error("Created Accusation missing");
+      }
+      const logUpdate =
+        accusation.status === "upheld"
+          ? this.withActivityLog(game.id, {
+              type: "UpholdAccusation",
+              accusationId: accusation.id,
+              accuserPlayerId: accusation.accuserPlayerId,
+              accusedPlayerId: accusation.accusedPlayerId,
+              missionId: accusation.missionId,
+              scoreDelta: liveGame.accusationSuccessPoints,
+            })
+          : accusation.status === "dismissed"
+            ? this.withActivityLog(game.id, {
+                type: "DismissAccusation",
+                accusationId: accusation.id,
+                accuserPlayerId: accusation.accuserPlayerId,
+                accusedPlayerId: accusation.accusedPlayerId,
+                missionId: accusation.missionId,
+                scoreDelta: -liveGame.accusationFailurePoints,
+              })
+            : {};
       this.update({
         ...this.state,
         players: { ...this.state.players, [game.id]: resolved.players },
         missions: { ...this.state.missions, [game.id]: resolved.missions },
         accusations: { ...this.state.accusations, [game.id]: resolved.accusations },
         accusationCounter: nextCounter,
+        ...logUpdate,
       });
-      const accusation = resolved.accusations.find((item) => item.id === accusationId);
-      if (!accusation) {
-        throw new Error("Created Accusation missing");
-      }
       return accusation;
     },
   };
@@ -1199,6 +1243,7 @@ export class FixtureBackend {
       if (!liveGame) {
         throw new Error("Game does not exist");
       }
+      const existing = this.playersOf(game.id).find((player) => player.id === playerId);
       const result = applyPlayerCommand(
         { game: liveGame, players: this.playersOf(game.id) },
         { type: "KickPlayer", playerId }
@@ -1206,9 +1251,17 @@ export class FixtureBackend {
       if (!result.ok) {
         throw new Error(result.reason);
       }
+      const logUpdate = existing
+        ? this.withActivityLog(game.id, {
+            type: "KickPlayer",
+            playerId: existing.id,
+            nickname: existing.nickname,
+          })
+        : {};
       this.update({
         ...this.state,
         players: { ...this.state.players, [game.id]: result.players },
+        ...logUpdate,
       });
     },
     reissuePlayer: async (game, playerId) => {
@@ -1217,6 +1270,7 @@ export class FixtureBackend {
       if (!liveGame) {
         throw new Error("Game does not exist");
       }
+      const existing = this.playersOf(game.id).find((player) => player.id === playerId);
       const result = applyPlayerCommand(
         { game: liveGame, players: this.playersOf(game.id) },
         { type: "ReissuePlayerAccess", playerId }
@@ -1224,9 +1278,17 @@ export class FixtureBackend {
       if (!result.ok) {
         throw new Error(result.reason);
       }
+      const logUpdate = existing
+        ? this.withActivityLog(game.id, {
+            type: "ReissuePlayerAccess",
+            playerId: existing.id,
+            nickname: existing.nickname,
+          })
+        : {};
       this.update({
         ...this.state,
         players: { ...this.state.players, [game.id]: result.players },
+        ...logUpdate,
       });
     },
     subscribeGame: (gameId, onGame) => this.watch(() => onGame(this.game(gameId))),
