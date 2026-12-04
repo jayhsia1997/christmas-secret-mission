@@ -102,6 +102,12 @@ export function HostLiveDashboard({
   const pendingCount = pendingSubmissions.length + pendingAccusations.length;
   const showConfirmEnd = confirmEnd && pendingCount > 0;
 
+  useEffect(() => {
+    if (pendingCount === 0) {
+      setConfirmEnd(false);
+    }
+  }, [pendingCount]);
+
   const rankedPlayers = useMemo(
     () => [...players].sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname)),
     [players]

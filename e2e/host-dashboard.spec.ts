@@ -1,6 +1,16 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, fixtureControls, test } from "./support";
 
 test.use({ locale: "en-US" });
+
+async function expectClearsBottomBar(page: Page, lastVisible: Locator, bottomBar: Locator) {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const lastBox = await lastVisible.boundingBox();
+  const bottomBox = await bottomBar.boundingBox();
+  expect(lastBox).not.toBeNull();
+  expect(bottomBox).not.toBeNull();
+  expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(bottomBox!.y);
+}
 
 test("mobile layout shows three work-area tabs, retained global header, scrolling page header, and fixed bottom controls", async ({
   page,
@@ -198,4 +208,48 @@ test("switches cleanly to Traditional Chinese", async ({ page }) => {
     "將一張紅色聖誕貼紙悄悄貼在 Host 的杯子或手板上"
   );
   await expect(page.getByRole("button", { name: "結束並揭曉" })).toBeVisible();
+});
+
+test("shows the suggested timer and keeps fixed bottom controls clear of mobile queue content", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/host");
+
+  await expect(page.getByLabel(/^Suggested timer /)).toBeVisible();
+
+  const bottomBar = page.getByRole("region", { name: "Host Game controls" });
+  const lastSubmission = page.getByRole("article", { name: "Pending Submission from Kevin Wu" });
+  await expect(lastSubmission).toBeVisible();
+  await expectClearsBottomBar(page, lastSubmission, bottomBar);
+});
+
+test("Player routes never expose the Host-only Activity Log", async ({ page }) => {
+  await page.goto("/player?code=XMAS26");
+  await page.getByLabel("Your party nickname").fill("Kevin Wu");
+  await page.getByRole("radio", { name: "Santa", exact: true }).check();
+  await page.getByRole("button", { name: "Join the Lobby" }).click();
+  await expect(page.getByRole("heading", { name: "Waiting for the Host to start" })).toBeVisible();
+
+  await fixtureControls(page).setPhase("InProgress");
+  await expect(page.getByRole("heading", { level: 1, name: "Your Missions" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "End & Reveal" })).toHaveCount(0);
+
+  const bottomNav = page.getByRole("navigation", { name: "Player navigation" });
+  await bottomNav.getByRole("button", { name: "Accuse" }).click();
+  await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toHaveCount(0);
+});
+
+test("Traditional Chinese mobile dashboard keeps fixed controls clear of content", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/host");
+
+  const header = page.getByRole("banner");
+  await header.getByRole("button", { name: "Language" }).click();
+  await header.getByRole("option", { name: "繁體中文" }).click();
+
+  const bottomBar = page.getByRole("region", { name: "Host 場次控制列" });
+  const lastSubmission = page.getByRole("article", { name: "Kevin Wu 的待審核 Submission" });
+  await expect(lastSubmission).toBeVisible();
+  await expectClearsBottomBar(page, lastSubmission, bottomBar);
 });

@@ -69,6 +69,10 @@ export function HostPage() {
   const wideHostLayout = phase === "Lobby" || phase === "InProgress";
 
   useEffect(() => {
+    setActionError(null);
+  }, [phase]);
+
+  useEffect(() => {
     if (!hostLive || !hostLive.isEmailSignInLink()) {
       return;
     }
@@ -285,6 +289,7 @@ export function HostPage() {
                 const playGame = state.game;
                 return (
                   <HostLiveDashboard
+                    key={playGame.id}
                     game={playGame}
                     players={players}
                     catalog={catalog}

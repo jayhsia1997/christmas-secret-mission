@@ -16,7 +16,7 @@ Canonical design system for **Secret Mission Christmas**. Runtime CSS variables 
 - Prioritize mobile fidelity for Player screens. Design Host screens for both mobile and desktop, adapting Stitch's visual language to desktop layouts.
 - During In Progress, separate Player missions and Accusations into screens with bottom navigation: secret missions, accuse a Player, and reveal/results. Before Reveal, the reveal/results destination shows a waiting state without revealing holders or final rankings.
 - Each of the three secret Mission cards starts concealed and can be revealed or concealed independently. Keep Difficulty and Submission status visible outside the concealed text. Conceal all cards on page navigation or when the browser document becomes hidden (for example, switching browser tabs or moving to another app); returning to the Web App requires revealing them again. This is a Web App interaction, not a native app lifecycle feature.
-- On mobile, Host Live Dashboard uses three work areas: pending Submissions, Activity Log, and Players/Scores. Score adjustment starts from the Player card; pause/resume and end controls use the fixed bottom action bar. Desktop presents the work areas in three columns.
+- On mobile, Host Live Dashboard uses tabbed work areas for pending Submissions, Players/Scores, read-only Mission Catalog, and Host-only Activity Log. Score adjustment starts from the Player card; pause/resume and end controls use the fixed bottom action bar. Desktop presents Players | Submissions | Catalog columns with the Activity Log full-width below.
 - Before sending an Accusation, show a confirmation dialog with the selected Player, Mission text, success/failure Score deltas, and remaining Accusations. After submission, show the automatic outcome and the Player's Accusation history on the same screen.
 - Follow authoritative Game phase changes automatically: Lobby to missions, In Progress to Reveal, and Reveal to Results. Close unsubmitted forms and confirmation dialogs on phase changes. Pause keeps the current screen visible, displays a pause notice, and disables submission actions.
 - Redesign Home in the same visual language with the event title, a short introduction, a primary join action, a secondary Host action, and a Rules link. Preserve the Game Code to nickname/avatar to Lobby join sequence without adding steps.
@@ -212,10 +212,10 @@ Page-level phase status (Game Code, live timer, pause, phase label) **stacks ben
 
 Host Live Dashboard is one responsive experience, not a separate desktop product:
 
-- **Below `lg`:** tabs for pending Submissions / Activity Log / Players and Scores, with pause/resume and end controls in a fixed bottom action bar
-- **`lg+`:** three columns — queue | Activity Log | Players and Scores; the right pane can secondary-tab to a read-only Mission Catalog
+- **Below `lg`:** tabs for pending Submissions / Players and Scores / read-only Mission Catalog / Activity Log, with pause/resume and end controls in a fixed bottom action bar
+- **`lg+`:** three equal-height columns — Players and Scores | pending Submissions | read-only Mission Catalog — with the Host-only Activity Log full-width below
 
-Stitch mobile mocks that invent Host Accusation judgment or Mission Bank CRUD stay reference-only; domain rules in `CONTEXT.md` / ADRs win.
+Stitch mobile mocks that invent Host Accusation judgment or Mission Bank CRUD stay reference-only; domain rules in `CONTEXT.md` / ADRs win. Owner-accepted layout notes live in `docs/design/prototype-review.md`.
 
 ## Voice
 
