@@ -47,6 +47,7 @@ export function fixtureControls(page: Page) {
         | "Game Code lookup"
         | "Join command"
         | "Submission command"
+        | "Accusation command"
         | "Host auth"
         | "Host dashboard load"
         | "Host dashboard command",

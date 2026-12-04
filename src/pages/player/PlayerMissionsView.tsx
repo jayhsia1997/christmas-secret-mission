@@ -8,7 +8,7 @@ import type { CatalogMission } from "../../firebase/missions/mapMission";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
 import { EntryAlert } from "./EntryAlert";
-import { PlayerAccusationLegacyPanel } from "./PlayerAccusationLegacyPanel";
+import { PlayerAccusationsView } from "./PlayerAccusationsView";
 import { PlayerBottomNav, type PlayerDestination } from "./PlayerBottomNav";
 import { DIFFICULTY_ORDER, PlayerMissionCard } from "./PlayerMissionCard";
 import { PlayerRevealWaitingView } from "./PlayerRevealWaitingView";
@@ -27,7 +27,7 @@ type Props = {
   submittingMissionId: string | null;
   accusing: boolean;
   onSubmit: (mission: GameMission) => Promise<void>;
-  onAccuse: (accused: Player, mission: CatalogMission) => Promise<void>;
+  onAccuse: (accused: Player, mission: CatalogMission) => Promise<Accusation>;
 };
 
 function latestSubmissionForMission(submissions: Submission[], missionId: string): Submission | undefined {
@@ -113,14 +113,13 @@ export function PlayerMissionsView({
     }
   }
 
-  async function runAction(work: () => Promise<void>): Promise<boolean> {
+  async function runAction<T>(work: () => Promise<T>): Promise<T | null> {
     setActionError(null);
     try {
-      await work();
-      return true;
+      return await work();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
-      return false;
+      return null;
     }
   }
 
@@ -128,7 +127,7 @@ export function PlayerMissionsView({
     await runAction(() => onSubmit(mission));
   }
 
-  async function handleCreateAccusation(accused: Player, catalogMission: CatalogMission): Promise<boolean> {
+  async function handleCreateAccusation(accused: Player, catalogMission: CatalogMission): Promise<Accusation | null> {
     return runAction(() => onAccuse(accused, catalogMission));
   }
 
@@ -248,7 +247,7 @@ export function PlayerMissionsView({
       ) : null}
 
       {destination === "accuse" ? (
-        <PlayerAccusationLegacyPanel
+        <PlayerAccusationsView
           game={game}
           catalog={catalog}
           accusations={accusations}

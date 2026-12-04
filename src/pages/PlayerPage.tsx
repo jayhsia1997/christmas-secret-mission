@@ -151,7 +151,7 @@ export function PlayerPage() {
             await createSubmission(inProgressGame, inProgressSelf, mission);
           }}
           onAccuse={async (accused: Player, catalogMission: CatalogMission) => {
-            await createAccusation(inProgressGame, inProgressSelf, accused, catalogMission);
+            return createAccusation(inProgressGame, inProgressSelf, accused, catalogMission);
           }}
         />
       </section>
