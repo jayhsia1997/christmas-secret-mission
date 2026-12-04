@@ -17,7 +17,7 @@ The dashed **Fixture** button (bottom left) opens developer controls:
 | Phase of `XMAS26`                   | Host starting the Game (Lobby → In Progress), Reveal, Results          |
 | Paused                              | Paused In Progress notice and disabled submission actions              |
 | Game Code lookup: hold / fail       | Loading ("Checking Game Code…") and lookup error                       |
-| Join command: hold / fail           | Busy join button and join error                                        |
+| Join command: hold / fail           | Busy join/switch-Player buttons and join/switch errors                 |
 | Submission command: hold / fail     | Busy submit button ("Submitting…") and submission error                |
 | Host auth state                     | Signed in, signed out, loading, or unconfigured Host auth states       |
 | Host auth: hold / fail              | Busy Host Email Link send/complete and auth error recovery             |
@@ -30,6 +30,7 @@ The dashed **Fixture** button (bottom left) opens developer controls:
 | Clear / Add Host pending Submission | Empty queue or re-populated pending Submissions on `/host`             |
 | Jump to In Progress (missions)      | Open `XMAS26` directly in In Progress as Kevin Wu                      |
 | Add Player / Remove other Players   | Long or empty Lobby                                                    |
+| Remove my seat / Reissue my seat    | Host kicking or reissuing this device's seat in Lobby or In Progress   |
 | Open as new device                  | A different device (new anonymous identity)                            |
 | Reset fixture                       | Start over                                                             |
 | Host Live Dashboard · `LATE42`      | Open `/host` directly in a populated In Progress Host dashboard        |
@@ -40,15 +41,21 @@ Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to
 
 Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`, `e2e/public-and-host-auth.spec.ts`).
 
-## Player join and Lobby (#34) — Stitch `_1`
+## Player join and Lobby (#34 / #39) — Stitch `_1`
 
-Status: prototype ready for owner review. Not yet accepted.
+Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted; #39 verified).
 
-States to review in both languages on a phone-sized window: Game Code entry, invalid code, not-joinable code, checking (loading), nickname/avatar, joining (busy), join error, taken nickname, reclaiming an open seat, Lobby with Players, empty Lobby, long nickname, rules sheet, same-device reload, and Host start.
+States verified in both languages on a phone-sized window (`390×844`): Game Code entry, invalid code, lookup error & same-code retry, not-joinable code, checking (loading), nickname/20 Christmas preset avatars, joining (busy), join error, taken nickname, reclaiming an open seat, Lobby with Players, empty Lobby, long nickname, rules sheet, switch-Player ("Not you? Join as another Player") busy/error/success, removed and reissued seat recovery in Lobby and In Progress, same-device reload, and Host start into In Progress.
+
+Mobile visual verification (`390×844`, English and 繁體中文):
+
+- Retained sticky global App Header sits above the scrolling page-local header (`celebration` chip, Playfair/Noto Serif title, help `?` button, and 2-step indicator) with no double-pinned chrome or clipped controls.
+- Game Code card, verified-code profile card (20 circular Christmas avatars in a 4×5 grid with single evergreen selection ring), and 2-column Lobby roster wrap cleanly in both locales with no horizontal overflow.
+- Footer rejoin hint and switch-Player action clear the page bottom cleanly without overlapping content.
 
 Intentional deviations from Stitch:
 
-| Stitch                                            | Prototype                                                                                  | Reason                                                                                                  |
+| Stitch                                            | Implementation                                                                             | Reason                                                                                                  |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | No global header; page starts with the event chip | Real global App Header above a scrolling page header                                       | Owner decision: keep the global header; only it stays sticky                                            |
 | `h1` is the product name                          | `h1` is "Join the party" / 「加入派對」                                                    | The global header already shows the product name                                                        |
@@ -56,19 +63,18 @@ Intentional deviations from Stitch:
 | Clickable Join / Lobby tabs                       | Non-interactive step indicator (`aria-current="step"`)                                     | The Lobby exists only after joining; tabs would add a step or allow skipping one                        |
 | One form with Game Code, nickname, and badge      | Game Code first; after it is verified, the same card shows the code + nickname + badge     | Existing sequence (code → nickname/avatar → Lobby) must stay; the Game must be found before seat checks |
 | "Scan to fill" button beside the code             | "Code verified" chip; hint that the QR link fills the code                                 | No in-app camera scanning exists; the QR link already carries the code                                  |
-| Four badges                                       | Eight preset avatars in a 4×2 grid                                                         | Existing preset avatars                                                                                 |
+| Four badges                                       | Twenty Christmas preset avatars in a 4×5 grid                                              | Existing preset avatars (#56)                                                                           |
 | Initials in Lobby circles                         | Avatar icon in a tonal circle; own seat filled evergreen                                   | Avatars are the Player's chosen identity                                                                |
 | "Ready" status per Player                         | "Joined" / "Seat open to reclaim" / "That's you"                                           | There is no ready state; reclaimable seats are an existing rule                                         |
 | Shows five Players and "+7 others"                | Shows every Player                                                                         | Players look for friends by name; parties are small                                                     |
 | Rules sheet at the page bottom, hard-coded points | Rules sheet opens under the header with the Game's configured Accusation Rewards and Limit | Configured values are authoritative; keeps the sheet visible when opened                                |
 | Footer: "reload restores connection" + version    | Footer: same-device rejoin hint + "Not you? Join as another Player"                        | Existing switch-Player control; no version string in the product                                        |
-| Not shown                                         | Empty Lobby message, loading/busy/error states                                             | Required states                                                                                         |
+| Not shown                                         | Empty Lobby message, loading/busy/error, and removed/reissued seat states                  | Required states                                                                                         |
 
 Known limits:
 
 - Avatars use the new icon style (`PresetAvatar`) on join/Lobby and the Player missions header. Legacy panels (Accusations, Reveal, Results, Host) still use `AvatarBadge` (initials) until their redesign tickets.
 - The Lobby no longer shows the frozen rules card; the same values are in the help (?) sheet, and the Lobby banner says Missions appear when the Host starts.
-- "Not you? Join as another Player" has no hold/fail fixture control yet.
 - Join errors from the backend (for example "Nickname is already taken") are shown as the backend's English message, as before.
 
 ## Player concealed missions (#35) — Stitch `_2`

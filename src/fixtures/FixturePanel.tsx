@@ -153,6 +153,12 @@ export function FixturePanel({ backend }: Props) {
             <button type="button" onClick={() => backend.clearGuests(FIXTURE_LOBBY_GAME_ID)}>
               Remove other Players
             </button>
+            <button type="button" disabled={!selfSeat} onClick={() => backend.kickSelf(FIXTURE_LOBBY_GAME_ID)}>
+              Remove my seat
+            </button>
+            <button type="button" disabled={!selfSeat} onClick={() => backend.reissueSelf(FIXTURE_LOBBY_GAME_ID)}>
+              Reissue my seat
+            </button>
             <button
               type="button"
               disabled={!hasHostPendingSubmission}

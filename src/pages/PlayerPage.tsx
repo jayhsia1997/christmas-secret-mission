@@ -41,6 +41,7 @@ export function PlayerPage() {
   const revealPlayerIds = state.status === "inReveal" ? state.players.map((player) => player.id) : [];
   const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [switchError, setSwitchError] = useState<{ uid: string; message: string } | null>(null);
 
   function onSubmitCode(code: string) {
     const next = submitCode(code);
@@ -72,15 +73,30 @@ export function PlayerPage() {
           game={entryGame}
           footerAction={
             state.status === "inLobby" ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void switchPlayer()}
-                className={`inline-flex items-center gap-1 self-start border-0 bg-transparent p-0 ${entryLabelSm} text-[var(--primary)] disabled:opacity-50`}
-              >
-                <Icon name="person_add" className="text-[16px]" />
-                {t("player.entry.lobby.switchPlayer")}
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const currentUid = state.uid;
+                    setSwitchError(null);
+                    void switchPlayer().catch((error: unknown) => {
+                      setSwitchError({
+                        uid: currentUid,
+                        message: error instanceof Error ? error.message : String(error),
+                      });
+                    });
+                  }}
+                  className={`inline-flex items-center gap-1 self-start border-0 bg-transparent p-0 ${entryLabelSm} text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  <Icon
+                    name={busy ? "progress_activity" : "person_add"}
+                    className={busy ? "icon-spin text-[16px]" : "text-[16px]"}
+                  />
+                  {t("player.entry.lobby.switchPlayer")}
+                </button>
+                {switchError?.uid === state.uid ? <EntryAlert>{switchError.message}</EntryAlert> : null}
+              </div>
             ) : null
           }
         >

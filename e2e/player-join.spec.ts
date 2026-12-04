@@ -120,6 +120,79 @@ test("a failed join keeps the form and shows the error", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Join the Lobby" })).toBeEnabled();
 });
 
+test("a failed Game Code lookup shows an error and retries the same code", async ({ page }) => {
+  const fixture = fixtureControls(page);
+  await page.goto("/player");
+
+  await fixture.setOutcome("Game Code lookup", "fail");
+  await page.getByLabel("Game Code").fill("XMAS26");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Could not join right now. Try again.");
+
+  await fixture.setOutcome("Game Code lookup", "succeed");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Your party nickname")).toBeVisible();
+});
+
+test("switching Player in Lobby handles busy, error recovery, and joining as another Player", async ({ page }) => {
+  const fixture = fixtureControls(page);
+  await joinLobby(page, "Kevin Wu");
+
+  await fixture.setOutcome("Join command", "fail");
+  await page.getByRole("button", { name: "Not you? Join as another Player" }).click();
+  await expect(page.getByRole("alert")).toContainText("simulated network failure");
+  await expect(page.getByRole("heading", { name: "Waiting for the Host to start" })).toBeVisible();
+
+  await fixture.setOutcome("Join command", "hold");
+  await page.getByRole("button", { name: "Not you? Join as another Player" }).click();
+  await expect(page.getByRole("button", { name: "Not you? Join as another Player" })).toBeDisabled();
+  await fixture.setOutcome("Join command", "succeed");
+  await fixture.releaseHeld();
+
+  await expect(page.getByLabel("Your party nickname")).toBeVisible();
+  await page.getByLabel("Your party nickname").fill("Chloe Lin");
+  await page.getByRole("radio", { name: "Penguin", exact: true }).check();
+  await page.getByRole("button", { name: "Join the Lobby" }).click();
+
+  const roster = page.getByRole("list", { name: "Players here (6)" });
+  await expect(roster.getByRole("listitem").filter({ hasText: "Chloe Lin" })).toContainText("That's you");
+  await expect(roster.getByRole("listitem").filter({ hasText: "Kevin Wu" })).toContainText("Joined");
+});
+
+test("removed and reissued seats in Lobby return to profile for rejoin or reclaim", async ({ page }) => {
+  const fixture = fixtureControls(page);
+  await joinLobby(page, "Kevin Wu");
+
+  await fixture.click("Remove my seat");
+  await expect(page.getByLabel("Your party nickname")).toBeVisible();
+
+  await page.getByLabel("Your party nickname").fill("Kevin Wu");
+  await page.getByRole("radio", { name: "Penguin", exact: true }).check();
+  await page.getByRole("button", { name: "Join the Lobby" }).click();
+  await expect(page.getByRole("heading", { name: "Waiting for the Host to start" })).toBeVisible();
+
+  await fixture.click("Reissue my seat");
+  await expect(page.getByLabel("Your party nickname")).toBeVisible();
+
+  await page.getByLabel("Your party nickname").fill("Kevin Wu");
+  await page.getByRole("button", { name: "Join the Lobby" }).click();
+  const roster = page.getByRole("list", { name: "Players here (5)" });
+  const ownRow = roster.getByRole("listitem").filter({ hasText: "Kevin Wu" });
+  await expect(ownRow).toContainText("That's you");
+  await expect(ownRow.locator("img")).toHaveAttribute("src", /penguin.*\.webp/);
+});
+
+test("losing a seat after the Game starts transitions to the not-joinable state", async ({ page }) => {
+  const fixture = fixtureControls(page);
+  await joinLobby(page, "Kevin Wu");
+  await fixture.setPhase("InProgress");
+  await expect(page.getByText("Your Missions", { exact: true })).toBeVisible();
+
+  await fixture.click("Reissue my seat");
+  await expect(page.getByRole("alert")).toHaveText("Lobby is not open for this Game Code.");
+  await expect(page.getByLabel("Game Code")).toBeVisible();
+});
+
 test("a taken nickname is rejected while an open seat can be reclaimed", async ({ page }) => {
   await page.goto("/player?code=XMAS26");
   await page.getByLabel("Your party nickname").fill("Mia Chen");
