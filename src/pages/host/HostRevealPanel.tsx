@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../../components/Icon";
+import { PresetAvatar } from "../../components/PresetAvatar";
 import { defaultPrizeRecipients } from "../../domain/game/defaultPrizeRecipients";
 import { rankPlayers } from "../../domain/game/rankPlayers";
 import type { ActivityLogEntry, Game, GameMission, Player, PrizeRecipient } from "../../domain/game/types";
@@ -46,7 +48,7 @@ export function HostRevealPanel({ game, players, missions, activityLog, busy, on
     new Set(draft.map((item) => item.playerId)).size === draft.length;
 
   return (
-    <div className="flex flex-col pb-24">
+    <div className="flex flex-col pb-28">
       <RevealResultsHero
         phaseLabel={t("host.reveal.phaseLabel")}
         title={t("host.reveal.title")}
@@ -55,7 +57,7 @@ export function HostRevealPanel({ game, players, missions, activityLog, busy, on
       />
 
       <div className="flex flex-col gap-8 pt-5">
-        <RevealResultsLeaderboard players={ranked} title={t("host.reveal.scoresTitle")} />
+        <RevealResultsLeaderboard players={ranked} title={t("host.reveal.scoresTitle")} prizes={assignablePrizes} />
 
         <RevealMissionList
           missions={missions}
@@ -75,56 +77,67 @@ export function HostRevealPanel({ game, players, missions, activityLog, busy, on
 
         <HostActivityLogList entries={activityLog} playersById={playersById} />
 
-        <section className="flex flex-col gap-3">
-          <h3 className="font-[family-name:var(--font-display)] text-2xl text-[var(--on-surface)]">
+        <section className="flex flex-col gap-3" aria-label={t("host.reveal.prizesTitle")}>
+          <h2 className="font-[family-name:var(--font-display)] text-xl text-[var(--on-surface)] sm:text-2xl">
             {t("host.reveal.prizesTitle")}
-          </h3>
+          </h2>
           <p className="text-sm text-[var(--on-surface-variant)]">{t("host.reveal.prizesHint")}</p>
-          <ul className="flex flex-col gap-3">
-            {assignablePrizes.map((prize) => {
-              const recipientId = draft.find((item) => item.rank === prize.rank)?.playerId ?? "";
-              return (
-                <li
-                  key={prize.rank}
-                  className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
-                >
-                  <label className="flex flex-col gap-2 text-sm">
-                    <span className="font-semibold text-[var(--on-surface)]">
-                      {t("host.reveal.prizeRank", { rank: prize.rank, name: prize.name })}
-                    </span>
-                    {prize.description ? (
-                      <span className="text-[var(--on-surface-variant)]">{prize.description}</span>
-                    ) : null}
-                    <select
-                      value={recipientId}
-                      disabled={busy || players.length === 0}
-                      onChange={(event) => setRecipient(prize.rank, event.target.value)}
-                      className="rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-2 text-[var(--on-surface)] outline-none focus:border-[var(--primary)]"
-                    >
-                      <option value="">{t("host.reveal.pickRecipient")}</option>
-                      {players.map((player) => (
-                        <option key={player.id} value={player.id}>
-                          {player.nickname}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          {assignablePrizes.length === 0 ? (
+            <p className="text-sm text-[var(--on-surface-variant)]" role="status">
+              {t("host.reveal.prizesEmpty")}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {assignablePrizes.map((prize) => {
+                const recipientId = draft.find((item) => item.rank === prize.rank)?.playerId ?? "";
+                const recipient = recipientId ? playersById.get(recipientId) : undefined;
+                return (
+                  <li
+                    key={prize.rank}
+                    className="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4"
+                  >
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span className="font-semibold text-[var(--on-surface)]">
+                        {t("host.reveal.prizeRank", { rank: prize.rank, name: prize.name })}
+                      </span>
+                      {prize.description ? (
+                        <span className="text-[var(--on-surface-variant)]">{prize.description}</span>
+                      ) : null}
+                      <div className="flex items-center gap-2">
+                        {recipient ? <PresetAvatar avatarId={recipient.avatarId} size="sm" /> : null}
+                        <select
+                          value={recipientId}
+                          disabled={busy || players.length === 0}
+                          onChange={(event) => setRecipient(prize.rank, event.target.value)}
+                          className="min-w-0 flex-1 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-2 text-[var(--on-surface)] outline-none focus:border-[var(--primary)]"
+                        >
+                          <option value="">{t("host.reveal.pickRecipient")}</option>
+                          {players.map((player) => (
+                            <option key={player.id} value={player.id}>
+                              {player.nickname}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 z-10 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3">
+      <div className="fixed bottom-0 left-0 right-0 z-10 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto w-full max-w-md">
           <button
             type="button"
             disabled={!canShowResults}
             onClick={() => void onShowResults(draft)}
-            className="inline-flex w-full items-center justify-center rounded bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
           >
-            {busy ? t("host.reveal.showing") : t("host.reveal.showResults")}
+            {busy ? <Icon name="progress_activity" className="icon-spin text-[18px]" /> : null}
+            <span>{busy ? t("host.reveal.showing") : t("host.reveal.showResults")}</span>
           </button>
         </div>
       </div>

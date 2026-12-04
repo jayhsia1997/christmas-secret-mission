@@ -150,7 +150,7 @@ test("bottom navigation exposes Missions, Accuse, and a waiting-only Reveal dest
   await expect(page.getByRole("heading", { level: 1, name: "Make an Accusation" })).toBeVisible();
 
   await fixtureControls(page).setPhase("Reveal");
-  await expect(page.getByRole("heading", { name: "Mission Reveal" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Secret Mission Reveal" })).toBeVisible();
 });
 
 test("handles busy, pending, approved, rejected/retry, error, voided, and paused Submission scenarios", async ({

@@ -3,8 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useAppServices } from "../app/services";
 import { Icon } from "../components/Icon";
 import type { Prize, PrizeRecipient } from "../domain/game/types";
-import { firebaseInit } from "../firebase/client";
-import { useHostGame } from "../hooks/useHostGame";
 import { useHostLive } from "../hooks/useHostLive";
 import { useRevealMissions } from "../hooks/useRevealMissions";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
@@ -40,6 +38,7 @@ export function HostPage() {
     resumeGame,
     adjustScore,
     endInProgress,
+    showResults,
   } = useHostLive();
   const [needEmailForLink, setNeedEmailForLink] = useState(() => {
     if (!hostLive) {
@@ -49,7 +48,6 @@ export function HostPage() {
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.uid : null;
-  const { showResults } = useHostGame(firebaseInit.ok ? hostUid : null, { subscribe: false });
   const revealResultsGameId =
     state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
       ? state.game.id
@@ -58,10 +56,7 @@ export function HostPage() {
     () => (revealResultsGameId ? players.map((player) => player.id) : []),
     [players, revealResultsGameId]
   );
-  const { missions: revealResultsMissions } = useRevealMissions(
-    firebaseInit.ok ? revealResultsGameId : null,
-    revealResultsPlayerIds
-  );
+  const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds, "host");
   const [actionError, setActionError] = useState<string | null>(null);
   const phase = state.status === "ready" ? state.game?.phase : undefined;
   const hideHostChrome =

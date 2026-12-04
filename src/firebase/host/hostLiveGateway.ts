@@ -19,10 +19,12 @@ import {
   openHostLobby,
   pauseHostGame,
   resumeHostGame,
+  showHostResults,
   startHostGame,
   subscribeHostGame,
 } from "../games/repository";
-import { subscribeCatalog } from "../missions/repository";
+import type { CatalogMission, PlayerMissionDocument } from "../missions/mapMission";
+import { mergeAllPlayerMissions, subscribeAllPlayerMissionItems, subscribeCatalog } from "../missions/repository";
 import { kickPlayer, reissuePlayerAccess, subscribePlayers } from "../players/repository";
 import { approveHostSubmission, rejectHostSubmission, subscribeSubmissions } from "../submissions/repository";
 
@@ -61,6 +63,28 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
     subscribeGame: (gameId, onGame) => subscribeHostGame(db, gameId, onGame),
     subscribePlayers: (gameId, onPlayers) => subscribePlayers(db, gameId, onPlayers),
     subscribeCatalog: (gameId, onCatalog) => subscribeCatalog(db, gameId, onCatalog),
+    subscribeAllPlayerMissions: (gameId, playerIds, onMissions) => {
+      let latestCatalog: CatalogMission[] = [];
+      let latestItemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = {};
+
+      const emit = () => {
+        onMissions(mergeAllPlayerMissions(latestCatalog, latestItemsByPlayer));
+      };
+
+      const unsubCatalog = subscribeCatalog(db, gameId, (catalog) => {
+        latestCatalog = catalog;
+        emit();
+      });
+      const unsubItems = subscribeAllPlayerMissionItems(db, gameId, playerIds, (itemsByPlayer) => {
+        latestItemsByPlayer = itemsByPlayer;
+        emit();
+      });
+
+      return () => {
+        unsubCatalog();
+        unsubItems();
+      };
+    },
     subscribeSubmissions: (gameId, onSubmissions) => subscribeSubmissions(db, gameId, onSubmissions),
     subscribeAccusations: (gameId, onAccusations) => subscribeAccusations(db, gameId, onAccusations),
     subscribeActivityLog: (gameId, onEntries) => subscribeActivityLog(db, gameId, onEntries),
@@ -79,5 +103,6 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
       const result = await endHostInProgress(db, game, { bulkDismissPending });
       return result.game;
     },
+    showResults: (game, recipients) => showHostResults(db, game, recipients),
   };
 }

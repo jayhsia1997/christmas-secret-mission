@@ -1,5 +1,14 @@
 import { createContext, use } from "react";
-import type { Accusation, ActivityLogEntry, Game, GameMission, Player, Prize, Submission } from "../domain/game/types";
+import type {
+  Accusation,
+  ActivityLogEntry,
+  Game,
+  GameMission,
+  Player,
+  Prize,
+  PrizeRecipient,
+  Submission,
+} from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
 export type Unsubscribe = () => void;
@@ -25,6 +34,12 @@ export type PlayerJoinGateway = {
 export type PlayerPlayGateway = {
   subscribeCatalog(gameId: string, onCatalog: (missions: CatalogMission[]) => void): Unsubscribe;
   subscribePlayerMissions(gameId: string, playerId: string, onMissions: (missions: GameMission[]) => void): Unsubscribe;
+  /** All holders' Missions for Reveal (and Host Results). */
+  subscribeAllPlayerMissions(
+    gameId: string,
+    playerIds: string[],
+    onMissions: (missions: GameMission[]) => void
+  ): Unsubscribe;
   subscribeSubmissions(
     gameId: string,
     playerUid: string,
@@ -65,6 +80,12 @@ export type HostLiveGateway = {
   subscribeGame(gameId: string, onGame: (game: Game | null) => void): Unsubscribe;
   subscribePlayers(gameId: string, onPlayers: (players: Player[]) => void): Unsubscribe;
   subscribeCatalog(gameId: string, onCatalog: (missions: CatalogMission[]) => void): Unsubscribe;
+  /** All holders' Missions for Reveal / Results. */
+  subscribeAllPlayerMissions(
+    gameId: string,
+    playerIds: string[],
+    onMissions: (missions: GameMission[]) => void
+  ): Unsubscribe;
   subscribeSubmissions(gameId: string, onSubmissions: (submissions: Submission[]) => void): Unsubscribe;
   subscribeAccusations(gameId: string, onAccusations: (accusations: Accusation[]) => void): Unsubscribe;
   subscribeActivityLog(gameId: string, onEntries: (entries: ActivityLogEntry[]) => void): Unsubscribe;
@@ -74,6 +95,7 @@ export type HostLiveGateway = {
   resumeGame(game: Game): Promise<Game>;
   adjustScore(game: Game, playerId: string, delta: number): Promise<void>;
   endInProgress(game: Game, bulkDismissPending: boolean): Promise<Game>;
+  showResults(game: Game, recipients?: PrizeRecipient[]): Promise<Game>;
 };
 
 /**
