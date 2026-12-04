@@ -14,7 +14,7 @@ test.use({ locale: "en-US" });
 async function startInProgress(page: Page, nickname = "Kevin Wu") {
   await page.goto("/player?code=XMAS26");
   await page.getByLabel("Your party nickname").fill(nickname);
-  await page.getByRole("radio", { name: "Gift" }).check();
+  await page.getByRole("radio", { name: "Santa", exact: true }).check();
   await page.getByRole("button", { name: "Join the Lobby" }).click();
   await expect(page.getByRole("heading", { name: "Waiting for the Host to start" })).toBeVisible();
   await fixtureControls(page).setPhase("InProgress");
@@ -240,7 +240,7 @@ test.describe("Traditional Chinese", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/player?code=XMAS26");
     await page.getByLabel("你的派對暱稱").fill("聖誕小精靈 Kevin");
-    await page.getByRole("radio", { name: "禮物" }).check();
+    await page.getByRole("radio", { name: "聖誕老人", exact: true }).check();
     await page.getByRole("button", { name: "進入 Lobby" }).click();
     await expect(page.getByRole("heading", { name: "等待 Host 開始 Game" })).toBeVisible();
 

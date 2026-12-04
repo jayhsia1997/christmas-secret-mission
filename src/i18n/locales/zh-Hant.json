@@ -257,7 +257,7 @@
         "nickname": "你的派對暱稱",
         "nicknamePlaceholder": "例如：聖誕小精靈 Kevin",
         "nicknameHint": "建議使用大家叫得出來的名字，方便現場互動與指控。",
-        "avatar": "選擇代表徽章",
+        "avatar": "選擇你的頭像",
         "submit": "進入 Lobby",
         "joining": "正在進入 Lobby…"
       },
@@ -373,37 +373,65 @@
       "intro": "最終排行榜與 Prize 得主。"
     },
     "avatars": {
-      "holly": {
-        "label": "冬青",
-        "glyph": "冬青"
+      "santa": {
+        "label": "聖誕老人"
       },
-      "bell": {
-        "label": "鈴鐺",
-        "glyph": "鈴鐺"
+      "mrs-claus": {
+        "label": "聖誕奶奶"
       },
-      "gift": {
-        "label": "禮物",
-        "glyph": "禮物"
+      "reindeer": {
+        "label": "馴鹿"
+      },
+      "snowman": {
+        "label": "雪人"
+      },
+      "elf": {
+        "label": "精靈"
+      },
+      "polar-bear": {
+        "label": "北極熊"
+      },
+      "penguin": {
+        "label": "企鵝"
+      },
+      "fox": {
+        "label": "狐狸"
+      },
+      "cat": {
+        "label": "貓咪"
+      },
+      "dog": {
+        "label": "狗狗"
+      },
+      "rabbit": {
+        "label": "兔子"
+      },
+      "owl": {
+        "label": "貓頭鷹"
+      },
+      "gingerbread": {
+        "label": "薑餅人"
       },
       "tree": {
-        "label": "聖誕樹",
-        "glyph": "樹"
+        "label": "聖誕樹"
+      },
+      "nutcracker": {
+        "label": "胡桃鉗"
+      },
+      "angel": {
+        "label": "天使"
+      },
+      "robin": {
+        "label": "知更鳥"
+      },
+      "mouse": {
+        "label": "小老鼠"
+      },
+      "hot-chocolate": {
+        "label": "熱可可"
       },
       "star": {
-        "label": "星星",
-        "glyph": "星"
-      },
-      "candle": {
-        "label": "蠟燭",
-        "glyph": "燭"
-      },
-      "mitten": {
-        "label": "手套",
-        "glyph": "手套"
-      },
-      "sled": {
-        "label": "雪橇",
-        "glyph": "橇"
+        "label": "星星"
       }
     }
   },

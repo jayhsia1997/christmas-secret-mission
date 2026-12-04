@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PRESET_AVATAR_IDS } from "./avatars";
 import { applyPlayerCommand } from "./applyPlayerCommand";
 import type { Game, Player, Prize } from "./types";
 import {
@@ -43,6 +44,24 @@ function player(overrides: Partial<Player> = {}): Player {
 }
 
 describe("applyPlayerCommand JoinPlayer", () => {
+  it.each(PRESET_AVATAR_IDS)("allows a new seat with %s even when another Player uses it", (avatarId) => {
+    const result = applyPlayerCommand(
+      { game: lobbyGame(), players: [player({ avatarId })] },
+      { type: "JoinPlayer", uid: "anon-2", nickname: "Bob", avatarId }
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.players[1].avatarId).toBe(avatarId);
+  });
+
+  it.each(["holly", "bell", "gift", "candle", "mitten", "sled"])("rejects retired %s for new seats", (avatarId) => {
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame(), players: [] },
+        { type: "JoinPlayer", uid: "anon-2", nickname: "Bob", avatarId }
+      )
+    ).toEqual({ ok: false, reason: "avatarId must be a preset avatar" });
+  });
+
   it("adds a Player seat during Lobby", () => {
     const result = applyPlayerCommand(
       { game: lobbyGame(), players: [] },
@@ -50,7 +69,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
         type: "JoinPlayer",
         uid: "anon-1",
         nickname: "Alice",
-        avatarId: "holly",
+        avatarId: "santa",
       }
     );
 
@@ -61,7 +80,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
           id: "alice",
           uid: "anon-1",
           nickname: "Alice",
-          avatarId: "holly",
+          avatarId: "santa",
           score: 0,
         },
       ],
@@ -76,7 +95,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
           type: "JoinPlayer",
           uid: "anon-1",
           nickname: "Alice",
-          avatarId: "holly",
+          avatarId: "santa",
         }
       )
     ).toEqual({ ok: false, reason: "Players can only join during Lobby" });
@@ -88,7 +107,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
           type: "JoinPlayer",
           uid: "anon-1",
           nickname: "Alice",
-          avatarId: "holly",
+          avatarId: "santa",
         }
       )
     ).toEqual({ ok: false, reason: "Players can only join during Lobby" });
@@ -101,7 +120,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
         type: "JoinPlayer",
         uid: "anon-1",
         nickname: "Bob",
-        avatarId: "bell",
+        avatarId: "elf",
       }
     );
 
@@ -118,7 +137,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
         type: "JoinPlayer",
         uid: "anon-2",
         nickname: " alice ",
-        avatarId: "bell",
+        avatarId: "elf",
       }
     );
 
@@ -136,7 +155,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
           type: "JoinPlayer",
           uid: "anon-1",
           nickname: "  ",
-          avatarId: "holly",
+          avatarId: "santa",
         }
       )
     ).toEqual({ ok: false, reason: "nickname is required" });
@@ -160,14 +179,14 @@ describe("applyPlayerCommand KickPlayer", () => {
     const result = applyPlayerCommand(
       {
         game: lobbyGame(),
-        players: [player(), player({ id: "bob", uid: "anon-2", nickname: "Bob", avatarId: "bell" })],
+        players: [player(), player({ id: "bob", uid: "anon-2", nickname: "Bob", avatarId: "elf" })],
       },
       { type: "KickPlayer", playerId: "alice" }
     );
 
     expect(result).toEqual({
       ok: true,
-      players: [player({ id: "bob", uid: "anon-2", nickname: "Bob", avatarId: "bell" })],
+      players: [player({ id: "bob", uid: "anon-2", nickname: "Bob", avatarId: "elf" })],
     });
   });
 
@@ -236,7 +255,7 @@ describe("applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat", () => {
       applyPlayerCommand(
         {
           game: lobbyGame(),
-          players: [player({ uid: null }), player({ id: "bob", uid: "anon-9", nickname: "Bob", avatarId: "bell" })],
+          players: [player({ uid: null }), player({ id: "bob", uid: "anon-9", nickname: "Bob", avatarId: "elf" })],
         },
         { type: "ClaimPlayerSeat", playerId: "alice", uid: "anon-9" }
       )

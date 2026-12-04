@@ -5,7 +5,7 @@ test.use({ locale: "en-US" });
 async function joinLobby(page: import("@playwright/test").Page, nickname = "Kevin Wu") {
   await page.goto("/player?code=XMAS26");
   await page.getByLabel("Your party nickname").fill(nickname);
-  await page.getByRole("radio", { name: "Gift" }).check();
+  await page.getByRole("radio", { name: "Santa", exact: true }).check();
   await page.getByRole("button", { name: "Join the Lobby" }).click();
   await expect(page.getByRole("heading", { name: "Waiting for the Host to start" })).toBeVisible();
 }
@@ -23,8 +23,22 @@ test("QR link joins with nickname and preset avatar into the Lobby under the glo
   await expect(page.getByText("XMAS26", { exact: true })).toBeVisible();
   await expect(page.getByText("Code verified")).toBeVisible();
 
+  const choices = page.getByRole("group", { name: "Choose your avatar" });
+  await expect(choices.getByRole("radio")).toHaveCount(20);
+  await expect(choices.getByRole("radio", { name: "Gift", exact: true })).toHaveCount(0);
+  await expect(choices.locator("img")).toHaveCount(20);
+  await expect
+    .poll(() =>
+      choices
+        .locator("img")
+        .evaluateAll((images) =>
+          images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)
+        )
+    )
+    .toBe(true);
+
   await page.getByLabel("Your party nickname").fill("Kevin Wu");
-  await page.getByRole("radio", { name: "Gift" }).check();
+  await page.getByRole("radio", { name: "Santa", exact: true }).check();
   await page.getByRole("button", { name: "Join the Lobby" }).click();
 
   await expect(page.getByRole("heading", { name: "Waiting for the Host to start" })).toBeVisible();
@@ -33,6 +47,14 @@ test("QR link joins with nickname and preset avatar into the Lobby under the glo
 
   const roster = page.getByRole("list", { name: "Players here (5)" });
   await expect(roster.getByRole("listitem")).toHaveCount(5);
+  const ownAvatar = roster.getByRole("listitem").filter({ hasText: "Kevin Wu" }).locator("img");
+  await expect(ownAvatar).toHaveAttribute("src", /santa.*\.webp/);
+  // Legacy holly is rendered as reindeer without replacing the existing seat.
+  await expect(roster.getByRole("listitem").filter({ hasText: "Ruby Lin" }).locator("img")).toHaveAttribute(
+    "src",
+    /reindeer.*\.webp/
+  );
+
   await expect(roster.getByRole("listitem").filter({ hasText: "Kevin Wu" })).toContainText("That's you");
   await expect(roster.getByRole("listitem").filter({ hasText: "Ruby Lin" })).toContainText("Seat open to reclaim");
 });
@@ -168,7 +190,7 @@ test.describe("Traditional Chinese", () => {
     await expect(page.getByRole("heading", { level: 1, name: "加入派對" })).toBeVisible();
 
     await page.getByLabel("你的派對暱稱").fill("聖誕小精靈 Kevin");
-    await page.getByRole("radio", { name: "雪橇" }).check();
+    await page.getByRole("radio", { name: "企鵝", exact: true }).check();
     await page.getByRole("button", { name: "進入 Lobby" }).click();
 
     await expect(page.getByRole("heading", { name: "等待 Host 開始 Game" })).toBeVisible();
@@ -217,4 +239,17 @@ test.describe("Traditional Chinese", () => {
     await page.getByRole("option", { name: "English" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Join the party" })).toBeVisible();
   });
+});
+
+test("avatar choices avoid native highlighting and show one selected border", async ({ page }) => {
+  await page.goto("/player?code=XMAS26");
+  const choice = page.getByRole("radio", { name: "Penguin", exact: true });
+  await choice.tap();
+  await expect(choice).toBeChecked();
+  const circle = choice.locator("..");
+  await expect.soft(circle).toHaveCSS("box-shadow", "none");
+  await expect.soft(circle).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+  await expect.soft(circle).toHaveCSS("user-select", "none");
+  await expect(circle).toHaveCSS("border-top-width", "3px");
+  await expect(circle.locator("img")).toHaveAttribute("draggable", "false");
 });
