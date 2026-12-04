@@ -255,9 +255,9 @@ export function PlayerAccusationsView({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setAccusedId(player.id)}
-                    className={`flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border p-3 text-center transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={`flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border p-3 text-center select-none [-webkit-tap-highlight-color:transparent] transition-colors duration-100 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60 ${
                       selected
-                        ? "border-[var(--tertiary)] bg-[var(--tertiary-container)]/35 ring-1 ring-[var(--tertiary)]"
+                        ? "border-[var(--tertiary)] bg-[var(--tertiary-container)]/35 ring-1 ring-inset ring-[var(--tertiary)]"
                         : "border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:bg-[var(--surface-container-low)]"
                     }`}
                   >
@@ -305,15 +305,15 @@ export function PlayerAccusationsView({
                 {t("player.play.accuseMissionEmpty")}
               </p>
             ) : (
-              <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-0.5">
+              <div className="flex max-h-72 flex-col gap-2 overflow-y-auto p-0.5">
                 {filteredCatalog.map((mission) => {
                   const selected = missionId === mission.id;
                   return (
                     <label
                       key={mission.id}
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border p-3 transition-colors duration-100 ${
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border p-3 select-none [-webkit-tap-highlight-color:transparent] transition-colors duration-100 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-[var(--primary)] ${
                         selected
-                          ? "border-[var(--tertiary)] bg-[var(--tertiary-container)]/35 ring-1 ring-[var(--tertiary)]"
+                          ? "border-[var(--tertiary)] bg-[var(--tertiary-container)]/35 ring-1 ring-inset ring-[var(--tertiary)]"
                           : "border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:bg-[var(--surface-container-low)]"
                       }`}
                     >
@@ -323,7 +323,7 @@ export function PlayerAccusationsView({
                         value={mission.id}
                         checked={selected}
                         onChange={() => setMissionId(mission.id)}
-                        className="mt-1 shrink-0 accent-[var(--tertiary)]"
+                        className="mt-1 shrink-0 accent-[var(--tertiary)] [-webkit-tap-highlight-color:transparent] focus:outline-none"
                       />
                       <span className="min-w-0 text-[14px] leading-[21px] break-words text-[var(--on-surface)]">
                         {missionDescription(mission, locale)}

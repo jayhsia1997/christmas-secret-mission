@@ -69,8 +69,17 @@ test("enters Accuse from bottom nav, shows configured rewards without mock amoun
   await expect(missionGroup.getByText("No Catalog text matches that search.")).toBeVisible();
 
   await searchBox.fill("");
-  await missionGroup.getByRole("radio", { name: MIA_EASY_EN }).check();
+  const missionChoice = missionGroup.getByRole("radio", { name: MIA_EASY_EN });
+  await missionChoice.check();
   await expect(page.getByRole("button", { name: "Accuse Mia Chen" })).toBeEnabled();
+
+  // Suspect and Mission options suppress mobile tap highlight and text selection.
+  const miaButton = targetGroup.getByRole("button", { name: "Mia Chen" });
+  const missionCard = missionChoice.locator("..");
+  await expect(miaButton).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+  await expect(miaButton).toHaveCSS("user-select", "none");
+  await expect(missionCard).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+  await expect(missionCard).toHaveCSS("user-select", "none");
 });
 
 test("confirmation dialog shows configured summary, cancels cleanly without consuming a chance, and supports keyboard/focus", async ({
