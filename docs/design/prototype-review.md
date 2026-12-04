@@ -42,7 +42,7 @@ The dashed **Fixture** button (bottom left) opens developer controls:
 
 Fixture data: `XMAS26` is in Lobby with four Players (Ruby Lin's seat is open to reclaim); `LATE42` is In Progress with four Players, 12 bilingual Missions, two pending Submissions, five approved Submissions, two automatically resolved Accusations, and a chronological Activity Log for `/host`. Any other code is "not found". Use the global header's language toggle for 繁體中文 / English. Fixture state lives in the tab's `sessionStorage`, so reloading keeps your seat (same-device rejoin).
 
-Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/player-join.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/host-dashboard.spec.ts`, `e2e/public-and-host-auth.spec.ts`, `e2e/host-setup-lobby.spec.ts`).
+Browser tests for the same journeys: `pnpm run test:e2e` (`e2e/public-and-host-auth.spec.ts`, `e2e/player-join.spec.ts`, `e2e/host-setup-lobby.spec.ts`, `e2e/player-missions.spec.ts`, `e2e/player-accusations.spec.ts`, `e2e/host-dashboard.spec.ts`, `e2e/reveal-results.spec.ts`, and the cross-role `e2e/cross-role-journey.spec.ts`).
 
 ## Player join and Lobby (#34 / #39) — Stitch `_1`
 
@@ -76,7 +76,6 @@ Intentional deviations from Stitch:
 
 Known limits:
 
-- Avatars use the new icon style (`PresetAvatar`) on join/Lobby and the Player missions header. Legacy panels (Accusations, Reveal, Results, Host) still use `AvatarBadge` (initials) until their redesign tickets.
 - The Lobby no longer shows the frozen rules card; the same values are in the help (?) sheet, and the Lobby banner says Missions appear when the Host starts.
 - Join errors from the backend (for example "Nickname is already taken") are shown as the backend's English message, as before.
 
@@ -84,7 +83,7 @@ Known limits:
 
 Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted; #40 verified).
 
-States verified in both languages on a phone-sized window (`390×844`): three concealed Mission cards (Easy / Medium / Hard) with visible Difficulty, points, and status; independent reveal and manual conceal; conceal-all on bottom-nav switch, route navigation, and browser document visibility loss; eligible Submission, busy ("Submitting…"), pending, approved (+Score update), rejected + failed/successful retry, voided, submission error & destination-switch error reset, paused Game across Missions and Accusations, long bilingual Mission text, fixed bottom-nav clearance in both locales, Accusations destination (preserved legacy functional UI), Reveal/Results waiting state before Reveal, and authoritative Reveal/Results transitions.
+States verified in both languages on a phone-sized window (`390×844`): three concealed Mission cards (Easy / Medium / Hard) with visible Difficulty, points, and status; independent reveal and manual conceal; conceal-all on bottom-nav switch, route navigation, and browser document visibility loss; eligible Submission, busy ("Submitting…"), pending, approved (+Score update), rejected + failed/successful retry, voided, submission error & destination-switch error reset, paused Game across Missions and Accusations, long bilingual Mission text, fixed bottom-nav clearance in both locales, Accusations destination (redesigned under #41), Reveal/Results waiting state before Reveal, and authoritative Reveal/Results transitions.
 
 Intentional deviations from Stitch:
 
@@ -137,6 +136,28 @@ Intentional deviations from Stitch:
 Known limits:
 
 - Sign Out in fixture mode transitions Host auth to signed-out so the Host Email Link flow can be previewed and tested directly; production signs out via Firebase Auth.
+
+## Player Accusations (#41) — Stitch `_3`
+
+Status: connected integration complete on the owner-accepted Stitch design direction (#37 accepted). Browser seam coverage is in `e2e/player-accusations.spec.ts`.
+
+How to preview: run `pnpm run preview:fixture`, join `XMAS26`, set Phase to In Progress (or **Jump to In Progress (missions)**), then open the Accuse bottom-nav destination. Review at mobile (`390×844`) in both 繁體中文 and English.
+
+States verified in both languages: configured Accusation Rewards/Limit (never Stitch mock amounts), suspect list without self, searchable Mission Catalog without holder disclosure, confirmation dialog (target + Mission + deltas + remaining) with cancel vs confirm, automatic Correct/Wrong catch outcome and personal history on the same screen, exhausted limit, no eligible targets, busy/error without false success, pause retention, authoritative phase change closing an open confirmation, keyboard/focus on confirmation, and fixed bottom-nav clearance.
+
+Intentional deviations from Stitch:
+
+| Stitch                                | Implementation                                                                                   | Reason                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Sticky page header with notifications | Real sticky global App Header above a scrolling Stitch page header + help sheet                  | Owner decision: keep the global header; no Player notification center |
+| Sample rewards `+100` / `-50`         | Configured Accusation Rewards and remaining Limit                                                | Domain Accusation Rewards / Limit are authoritative (`CONTEXT.md`)    |
+| Host-judged Accusation flow           | Automatic resolution only; outcome + history on the Accuse screen                                | Existing gameplay has no Host Accusation adjudication                 |
+| Initials suspect chips                | `PresetAvatar` matching join / missions / Host                                                   | Consistent Player identity                                            |
+| Not shown                             | Empty targets, exhausted Limit, busy, command error, pause, and phase-race close of confirmation | Required gameplay states                                              |
+
+Known limits:
+
+- Catalog search is client-side text filter over the Game's Mission Catalog; it never reveals holders before Reveal.
 
 ## Reveal and Results across roles (#44) — Stitch `_5`
 
@@ -202,3 +223,45 @@ Visual comparison and intentional deviations from Stitch:
 | Rules (`_8`: "即時通知中心" broadcast & approval cards)    | Omitted                                                                                                                                                                                          | No Player notification center or Host broadcast inbox exists (`CONTEXT.md`); footnote states updates appear on own screens |
 | Rules (`_8`: hard-coded `+100 ~ +200 pt`, `-50 pt`)        | Authoritative default values (`10 / 20 / 30`, `+5`, `−10`, `3`) plus all five gameplay explanation cards with tonal Material icon badges                                                         | Preserves authoritative domain rules and existing gameplay explanations verbatim                                           |
 | Host sign-in (no dedicated Stitch screen; extends `_1`)    | Scrolling page-local Host header + elevated Email Link card (`Passwordless` badge, email field, evergreen submit, sent/error/busy banners, return hint) plus elevated loading/unconfigured cards | Preserves Firebase Email Link auth, same-device auto-complete, cross-device email confirmation, and ownership contracts    |
+
+## Complete redesigned Web App verification (#45)
+
+Status: integrated redesign verified on the owner-accepted Stitch direction (#37) after screen slices #38–#44 / #41 / #43. Evidence is journey automation plus design-doc comparison; this does not claim production deployment.
+
+### Cross-role journey (browser seam)
+
+`e2e/cross-role-journey.spec.ts` walks one fixture Game from Home and Host Email Link through Setup → Lobby QR/`SETUP1` → Player join → Host start → concealed Missions + Submission → automatic Accusation → Host Live Dashboard (Queue + Host-only Activity Log) → Reveal → Results, asserting Player Results never expose Host controls.
+
+Surface-level suites remain the regression mesh for states, bilingual mobile layout, and Host desktop columns.
+
+### Gameplay preservation
+
+- Domain Vitest suite (commands, holder visibility, Accusation/Submission/Reveal/Results, locale) continues to gate scoring and phase rules.
+- Browser suites assert authentication/rejoin, automatic Accusation handling, Score updates, phase authority, holder secrecy before Reveal, and Host-only Activity Log.
+
+### Visual / layout comparison
+
+Compared redesigned surfaces to Stitch `_1`–`_9` / `qr_code` and the owner-accepted representative notes above in English and 繁體中文. Intentional deviations stay in the per-surface tables; no new Stitch departures were introduced by #45.
+
+Checked mobile Player (`390×844`) and Host mobile/desktop (`390×844` / `1280×800`) via existing e2e layout assertions: sticky global App Header only, scrolling page headers, fixed bottom nav/action bars with content clearance, long bilingual Mission text, keyboard/focus on Home join and Accusation confirmation, and loading/empty/error/busy/paused states through fixture controls.
+
+### Build / test evidence (recorded on this ticket)
+
+| Gate                    | Result                                |
+| ----------------------- | ------------------------------------- |
+| `pnpm run format:check` | Pass                                  |
+| `pnpm run typecheck`    | Pass                                  |
+| `pnpm run test`         | Pass (132 domain/unit tests)          |
+| `pnpm run test:e2e`     | Pass (includes cross-role journey)    |
+| `pnpm run build`        | Pass (production static build)        |
+| Full-tree ESLint        | Not a required gate (ADR / AGENTS.md) |
+
+### Integration fix found during verification
+
+Fixture `AppServices` adapters for join, Submission create, Accusation resolve, and Host kick/re-issue now append Activity Log entries the same way production Firebase repositories do, so Host Live Dashboard Log reflects live play during fixture preview and browser tests.
+
+### Remaining limitations
+
+- Visual acceptance of the representative direction remains recorded in #37 / per-slice notes; #45 does not reopen design direction.
+- Remaining Host lifecycle unification outside the redesigned paths stays under #50 as noted in Reveal/Setup known limits.
+- Durable Stitch HTML lives in `docs/design/stitch/`; ignored `temp/stitch_*` copies must not be treated as the source of truth.

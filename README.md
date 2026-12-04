@@ -17,14 +17,18 @@ pnpm dev
 | Script                     | Purpose                                                               |
 | -------------------------- | --------------------------------------------------------------------- |
 | `pnpm dev`                 | Local Vite dev server                                                 |
+| `pnpm preview:fixture`     | Real Web App shell on in-memory fixture data (no Firebase)            |
 | `pnpm build`               | Typecheck + production static build to `dist/`                        |
 | `pnpm preview`             | Serve `dist/` locally                                                 |
 | `pnpm format`              | Apply Prettier                                                        |
 | `pnpm format:check`        | Check Prettier formatting (CI gate)                                   |
 | `pnpm lint`                | Full-tree ESLint (optional locally; not a CI gate)                    |
 | `pnpm test`                | Unit tests (domain commands, locale, CSV mapping)                     |
+| `pnpm test:e2e`            | Browser journeys on fixture data (Playwright; Chromium)               |
 | `pnpm typecheck`           | TypeScript project build check                                        |
 | `pnpm import:mission-bank` | Idempotent CSV → Firestore Mission Bank import (Admin SDK; see below) |
+
+Fixture preview and design review notes: [`docs/design/prototype-review.md`](./docs/design/prototype-review.md). Stitch HTML baseline: [`docs/design/stitch/`](./docs/design/stitch/). One-time Playwright browser install: `pnpm exec playwright install chromium`.
 
 After clone, run `./scripts/install-git-hooks.sh` once so commits format staged files (Prettier + `eslint --fix`) and pushes validate branch names. See [ADR-0008](./docs/adr/0008-prettier-is-the-formatter.md).
 
