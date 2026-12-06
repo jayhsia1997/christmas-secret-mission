@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppServices } from "../../app/services";
 import { Icon } from "../../components/Icon";
@@ -15,11 +15,15 @@ export function HostEmailLinkForm({ needEmailForLink, onCompleted }: Props) {
   const [email, setEmail] = useState(() => hostLive?.readStoredEmailForSignIn() ?? "");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "completing">("idle");
   const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
 
   const busy = status === "sending" || status === "completing";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busyRef.current) {
+      return;
+    }
     setError(null);
 
     if (!hostLive) {
@@ -27,6 +31,7 @@ export function HostEmailLinkForm({ needEmailForLink, onCompleted }: Props) {
       return;
     }
 
+    busyRef.current = true;
     try {
       if (needEmailForLink || hostLive.isEmailSignInLink()) {
         setStatus("completing");
@@ -42,6 +47,8 @@ export function HostEmailLinkForm({ needEmailForLink, onCompleted }: Props) {
     } catch (err) {
       setStatus("idle");
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      busyRef.current = false;
     }
   }
 

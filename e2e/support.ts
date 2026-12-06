@@ -67,6 +67,7 @@ export function fixtureControls(page: Page) {
         | "Mixed Mission states"
         | "Clear Host pending queue"
         | "Add Host pending Submission"
+        | "Jump to Host Create"
         | "Jump to Host Setup"
         | "Jump to Host Lobby"
         | "Jump to Host Dashboard"

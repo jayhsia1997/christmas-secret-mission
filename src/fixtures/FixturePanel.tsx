@@ -189,6 +189,15 @@ export function FixturePanel({ backend }: Props) {
             <button
               type="button"
               onClick={() => {
+                backend.jumpToHostCreate();
+                window.location.assign("/host");
+              }}
+            >
+              Jump to Host Create
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 backend.jumpToHostSetup();
                 window.location.assign("/host");
               }}

@@ -103,3 +103,29 @@ test("Reveal and Results remain readable in 繁體中文 with fixed Show Results
   await expect(page.getByRole("heading", { level: 1, name: "最終結算" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "最終積分排行榜" })).toBeVisible();
 });
+
+test("Host Show Results supports hold, failure, and recovery via fixture controls", async ({ page }) => {
+  const fixture = fixtureControls(page);
+  await page.goto("/host");
+  await expect(page.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
+
+  await fixture.click("Clear Host pending queue");
+  const bottomBar = page.getByRole("region", { name: "Host Game controls" });
+  await bottomBar.getByRole("button", { name: "End & Reveal" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Secret Mission Reveal" })).toBeVisible();
+
+  // Fail once and stay on Reveal with visible alert.
+  await fixture.setOutcome("Host dashboard command", "fail");
+  await page.getByRole("button", { name: "Show Results" }).click();
+  await expect(page.getByRole("alert")).toContainText("Fixture: simulated network failure");
+  await expect(page.getByRole("heading", { level: 1, name: "Secret Mission Reveal" })).toBeVisible();
+
+  // Hold once to observe busy state, then release into Results.
+  await fixture.setOutcome("Host dashboard command", "hold");
+  await page.getByRole("button", { name: "Show Results" }).click();
+  await expect(page.getByRole("button", { name: "Showing Results…" })).toBeDisabled();
+  await expect(page.getByRole("complementary", { name: "Fixture controls" })).toContainText("1 held");
+  await fixture.releaseHeld();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Final Results" })).toBeVisible();
+});

@@ -779,6 +779,16 @@ export class FixtureBackend {
     });
   }
 
+  /** Point the signed-in Host at no active Game so they can create one from scratch. */
+  jumpToHostCreate() {
+    this.held = [];
+    this.update({
+      ...this.state,
+      hostAuthState: "signedIn",
+      hostActiveGameId: null,
+    });
+  }
+
   /** Point the Host at a fresh Setup Game for Setup → Lobby → start journeys. */
   jumpToHostSetup() {
     const setupGame = fixtureGame(FIXTURE_SETUP_GAME_ID, FIXTURE_SETUP_CODE, "Setup");
