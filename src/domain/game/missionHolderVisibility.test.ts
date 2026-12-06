@@ -27,6 +27,7 @@ function game(overrides: Partial<Game> = {}): Game {
     accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
     accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
     accusationLimit: DEFAULT_ACCUSATION_LIMIT,
+    closedAtMs: null,
     ...overrides,
   };
 }
@@ -48,6 +49,7 @@ describe("areMissionHoldersVisible", () => {
     expect(areMissionHoldersVisible("InProgress")).toBe(false);
     expect(areMissionHoldersVisible("Reveal")).toBe(true);
     expect(areMissionHoldersVisible("Results")).toBe(true);
+    expect(areMissionHoldersVisible("Archived")).toBe(true);
   });
 
   it("covers the EndInProgress → Reveal → Results visibility transition", () => {

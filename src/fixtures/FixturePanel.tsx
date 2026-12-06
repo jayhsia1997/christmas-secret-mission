@@ -11,7 +11,7 @@ import {
   type FixtureRequestKind,
 } from "./fixtureBackend";
 
-const PHASES: readonly GamePhase[] = ["Lobby", "InProgress", "Reveal", "Results"];
+const PHASES: readonly GamePhase[] = ["Lobby", "InProgress", "Reveal", "Results", "Archived"];
 const HOST_AUTH_MODES: readonly FixtureHostAuthMode[] = ["signedIn", "signedOut", "loading", "unconfigured"];
 const OUTCOMES: readonly FixtureOutcome[] = ["succeed", "hold", "fail"];
 const REQUEST_LABELS: Record<FixtureRequestKind, string> = {

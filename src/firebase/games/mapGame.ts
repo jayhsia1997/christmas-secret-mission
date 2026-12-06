@@ -18,6 +18,7 @@ export type GameDocument = {
   accusationSuccessPoints: number;
   accusationFailurePoints: number;
   accusationLimit: number;
+  closedAtMs?: number | null;
 };
 
 export function toGameDocument(game: Game): GameDocument {
@@ -33,6 +34,7 @@ export function toGameDocument(game: Game): GameDocument {
     accusationSuccessPoints: game.accusationSuccessPoints,
     accusationFailurePoints: game.accusationFailurePoints,
     accusationLimit: game.accusationLimit,
+    closedAtMs: game.closedAtMs,
   };
 }
 
@@ -50,5 +52,6 @@ export function fromGameDocument(id: string, data: GameDocument): Game {
     accusationSuccessPoints: data.accusationSuccessPoints ?? DEFAULT_ACCUSATION_SUCCESS_POINTS,
     accusationFailurePoints: data.accusationFailurePoints ?? DEFAULT_ACCUSATION_FAILURE_POINTS,
     accusationLimit: data.accusationLimit ?? DEFAULT_ACCUSATION_LIMIT,
+    closedAtMs: data.closedAtMs ?? null,
   };
 }

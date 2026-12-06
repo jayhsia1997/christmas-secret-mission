@@ -1,4 +1,9 @@
-export type GamePhase = "Setup" | "Lobby" | "InProgress" | "Reveal" | "Results";
+export type GamePhase = "Setup" | "Lobby" | "InProgress" | "Reveal" | "Results" | "Archived";
+
+/** True while a Game occupies the Host's single unfinished-Game slot. */
+export function isUnfinishedPhase(phase: GamePhase): boolean {
+  return phase !== "Archived";
+}
 
 export type Prize = {
   rank: 1 | 2 | 3;
@@ -44,6 +49,8 @@ export type Game = {
   accusationFailurePoints: number;
   /** Max Accusations each Player may make; frozen after Setup. */
   accusationLimit: number;
+  /** Epoch ms when the Game entered a terminal phase (Archived); null while unfinished. */
+  closedAtMs: number | null;
 };
 
 export type Player = {
@@ -117,8 +124,19 @@ export type StartGameCommand = {
   nowMs?: number;
 };
 
+export type ArchiveGameCommand = {
+  type: "ArchiveGame";
+  /** Injected clock for closedAtMs; defaults to Date.now(). */
+  nowMs?: number;
+};
+
 export type GameCommand =
-  CreateGameCommand | ConfigurePrizesCommand | ConfigureAccusationRewardsCommand | OpenLobbyCommand | StartGameCommand;
+  | CreateGameCommand
+  | ConfigurePrizesCommand
+  | ConfigureAccusationRewardsCommand
+  | OpenLobbyCommand
+  | StartGameCommand
+  | ArchiveGameCommand;
 
 export type JoinPlayerCommand = {
   type: "JoinPlayer";
@@ -351,7 +369,8 @@ export type ActivityLogAction =
   | { type: "AdjustScore"; playerId: string; scoreDelta: number }
   | { type: "PauseGame" }
   | { type: "ResumeGame" }
-  | { type: "EndInProgress" };
+  | { type: "EndInProgress" }
+  | { type: "ArchiveGame" };
 
 export type ActivityLogKind =
   | "playerJoined"
@@ -366,7 +385,8 @@ export type ActivityLogKind =
   | "scoreAdjusted"
   | "gamePaused"
   | "gameResumed"
-  | "inProgressEnded";
+  | "inProgressEnded"
+  | "gameArchived";
 
 export type ActivityLogScoreCause = "submissionApproved" | "accusationUpheld" | "accusationDismissed" | "hostAdjust";
 

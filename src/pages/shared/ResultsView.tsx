@@ -16,9 +16,20 @@ type Props = {
   activityLog?: ActivityLogEntry[];
   /** Highlight the viewing Player on the leaderboard. */
   selfPlayerId?: string;
+  /** Reserve clearance for a fixed Host bottom action bar. */
+  extraBottomPadding?: boolean;
 };
 
-export function ResultsView({ game, players, titleKey, introKey, missions, activityLog, selfPlayerId }: Props) {
+export function ResultsView({
+  game,
+  players,
+  titleKey,
+  introKey,
+  missions,
+  activityLog,
+  selfPlayerId,
+  extraBottomPadding = false,
+}: Props) {
   const { t } = useTranslation();
   const ranked = useMemo(() => rankPlayers(players), [players]);
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
@@ -29,9 +40,9 @@ export function ResultsView({ game, players, titleKey, introKey, missions, activ
   );
 
   return (
-    <div className="flex flex-col pb-8">
+    <div className={`flex flex-col ${extraBottomPadding ? "pb-28" : "pb-8"}`}>
       <RevealResultsHero
-        phaseLabel={t("results.phaseLabel")}
+        phaseLabel={game.phase === "Archived" ? t("results.archivedPhaseLabel") : t("results.phaseLabel")}
         title={t(titleKey)}
         intro={t(introKey)}
         gameCode={game.gameCode}

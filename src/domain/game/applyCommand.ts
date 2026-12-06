@@ -144,6 +144,7 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
           accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
           accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
           accusationLimit: DEFAULT_ACCUSATION_LIMIT,
+          closedAtMs: null,
         },
       };
     }
@@ -266,6 +267,35 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
           suggestedDurationMinutes: game.suggestedDurationMinutes || DEFAULT_SUGGESTED_DURATION_MINUTES,
         },
         missions,
+      };
+    }
+
+    case "ArchiveGame": {
+      if (!game) {
+        return { ok: false, reason: "Game does not exist" };
+      }
+      if (game.phase !== "Results") {
+        return {
+          ok: false,
+          reason: "Game can only be archived from Results",
+        };
+      }
+
+      const closedAtMs = command.nowMs ?? Date.now();
+      if (!Number.isInteger(closedAtMs) || closedAtMs < 0) {
+        return {
+          ok: false,
+          reason: "closedAtMs must be a non-negative integer",
+        };
+      }
+
+      return {
+        ok: true,
+        game: {
+          ...game,
+          phase: "Archived",
+          closedAtMs,
+        },
       };
     }
   }

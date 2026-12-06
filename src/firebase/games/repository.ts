@@ -3,7 +3,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit,
   onSnapshot,
   query,
   runTransaction,
@@ -17,15 +16,16 @@ import { applyCommand } from "../../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../../domain/game/applyHostLiveCommand";
 import { applyRevealResultsCommand } from "../../domain/game/applyRevealResultsCommand";
 import { createGameCode } from "../../domain/game/gameCode";
-import type {
-  Accusation,
-  Game,
-  GameMission,
-  MissionBankEntry,
-  Player,
-  Prize,
-  PrizeRecipient,
-  Submission,
+import {
+  isUnfinishedPhase,
+  type Accusation,
+  type Game,
+  type GameMission,
+  type MissionBankEntry,
+  type Player,
+  type Prize,
+  type PrizeRecipient,
+  type Submission,
 } from "../../domain/game/types";
 import { fromAccusationDocument, type AccusationDocument } from "../accusations/mapAccusation";
 import { appendActivityLogAction } from "../activityLog/repository";
@@ -44,7 +44,16 @@ function gameCodeRef(db: Firestore, gameCode: string) {
   return doc(db, "gameCodes", gameCode);
 }
 
+function hostCurrentGameRef(db: Firestore, hostUid: string) {
+  return doc(db, "hostCurrentGames", hostUid);
+}
+
 export async function createHostGame(db: Firestore, input: { hostUid: string; gameId?: string }): Promise<Game> {
+  const existingUnfinished = await findGameForHost(db, input.hostUid);
+  if (existingUnfinished) {
+    throw new Error("An unfinished Game already exists");
+  }
+
   const gameId = input.gameId ?? crypto.randomUUID();
   const gameCode = createGameCode();
   const result = applyCommand(null, {
@@ -58,13 +67,23 @@ export async function createHostGame(db: Firestore, input: { hostUid: string; ga
     throw new Error(result.reason);
   }
 
-  const batch = writeBatch(db);
-  batch.set(gameRef(db, gameId), toGameDocument(result.game));
-  batch.set(gameCodeRef(db, gameCode), {
-    gameId,
-    hostUid: input.hostUid,
+  await runTransaction(db, async (tx) => {
+    const slotSnap = await tx.get(hostCurrentGameRef(db, input.hostUid));
+    if (slotSnap.exists()) {
+      throw new Error("An unfinished Game already exists");
+    }
+    const codeSnap = await tx.get(gameCodeRef(db, gameCode));
+    if (codeSnap.exists()) {
+      throw new Error("Game Code collision; please retry");
+    }
+
+    tx.set(hostCurrentGameRef(db, input.hostUid), { gameId });
+    tx.set(gameRef(db, gameId), toGameDocument(result.game));
+    tx.set(gameCodeRef(db, gameCode), {
+      gameId,
+      hostUid: input.hostUid,
+    });
   });
-  await batch.commit();
 
   return result.game;
 }
@@ -168,14 +187,27 @@ export async function getHostGame(db: Firestore, gameId: string): Promise<Game |
 }
 
 export async function findGameForHost(db: Firestore, hostUid: string): Promise<Game | null> {
-  const snapshot = await getDocs(query(collection(db, "games"), where("hostUid", "==", hostUid), limit(1)));
-
-  const first = snapshot.docs[0];
-  if (!first) {
-    return null;
+  const slotSnap = await getDoc(hostCurrentGameRef(db, hostUid));
+  if (slotSnap.exists()) {
+    const currentGameId = (slotSnap.data() as { gameId?: string }).gameId;
+    if (currentGameId) {
+      const currentGame = await getHostGame(db, currentGameId);
+      if (currentGame && isUnfinishedPhase(currentGame.phase)) {
+        return currentGame;
+      }
+    }
   }
 
-  return fromGameDocument(first.id, first.data() as GameDocument);
+  // Upgrade compatibility: select an existing pre-slot unfinished Game (including Results).
+  const snapshot = await getDocs(query(collection(db, "games"), where("hostUid", "==", hostUid)));
+  for (const item of snapshot.docs) {
+    const candidate = fromGameDocument(item.id, item.data() as GameDocument);
+    if (isUnfinishedPhase(candidate.phase)) {
+      return candidate;
+    }
+  }
+
+  return null;
 }
 
 export function subscribeHostGame(db: Firestore, gameId: string, onGame: (game: Game | null) => void): Unsubscribe {
@@ -325,4 +357,33 @@ export async function showHostResults(db: Firestore, game: Game, recipients?: Pr
   }
   await setDoc(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
   return result.game;
+}
+
+export async function archiveHostGame(db: Firestore, game: Game, input?: { nowMs?: number }): Promise<Game> {
+  return runTransaction(db, async (tx) => {
+    const gameSnap = await tx.get(gameRef(db, game.id));
+    if (!gameSnap.exists()) {
+      throw new Error("Game does not exist");
+    }
+    const liveGame = fromGameDocument(gameSnap.id, gameSnap.data() as GameDocument);
+    const slotRef = hostCurrentGameRef(db, liveGame.hostUid);
+    const slotSnap = await tx.get(slotRef);
+
+    const result = applyCommand(liveGame, {
+      type: "ArchiveGame",
+      nowMs: input?.nowMs,
+    });
+    if (!result.ok) {
+      throw new Error(result.reason);
+    }
+
+    tx.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+    appendActivityLogAction(tx, db, game.id, { type: "ArchiveGame" });
+
+    if (slotSnap.exists() && (slotSnap.data() as { gameId?: string }).gameId === game.id) {
+      tx.delete(slotRef);
+    }
+
+    return result.game;
+  });
 }

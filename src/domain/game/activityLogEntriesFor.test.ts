@@ -224,5 +224,13 @@ describe("activityLogEntriesFor", () => {
         kind: "inProgressEnded",
       },
     ]);
+
+    expect(activityLogEntriesFor({ type: "ArchiveGame" }, { nowMs: 9, entryId: "log-9" })).toEqual([
+      {
+        id: "log-9",
+        atMs: 9,
+        kind: "gameArchived",
+      },
+    ]);
   });
 });

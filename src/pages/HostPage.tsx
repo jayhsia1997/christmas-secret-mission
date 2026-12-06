@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppServices } from "../app/services";
 import { Icon } from "../components/Icon";
-import type { Prize, PrizeRecipient } from "../domain/game/types";
+import { isUnfinishedPhase, type Prize, type PrizeRecipient } from "../domain/game/types";
 import { useHostLive } from "../hooks/useHostLive";
 import { useRevealMissions } from "../hooks/useRevealMissions";
+import { ArchiveGameDialog } from "./host/ArchiveGameDialog";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
@@ -39,6 +40,7 @@ export function HostPage() {
     adjustScore,
     endInProgress,
     showResults,
+    archiveGame,
   } = useHostLive();
   const [needEmailForLink, setNeedEmailForLink] = useState(() => {
     if (!hostLive) {
@@ -58,13 +60,14 @@ export function HostPage() {
   );
   const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds, "host");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const phase = state.status === "ready" ? state.game?.phase : undefined;
-  const hideHostChrome =
-    phase === "Setup" || phase === "Lobby" || phase === "InProgress" || phase === "Reveal" || phase === "Results";
+  const hideHostChrome = phase !== undefined && isUnfinishedPhase(phase);
   const wideHostLayout = phase === "Lobby" || phase === "InProgress";
 
   useEffect(() => {
     setActionError(null);
+    setConfirmArchive(false);
   }, [phase]);
 
   useEffect(() => {
@@ -342,16 +345,64 @@ export function HostPage() {
               })()
             : null}
 
-          {state.status === "ready" && state.game?.phase === "Results" ? (
-            <ResultsView
-              game={state.game}
-              players={players}
-              missions={revealResultsMissions}
-              activityLog={activityLog}
-              titleKey="host.results.title"
-              introKey="host.results.intro"
-            />
-          ) : null}
+          {state.status === "ready" && state.game?.phase === "Results"
+            ? (() => {
+                const resultsGame = state.game;
+                return (
+                  <div className="flex flex-col">
+                    <ResultsView
+                      game={resultsGame}
+                      players={players}
+                      missions={revealResultsMissions}
+                      activityLog={activityLog}
+                      titleKey="host.results.title"
+                      introKey="host.results.intro"
+                      extraBottomPadding
+                    />
+                    <div className="fixed bottom-0 left-0 right-0 z-10 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+                      <div className="mx-auto w-full max-w-md">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setActionError(null);
+                            setConfirmArchive(true);
+                          }}
+                          className="inline-flex w-full items-center justify-center gap-2 rounded bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-60"
+                        >
+                          <Icon name="inventory_2" className="text-[18px]" />
+                          <span>{t("host.results.archive")}</span>
+                        </button>
+                      </div>
+                    </div>
+                    {confirmArchive ? (
+                      <ArchiveGameDialog
+                        gameCode={resultsGame.gameCode}
+                        busy={busy}
+                        archiving={busyAction === "archive"}
+                        error={actionError}
+                        onCancel={() => {
+                          setActionError(null);
+                          setConfirmArchive(false);
+                        }}
+                        onConfirm={() => {
+                          setActionError(null);
+                          void archiveGame(resultsGame)
+                            .then((archived) => {
+                              if (archived) {
+                                setConfirmArchive(false);
+                              }
+                            })
+                            .catch((error: unknown) => {
+                              setActionError(error instanceof Error ? error.message : String(error));
+                            });
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                );
+              })()
+            : null}
         </div>
       ) : null}
     </section>

@@ -37,9 +37,13 @@ export function PlayerPage() {
     createSubmission,
     createAccusation,
   } = usePlayerPlay(inProgressGameId, inProgressSelf);
-  const revealGameId = state.status === "inReveal" ? state.game.id : null;
-  const revealPlayerIds = state.status === "inReveal" ? state.players.map((player) => player.id) : [];
-  const { missions: revealMissions } = useRevealMissions(revealGameId, revealPlayerIds);
+  const revealResultsGameId = state.status === "inReveal" || state.status === "inResults" ? state.game.id : null;
+  const revealResultsPlayers = state.status === "inReveal" || state.status === "inResults" ? state.players : null;
+  const revealResultsPlayerIds = useMemo(
+    () => (revealResultsPlayers ? revealResultsPlayers.map((player) => player.id) : []),
+    [revealResultsPlayers]
+  );
+  const { missions: revealMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds);
   const [switchError, setSwitchError] = useState<{ uid: string; message: string } | null>(null);
 
   function onSubmitCode(code: string) {
@@ -168,6 +172,7 @@ export function PlayerPage() {
         <ResultsView
           game={state.game}
           players={state.players}
+          missions={revealMissions}
           titleKey="player.results.title"
           introKey="player.results.intro"
           selfPlayerId={state.self.id}

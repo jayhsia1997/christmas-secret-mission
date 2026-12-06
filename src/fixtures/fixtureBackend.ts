@@ -6,17 +6,18 @@ import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
 import { applyRevealResultsCommand } from "../domain/game/applyRevealResultsCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
-import type {
-  Accusation,
-  ActivityLogAction,
-  ActivityLogEntry,
-  Difficulty,
-  Game,
-  GameMission,
-  GamePhase,
-  MissionBankEntry,
-  Player,
-  Submission,
+import {
+  isUnfinishedPhase,
+  type Accusation,
+  type ActivityLogAction,
+  type ActivityLogEntry,
+  type Difficulty,
+  type Game,
+  type GameMission,
+  type GamePhase,
+  type MissionBankEntry,
+  type Player,
+  type Submission,
 } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
@@ -46,6 +47,7 @@ export type FixtureState = {
   submissionCounter: number;
   accusationCounter: number;
   activityLogCounter: number;
+  createdGameCounter: number;
 };
 
 export const FIXTURE_LOBBY_CODE = "XMAS26";
@@ -196,6 +198,7 @@ function fixtureGame(id: string, gameCode: string, phase: GamePhase): Game {
     accusationSuccessPoints: 5,
     accusationFailurePoints: 10,
     accusationLimit: 3,
+    closedAtMs: phase === "Archived" ? Date.now() : null,
   };
 }
 
@@ -447,6 +450,7 @@ export function seedFixtureState(): FixtureState {
     submissionCounter: 10,
     accusationCounter: 2,
     activityLogCounter: 8,
+    createdGameCounter: 1,
   };
 }
 
@@ -474,6 +478,7 @@ function readStoredState(storage: Storage | null): FixtureState | null {
     return {
       ...(parsed as FixtureState),
       hostActiveGameId: parsed.hostActiveGameId === undefined ? FIXTURE_IN_PROGRESS_GAME_ID : parsed.hostActiveGameId,
+      createdGameCounter: parsed.createdGameCounter ?? 1,
     };
   } catch {
     return null;
@@ -648,6 +653,7 @@ export class FixtureBackend {
               ...game,
               phase,
               startedAtMs: phase === "Lobby" ? null : (game.startedAtMs ?? Date.now()),
+              closedAtMs: phase === "Archived" ? (game.closedAtMs ?? Date.now()) : null,
             }
           : game
       ),
@@ -1172,12 +1178,24 @@ export class FixtureBackend {
     findGameForHost: async () => {
       await this.gate("hostLoad");
       const activeId = this.state.hostActiveGameId;
-      return activeId ? (this.game(activeId) ?? null) : null;
+      if (!activeId) {
+        return null;
+      }
+      const active = this.game(activeId);
+      return active && isUnfinishedPhase(active.phase) ? active : null;
     },
     createGame: async (hostUid) => {
       await this.gate("hostAction");
-      const gameId = FIXTURE_SETUP_GAME_ID;
-      const gameCode = FIXTURE_SETUP_CODE;
+      const existingActive = this.state.hostActiveGameId ? this.game(this.state.hostActiveGameId) : null;
+      if (existingActive && isUnfinishedPhase(existingActive.phase)) {
+        throw new Error("An unfinished Game already exists");
+      }
+
+      const useDefaultSetup = !this.game(FIXTURE_SETUP_GAME_ID) && !this.state.gameCodes[FIXTURE_SETUP_CODE];
+      const nextCounter = useDefaultSetup ? this.state.createdGameCounter : this.state.createdGameCounter + 1;
+      const gameId = useDefaultSetup ? FIXTURE_SETUP_GAME_ID : `fixture-game-${nextCounter}`;
+      const gameCode = useDefaultSetup ? FIXTURE_SETUP_CODE : `NEXT${String(nextCounter).padStart(2, "0")}`;
+
       const result = applyCommand(null, {
         type: "CreateGame",
         gameId,
@@ -1187,18 +1205,12 @@ export class FixtureBackend {
       if (!result.ok) {
         throw new Error(result.reason);
       }
-      const withoutSetup = this.state.games.filter((game) => game.id !== gameId);
-      const codes = { ...this.state.gameCodes };
-      for (const [code, id] of Object.entries(codes)) {
-        if (id === gameId) {
-          delete codes[code];
-        }
-      }
       this.update({
         ...this.state,
         hostActiveGameId: gameId,
-        games: [...withoutSetup, result.game],
-        gameCodes: { ...codes, [gameCode]: gameId },
+        createdGameCounter: nextCounter,
+        games: [...this.state.games, result.game],
+        gameCodes: { ...this.state.gameCodes, [gameCode]: gameId },
         players: { ...this.state.players, [gameId]: [] },
         missions: { ...this.state.missions, [gameId]: [] },
         submissions: { ...this.state.submissions, [gameId]: [] },
@@ -1526,6 +1538,25 @@ export class FixtureBackend {
       this.update({
         ...this.state,
         games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+      });
+      return result.game;
+    },
+    archiveGame: async (game) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyCommand(liveGame, { type: "ArchiveGame" });
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "ArchiveGame" });
+      this.update({
+        ...this.state,
+        hostActiveGameId: this.state.hostActiveGameId === game.id ? null : this.state.hostActiveGameId,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        ...logUpdate,
       });
       return result.game;
     },

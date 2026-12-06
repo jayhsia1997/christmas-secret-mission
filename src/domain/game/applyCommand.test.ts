@@ -5,6 +5,7 @@ import {
   DEFAULT_ACCUSATION_FAILURE_POINTS,
   DEFAULT_ACCUSATION_LIMIT,
   DEFAULT_ACCUSATION_SUCCESS_POINTS,
+  isUnfinishedPhase,
 } from "./types";
 
 const prizes: Prize[] = [
@@ -27,6 +28,7 @@ function createdGame(overrides: Partial<Game> = {}): Game {
     accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
     accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
     accusationLimit: DEFAULT_ACCUSATION_LIMIT,
+    closedAtMs: null,
     ...overrides,
   };
 }
@@ -85,6 +87,7 @@ describe("applyCommand", () => {
         accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
         accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
         accusationLimit: DEFAULT_ACCUSATION_LIMIT,
+        closedAtMs: null,
       },
     });
   });
@@ -383,5 +386,81 @@ describe("applyCommand", () => {
         voided: false,
       });
     }
+  });
+
+  it("archives a Game from Results and records closedAtMs", () => {
+    const resultsGame = createdGame({
+      phase: "Results",
+      prizes,
+      prizeRecipients: [{ rank: 1, playerId: "alice" }],
+      startedAtMs: 1_700_000_000_000,
+    });
+
+    const result = applyCommand(resultsGame, {
+      type: "ArchiveGame",
+      nowMs: 1_700_003_600_000,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      game: {
+        ...resultsGame,
+        phase: "Archived",
+        closedAtMs: 1_700_003_600_000,
+      },
+    });
+  });
+
+  it.each(["Setup", "Lobby", "InProgress", "Reveal", "Archived"] as const)("rejects ArchiveGame from %s", (phase) => {
+    const result = applyCommand(createdGame({ phase, prizes }), {
+      type: "ArchiveGame",
+      nowMs: 1_700_003_600_000,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "Game can only be archived from Results",
+    });
+  });
+
+  it("rejects ArchiveGame when Game does not exist or closedAtMs is invalid", () => {
+    expect(applyCommand(null, { type: "ArchiveGame", nowMs: 1000 })).toEqual({
+      ok: false,
+      reason: "Game does not exist",
+    });
+
+    expect(applyCommand(createdGame({ phase: "Results" }), { type: "ArchiveGame", nowMs: -1 })).toEqual({
+      ok: false,
+      reason: "closedAtMs must be a non-negative integer",
+    });
+  });
+
+  it("treats Archived as irreversible for lifecycle commands and outside unfinished phases", () => {
+    const archived = createdGame({ phase: "Archived", prizes, closedAtMs: 1_700_003_600_000 });
+    expect(isUnfinishedPhase("Setup")).toBe(true);
+    expect(isUnfinishedPhase("Lobby")).toBe(true);
+    expect(isUnfinishedPhase("InProgress")).toBe(true);
+    expect(isUnfinishedPhase("Reveal")).toBe(true);
+    expect(isUnfinishedPhase("Results")).toBe(true);
+    expect(isUnfinishedPhase("Archived")).toBe(false);
+
+    expect(applyCommand(archived, { type: "OpenLobby" }).ok).toBe(false);
+    expect(applyCommand(archived, { type: "ConfigurePrizes", prizes }).ok).toBe(false);
+    expect(
+      applyCommand(archived, {
+        type: "ConfigureAccusationRewards",
+        successPoints: 5,
+        failurePoints: 10,
+        accusationLimit: 3,
+      }).ok
+    ).toBe(false);
+    expect(
+      applyCommand(archived, {
+        type: "StartGame",
+        players: [player("alice")],
+        missionBank: bankForPlayers(1),
+      }).ok
+    ).toBe(false);
+    expect(applyCommand(archived, { type: "ArchiveGame", nowMs: 1_700_004_000_000 }).ok).toBe(false);
   });
 });

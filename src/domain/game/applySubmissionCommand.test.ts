@@ -27,6 +27,7 @@ function inProgressGame(overrides: Partial<Game> = {}): Game {
     accusationSuccessPoints: DEFAULT_ACCUSATION_SUCCESS_POINTS,
     accusationFailurePoints: DEFAULT_ACCUSATION_FAILURE_POINTS,
     accusationLimit: DEFAULT_ACCUSATION_LIMIT,
+    closedAtMs: null,
     ...overrides,
   };
 }
