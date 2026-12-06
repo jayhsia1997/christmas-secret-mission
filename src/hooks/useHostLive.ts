@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppServices, type HostAuthState } from "../app/services";
 import type {
   Accusation,
@@ -58,6 +58,7 @@ export function useHostLive() {
   });
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     if (!hostLive) {
@@ -65,6 +66,12 @@ export function useHostLive() {
     }
     return hostLive.subscribeHostAuth((next) => {
       setAuth(next);
+      if (next.status !== "signedIn") {
+        setGameId(null);
+        setGame(null);
+        setLoadError(null);
+        setLoadedForUid(null);
+      }
     });
   }, [hostLive]);
 
@@ -192,15 +199,20 @@ export function useHostLive() {
   );
 
   const runLiveCommand = useCallback(
-    async <T>(actionKey: string, command: () => Promise<T>): Promise<T> => {
+    async <T>(actionKey: string, command: () => Promise<T>): Promise<T | undefined> => {
       if (!hostLive) {
         throw new Error("Host service is not configured");
       }
+      if (busyRef.current) {
+        return undefined;
+      }
+      busyRef.current = true;
       setBusy(true);
       setBusyAction(actionKey);
       try {
         return await command();
       } finally {
+        busyRef.current = false;
         setBusy(false);
         setBusyAction(null);
       }
@@ -258,7 +270,9 @@ export function useHostLive() {
   const createGame = useCallback(
     async (hostUid: string) => {
       const created = await runLiveCommand("create", () => hostLive!.createGame(hostUid));
-      setActiveGame(created);
+      if (created) {
+        setActiveGame(created);
+      }
       return created;
     },
     [hostLive, runLiveCommand, setActiveGame]

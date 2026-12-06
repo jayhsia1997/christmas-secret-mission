@@ -158,3 +158,91 @@ test("Host Setup command busy and failure recover without leaving Setup", async 
   await main.getByRole("button", { name: "Open Lobby and generate QR" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
 });
+
+test("Host creates a Game from scratch through Setup, Lobby, In Progress, Reveal with Prize override, and Results", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/host");
+
+  const controls = fixtureControls(page);
+  await controls.click("Jump to Host Create");
+
+  const main = page.getByRole("main");
+  await expect(main.getByRole("button", { name: "Create Game" })).toBeVisible();
+
+  // Hold Create Game to verify busy state and single in-flight command.
+  await controls.setOutcome("Host dashboard command", "hold");
+  await main.getByRole("button", { name: "Create Game" }).click();
+  await expect(main.getByRole("button", { name: "Creating Game…" })).toBeDisabled();
+  await expect(page.getByRole("complementary", { name: "Fixture controls" })).toContainText("1 held");
+  await controls.releaseHeld();
+  await controls.setOutcome("Host dashboard command", "succeed");
+
+  await expect(main.getByRole("heading", { level: 1, name: "Create the secret-mission Game" })).toBeVisible();
+
+  await main.getByRole("button", { name: "Increase Accusation success Reward" }).click();
+  await main.getByRole("group", { name: "Prize — rank 1" }).getByLabel("Prize name").fill("Golden Star");
+  await main.getByRole("group", { name: "Prize — rank 1" }).getByLabel("Description (optional)").fill("Top prize");
+  await main.getByRole("group", { name: "Prize — rank 2" }).getByLabel("Prize name").fill("Silver Bell");
+  await main.getByRole("group", { name: "Prize — rank 3" }).getByLabel("Prize name").fill("Pine Cone");
+  await main.getByRole("button", { name: "Open Lobby and generate QR" }).click();
+
+  await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
+  await expect(main.getByText("SETUP1", { exact: true })).toBeVisible();
+  await expect(main.getByRole("img", { name: /QR code for Game Code SETUP1/i })).toBeVisible();
+  await expect(main.getByText(/\+6 \/ −10 \(limit 3\)/)).toBeVisible();
+
+  await controls.click("Add Player");
+  await controls.click("Add Player");
+  await expect(main.getByRole("heading", { level: 2, name: /Joined Players \(2\)/ })).toBeVisible();
+
+  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
+
+  const bottomBar = page.getByRole("region", { name: "Host Game controls" });
+  await bottomBar.getByRole("button", { name: "End & Reveal" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Secret Mission Reveal" })).toBeVisible();
+
+  // Override Prize recipients (swap rank 1 and rank 2).
+  const rank1Select = main.getByLabel(/Rank 1 — Golden Star/);
+  const rank2Select = main.getByLabel(/Rank 2 — Silver Bell/);
+  await rank1Select.selectOption({ label: "Holly Lee" });
+  await rank2Select.selectOption({ label: "Noel Wang" });
+
+  await main.getByRole("button", { name: "Show Results" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Final Results" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Final Score leaderboard" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Prizes" })).toBeVisible();
+  await expect(main.getByText("Golden Star").first()).toBeVisible();
+  await expect(main.getByText("Top prize").first()).toBeVisible();
+  await expect(main.getByText("Holly Lee").first()).toBeVisible();
+});
+
+test("Host Create Game and Start Game recover cleanly from command failures", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/host");
+
+  const controls = fixtureControls(page);
+  await controls.click("Jump to Host Create");
+
+  const main = page.getByRole("main");
+  await controls.setOutcome("Host dashboard command", "fail");
+  await main.getByRole("button", { name: "Create Game" }).click();
+  await expect(main.getByRole("alert")).toContainText("Fixture: simulated network failure");
+  await expect(main.getByRole("button", { name: "Create Game" })).toBeEnabled();
+
+  await controls.setOutcome("Host dashboard command", "succeed");
+  await main.getByRole("button", { name: "Create Game" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Create the secret-mission Game" })).toBeVisible();
+
+  await controls.click("Jump to Host Lobby");
+  await controls.setOutcome("Host dashboard command", "fail");
+  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await expect(main.getByRole("alert")).toContainText("Fixture: simulated network failure");
+  await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
+
+  await controls.setOutcome("Host dashboard command", "succeed");
+  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
+});
