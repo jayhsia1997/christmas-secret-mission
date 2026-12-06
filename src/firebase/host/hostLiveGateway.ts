@@ -11,6 +11,7 @@ import {
 import type { FirebaseClients } from "../client";
 import {
   adjustHostPlayerScore,
+  archiveHostGame,
   configureHostAccusationRewards,
   configureHostPrizes,
   createHostGame,
@@ -104,5 +105,6 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
       return result.game;
     },
     showResults: (game, recipients) => showHostResults(db, game, recipients),
+    archiveGame: (game) => archiveHostGame(db, game),
   };
 }

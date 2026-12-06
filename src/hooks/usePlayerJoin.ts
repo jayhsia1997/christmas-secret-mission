@@ -279,7 +279,7 @@ export function usePlayerJoin(initialCode: string | null) {
                   ? { status: "inProgress", game, uid, self, players }
                   : game.phase === "Reveal"
                     ? { status: "inReveal", game, uid, self, players }
-                    : game.phase === "Results"
+                    : game.phase === "Results" || game.phase === "Archived"
                       ? { status: "inResults", game, uid, self, players }
                       : { status: "notJoinable", code: "lobbyClosed" }
               : game

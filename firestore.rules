@@ -34,7 +34,11 @@ service cloud.firestore {
     }
 
     function isRevealOrLater(data) {
-      return data.phase == 'Reveal' || data.phase == 'Results';
+      return data.phase == 'Reveal' || data.phase == 'Results' || data.phase == 'Archived';
+    }
+
+    function isArchivedPhase(data) {
+      return data.phase == 'Archived';
     }
 
     function isOpenGamePhase(data) {
@@ -42,6 +46,14 @@ service cloud.firestore {
         || data.phase == 'InProgress'
         || data.phase == 'Reveal'
         || data.phase == 'Results';
+    }
+
+    function isPlayerReadablePhase(data) {
+      return isOpenGamePhase(data) || isArchivedPhase(data);
+    }
+
+    function hostCurrentGamePath(uid) {
+      return /databases/$(database)/documents/hostCurrentGames/$(uid);
     }
 
     function gameDoc(gameId) {
@@ -134,7 +146,8 @@ service cloud.firestore {
       return request.resource.data.keys().hasAll([
           'hostUid', 'gameCode', 'phase', 'prizes', 'prizeRecipients', 'paused',
           'startedAtMs', 'suggestedDurationMinutes',
-          'accusationSuccessPoints', 'accusationFailurePoints', 'accusationLimit'
+          'accusationSuccessPoints', 'accusationFailurePoints', 'accusationLimit',
+          'closedAtMs'
         ])
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.gameCode is string
@@ -149,7 +162,19 @@ service cloud.firestore {
         && request.resource.data.suggestedDurationMinutes > 0
         && request.resource.data.accusationSuccessPoints == 5
         && request.resource.data.accusationFailurePoints == 10
-        && request.resource.data.accusationLimit == 3;
+        && request.resource.data.accusationLimit == 3
+        && request.resource.data.closedAtMs == null;
+    }
+
+    function sameClosedAtMs(data) {
+      return (
+          !('closedAtMs' in data)
+          && (!('closedAtMs' in request.resource.data) || request.resource.data.closedAtMs == null)
+        )
+        || (
+          ('closedAtMs' in data)
+          && request.resource.data.closedAtMs == data.closedAtMs
+        );
     }
 
     function samePaused(data) {
@@ -171,97 +196,103 @@ service cloud.firestore {
         );
     }
 
-    function validHostSetupUpdate() {
+    function sameGameIdentity() {
       return isHost(resource.data)
         && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.gameCode == resource.data.gameCode
-        && samePaused(resource.data)
-        && sameTimerFields(resource.data)
-        && samePrizeRecipients(resource.data)
-        && validAccusationConfig(request.resource.data)
+        && request.resource.data.gameCode == resource.data.gameCode;
+    }
+
+    function validHostSetupUpdate() {
+      return isSetupPhase(resource.data)
         && (
           (
-            isSetupPhase(resource.data)
-            && isSetupPhase(request.resource.data)
+            isSetupPhase(request.resource.data)
             && (
               validPrizes(request.resource.data.prizes)
               || request.resource.data.prizes == resource.data.prizes
             )
           )
           || (
-            isSetupPhase(resource.data)
-            && isLobbyPhase(request.resource.data)
+            isLobbyPhase(request.resource.data)
             && validPrizes(request.resource.data.prizes)
           )
-        );
+        )
+        && samePaused(resource.data)
+        && sameTimerFields(resource.data)
+        && samePrizeRecipients(resource.data)
+        && sameClosedAtMs(resource.data)
+        && validAccusationConfig(request.resource.data);
     }
 
     function validHostStartUpdate() {
-      return isHost(resource.data)
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.gameCode == resource.data.gameCode
+      return isLobbyPhase(resource.data)
+        && isInProgressPhase(request.resource.data)
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
         && samePaused(resource.data)
         && sameAccusationConfig(resource.data)
-        && isLobbyPhase(resource.data)
-        && isInProgressPhase(request.resource.data)
+        && sameClosedAtMs(resource.data)
         && request.resource.data.startedAtMs is int
         && request.resource.data.suggestedDurationMinutes
           == resource.data.suggestedDurationMinutes;
     }
 
     function validHostPauseUpdate() {
-      return isHost(resource.data)
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.gameCode == resource.data.gameCode
+      return isInProgressPhase(resource.data)
+        && request.resource.data.phase == resource.data.phase
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
         && sameAccusationConfig(resource.data)
-        && request.resource.data.phase == resource.data.phase
-        && isInProgressPhase(resource.data)
+        && sameClosedAtMs(resource.data)
         && sameTimerFields(resource.data)
         && request.resource.data.paused is bool
         && request.resource.data.paused != resource.data.paused;
     }
 
     function validHostEndUpdate() {
-      return isHost(resource.data)
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.gameCode == resource.data.gameCode
+      return isInProgressPhase(resource.data)
+        && request.resource.data.phase == 'Reveal'
+        && request.resource.data.paused == false
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
         && sameAccusationConfig(resource.data)
-        && isInProgressPhase(resource.data)
-        && request.resource.data.phase == 'Reveal'
-        && request.resource.data.paused == false
+        && sameClosedAtMs(resource.data)
         && sameTimerFields(resource.data);
     }
 
     function validHostOverrideRecipientsUpdate() {
-      return isHost(resource.data)
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.gameCode == resource.data.gameCode
+      return resource.data.phase == 'Reveal'
+        && request.resource.data.phase == 'Reveal'
         && request.resource.data.prizes == resource.data.prizes
         && sameAccusationConfig(resource.data)
-        && resource.data.phase == 'Reveal'
-        && request.resource.data.phase == 'Reveal'
+        && sameClosedAtMs(resource.data)
         && samePaused(resource.data)
         && sameTimerFields(resource.data)
         && validPrizeRecipients(request.resource.data.prizeRecipients);
     }
 
     function validHostShowResultsUpdate() {
-      return isHost(resource.data)
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.gameCode == resource.data.gameCode
+      return resource.data.phase == 'Reveal'
+        && request.resource.data.phase == 'Results'
         && request.resource.data.prizes == resource.data.prizes
         && sameAccusationConfig(resource.data)
-        && resource.data.phase == 'Reveal'
-        && request.resource.data.phase == 'Results'
+        && sameClosedAtMs(resource.data)
         && samePaused(resource.data)
         && sameTimerFields(resource.data)
         && validPrizeRecipients(request.resource.data.prizeRecipients);
+    }
+
+    function validHostArchiveUpdate() {
+      return resource.data.phase == 'Results'
+        && request.resource.data.phase == 'Archived'
+        && request.resource.data.closedAtMs is int
+        && request.resource.data.closedAtMs >= 0
+        && request.resource.data.prizes == resource.data.prizes
+        && samePrizeRecipients(resource.data)
+        && samePaused(resource.data)
+        && sameTimerFields(resource.data)
+        && sameAccusationConfig(resource.data)
+        && !existsAfter(hostCurrentGamePath(request.auth.uid));
     }
 
     function validPresetAvatar(avatarId) {
@@ -633,7 +664,8 @@ service cloud.firestore {
         'scoreAdjusted',
         'gamePaused',
         'gameResumed',
-        'inProgressEnded'
+        'inProgressEnded',
+        'gameArchived'
       ];
     }
 
@@ -698,12 +730,36 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /hostCurrentGames/{hostUid} {
+      allow get: if isEmailLinkHost() && hostUid == request.auth.uid;
+      allow list: if false;
+      allow create: if isEmailLinkHost()
+        && hostUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['gameId'])
+        && request.resource.data.gameId is string
+        && request.resource.data.gameId.size() > 0
+        && existsAfter(/databases/$(database)/documents/games/$(request.resource.data.gameId))
+        && gameDocAfter(request.resource.data.gameId).hostUid == request.auth.uid
+        && gameDocAfter(request.resource.data.gameId).phase == 'Setup';
+      allow update: if false;
+      allow delete: if isEmailLinkHost()
+        && hostUid == request.auth.uid
+        && resource.data.gameId is string
+        && exists(/databases/$(database)/documents/games/$(resource.data.gameId))
+        && gameDocAfter(resource.data.gameId).phase == 'Archived';
+    }
+
     match /games/{gameId} {
       allow get: if isHost(resource.data)
-        || (isSignedIn() && isOpenGamePhase(resource.data));
+        || (isSignedIn() && isPlayerReadablePhase(resource.data));
       allow list: if isHost(resource.data);
-      allow create: if isEmailLinkHost() && validGameCreate();
+      allow create: if isEmailLinkHost()
+        && validGameCreate()
+        && !exists(hostCurrentGamePath(request.auth.uid))
+        && existsAfter(hostCurrentGamePath(request.auth.uid))
+        && getAfter(hostCurrentGamePath(request.auth.uid)).data.gameId == gameId;
       allow update: if isEmailLinkHost()
+        && sameGameIdentity()
         && (
           validHostSetupUpdate()
           || validHostStartUpdate()
@@ -711,12 +767,13 @@ service cloud.firestore {
           || validHostEndUpdate()
           || validHostOverrideRecipientsUpdate()
           || validHostShowResultsUpdate()
+          || validHostArchiveUpdate()
         );
       allow delete: if false;
 
       match /players/{playerId} {
         allow read: if isSignedIn()
-          && (isHost(gameDoc(gameId)) || isOpenGamePhase(gameDoc(gameId)));
+          && (isHost(gameDoc(gameId)) || isPlayerReadablePhase(gameDoc(gameId)));
 
         allow create: if isAnonymousPlayer()
           && isLobbyPhase(gameDoc(gameId))
@@ -736,6 +793,7 @@ service cloud.firestore {
           || (
             isEmailLinkHost()
             && isHost(gameDoc(gameId))
+            && !isArchivedPhase(gameDoc(gameId))
             && (
               validHostReissue()
               || (
@@ -746,7 +804,8 @@ service cloud.firestore {
           );
 
         allow delete: if isEmailLinkHost()
-          && isHost(gameDoc(gameId));
+          && isHost(gameDoc(gameId))
+          && !isArchivedPhase(gameDoc(gameId));
       }
 
       match /uidLocks/{uid} {
@@ -762,13 +821,16 @@ service cloud.firestore {
           && request.resource.data.playerId.size() > 0
           && request.resource.data.playerId.size() <= 24;
 
-        allow delete: if (
-            isEmailLinkHost()
-            && isHost(gameDoc(gameId))
-          )
-          || (
-            isAnonymousPlayer()
-            && uid == request.auth.uid
+        allow delete: if !isArchivedPhase(gameDoc(gameId))
+          && (
+            (
+              isEmailLinkHost()
+              && isHost(gameDoc(gameId))
+            )
+            || (
+              isAnonymousPlayer()
+              && uid == request.auth.uid
+            )
           );
 
         allow update: if false;
@@ -939,6 +1001,7 @@ service cloud.firestore {
             (
               isEmailLinkHost()
               && isHost(gameDoc(gameId))
+              && !isArchivedPhase(gameDoc(gameId))
             )
             || (
               isAnonymousPlayer()
@@ -956,7 +1019,9 @@ service cloud.firestore {
       allow create: if isEmailLinkHost()
         && request.resource.data.keys().hasOnly(['gameId', 'hostUid'])
         && request.resource.data.gameId is string
-        && request.resource.data.hostUid == request.auth.uid;
+        && request.resource.data.hostUid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/games/$(request.resource.data.gameId))
+        && gameDocAfter(request.resource.data.gameId).hostUid == request.auth.uid;
       allow update, delete: if false;
     }
   }

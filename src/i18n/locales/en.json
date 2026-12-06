@@ -208,7 +208,8 @@
         "scoreAdjusted": "Host adjusted {{name}} by {{score}}",
         "gamePaused": "Host paused the Game",
         "gameResumed": "Host resumed the Game",
-        "inProgressEnded": "Host ended In Progress"
+        "inProgressEnded": "Host ended In Progress",
+        "gameArchived": "Host archived the Game"
       }
     },
     "reveal": {
@@ -232,7 +233,15 @@
     },
     "results": {
       "title": "Final Results",
-      "intro": "Leaderboard, Prizes, and the full Mission Reveal — same long page, now locked for Players."
+      "intro": "Leaderboard, Prizes, and the full Mission Reveal — same long page, now locked for Players.",
+      "archive": "Archive Game",
+      "archiving": "Archiving…",
+      "archiveConfirm": {
+        "title": "Archive Game?",
+        "description": "Results, Prizes, and revealed Missions are retained as read-only for existing Players, and this Game cannot reopen. Archiving frees your Host slot to create a new Game.",
+        "cancel": "Cancel",
+        "confirm": "Confirm Archive"
+      }
     }
   },
   "player": {
@@ -500,6 +509,7 @@
   },
   "results": {
     "phaseLabel": "Results",
+    "archivedPhaseLabel": "Archived",
     "leaderboardTitle": "Final Score leaderboard",
     "leaderboardEmpty": "No Players to rank.",
     "prizesTitle": "Prizes",

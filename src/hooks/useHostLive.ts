@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppServices, type HostAuthState } from "../app/services";
-import type {
-  Accusation,
-  ActivityLogEntry,
-  Game,
-  Player,
-  Prize,
-  PrizeRecipient,
-  Submission,
+import {
+  isUnfinishedPhase,
+  type Accusation,
+  type ActivityLogEntry,
+  type Game,
+  type Player,
+  type Prize,
+  type PrizeRecipient,
+  type Submission,
 } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 
@@ -107,16 +108,26 @@ export function useHostLive() {
     };
   }, [hostLive, hostUid]);
 
+  const clearActiveGame = useCallback(() => {
+    setGameId(null);
+    setGame(null);
+    setLoadError(null);
+  }, []);
+
   useEffect(() => {
     if (!gameId || !hostLive) {
       return;
     }
 
     return hostLive.subscribeGame(gameId, (next) => {
+      if (next && !isUnfinishedPhase(next.phase)) {
+        clearActiveGame();
+        return;
+      }
       setGame(next);
       setLoadError(null);
     });
-  }, [gameId, hostLive]);
+  }, [clearActiveGame, gameId, hostLive]);
 
   const gameState: HostLiveGameState = !hostUid
     ? { status: "idle" }
@@ -267,6 +278,17 @@ export function useHostLive() {
     [hostLive, runLiveCommand]
   );
 
+  const archiveGame = useCallback(
+    async (currentGame: Game) => {
+      const archived = await runLiveCommand("archive", () => hostLive!.archiveGame(currentGame));
+      if (archived) {
+        clearActiveGame();
+      }
+      return archived;
+    },
+    [clearActiveGame, hostLive, runLiveCommand]
+  );
+
   const createGame = useCallback(
     async (hostUid: string) => {
       const created = await runLiveCommand("create", () => hostLive!.createGame(hostUid));
@@ -335,5 +357,6 @@ export function useHostLive() {
     adjustScore,
     endInProgress,
     showResults,
+    archiveGame,
   };
 }

@@ -208,7 +208,8 @@
         "scoreAdjusted": "Host 調整了 {{name}} 的分數（{{score}}）",
         "gamePaused": "Host 暫停了 Game",
         "gameResumed": "Host 繼續了 Game",
-        "inProgressEnded": "Host 結束了 In Progress"
+        "inProgressEnded": "Host 結束了 In Progress",
+        "gameArchived": "Host 已封存 Game"
       }
     },
     "reveal": {
@@ -232,7 +233,15 @@
     },
     "results": {
       "title": "最終結算",
-      "intro": "排行榜、Prize 與完整 Mission 揭曉 — 同一條長頁，現已對 Player 鎖定。"
+      "intro": "排行榜、Prize 與完整 Mission 揭曉 — 同一條長頁，現已對 Player 鎖定。",
+      "archive": "封存遊戲",
+      "archiving": "封存中…",
+      "archiveConfirm": {
+        "title": "確定要封存遊戲？",
+        "description": "結算結果、Prize 與已揭曉的 Mission 會以唯讀方式保留給既有 Player，且這場 Game 無法重新開啟。封存後即可建立新的 Game。",
+        "cancel": "取消",
+        "confirm": "確認封存"
+      }
     }
   },
   "player": {
@@ -500,6 +509,7 @@
   },
   "results": {
     "phaseLabel": "Results",
+    "archivedPhaseLabel": "已封存",
     "leaderboardTitle": "最終積分排行榜",
     "leaderboardEmpty": "尚無 Players 可排名。",
     "prizesTitle": "Prizes",

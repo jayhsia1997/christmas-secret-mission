@@ -43,6 +43,7 @@ const KIND_KEYS: Record<ActivityLogKind, string> = {
   gamePaused: "host.activityLog.kinds.gamePaused",
   gameResumed: "host.activityLog.kinds.gameResumed",
   inProgressEnded: "host.activityLog.kinds.inProgressEnded",
+  gameArchived: "host.activityLog.kinds.gameArchived",
 };
 
 const KIND_STYLE: Record<ActivityLogKind, { icon: string; tone: string }> = {
@@ -62,6 +63,7 @@ const KIND_STYLE: Record<ActivityLogKind, { icon: string; tone: string }> = {
   gamePaused: { icon: "pause_circle", tone: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]" },
   gameResumed: { icon: "play_arrow", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
   inProgressEnded: { icon: "celebration", tone: "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]" },
+  gameArchived: { icon: "inventory_2", tone: "bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]" },
 };
 
 export function HostActivityLogList({ entries, playersById }: Props) {

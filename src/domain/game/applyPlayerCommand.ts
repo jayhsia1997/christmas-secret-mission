@@ -79,6 +79,9 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "KickPlayer": {
+      if (game.phase === "Archived") {
+        return { ok: false, reason: "Archived Game cannot be modified" };
+      }
       const existing = findById(players, command.playerId);
       if (!existing) {
         return { ok: false, reason: "Player does not exist" };
@@ -91,6 +94,9 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "ReissuePlayerAccess": {
+      if (game.phase === "Archived") {
+        return { ok: false, reason: "Archived Game cannot be modified" };
+      }
       const existing = findById(players, command.playerId);
       if (!existing) {
         return { ok: false, reason: "Player does not exist" };
@@ -109,6 +115,9 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "ClaimPlayerSeat": {
+      if (game.phase === "Setup" || game.phase === "Archived") {
+        return { ok: false, reason: "Player seat cannot be claimed in this phase" };
+      }
       const uid = command.uid.trim();
       if (!uid) {
         return { ok: false, reason: "uid is required" };
