@@ -97,6 +97,7 @@ export type HostLiveGateway = {
   endInProgress(game: Game, bulkDismissPending: boolean): Promise<Game>;
   showResults(game: Game, recipients?: PrizeRecipient[]): Promise<Game>;
   archiveGame(game: Game): Promise<Game>;
+  cancelGame(game: Game): Promise<Game>;
 };
 
 /**

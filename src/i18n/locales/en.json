@@ -54,6 +54,14 @@
       "creating": "Creating Game…",
       "laterPhase": "This Game is already in {{phase}}. Lobby setup for this ticket is complete."
     },
+    "cancelGame": "Cancel Game",
+    "cancelConfirm": {
+      "title": "Cancel Game?",
+      "description": "This cannot be reversed. The Game will be recorded as Cancelled, waiting Players will be informed that it will not proceed, and your Host slot will open for a new Game.",
+      "keep": "Keep Game",
+      "confirm": "Confirm Cancel",
+      "cancelling": "Cancelling…"
+    },
     "setup": {
       "phaseEyebrow": "Host Setup",
       "heading": "Create the secret-mission Game",
@@ -209,7 +217,8 @@
         "gamePaused": "Host paused the Game",
         "gameResumed": "Host resumed the Game",
         "inProgressEnded": "Host ended In Progress",
-        "gameArchived": "Host archived the Game"
+        "gameArchived": "Host archived the Game",
+        "gameCancelled": "Host cancelled the Game"
       }
     },
     "reveal": {
@@ -252,7 +261,15 @@
       "codeRequired": "Game Code is required.",
       "codeNotFound": "Game Code not found.",
       "lobbyClosed": "Lobby is not open for this Game Code.",
+      "gameCancelled": "This Game was cancelled by the Host.",
       "unknown": "Could not join right now. Try again."
+    },
+    "cancelled": {
+      "badge": "Cancelled",
+      "title": "This Game was cancelled",
+      "description": "The Host cancelled this Game before play began, so it will not proceed. Head back home or enter another Game Code to join a new Game.",
+      "backHome": "Back to Home",
+      "joinAnother": "Join another Game"
     },
     "entry": {
       "chip": "Christmas Secret Mission Night",

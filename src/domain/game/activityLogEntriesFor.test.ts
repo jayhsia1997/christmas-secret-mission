@@ -232,5 +232,13 @@ describe("activityLogEntriesFor", () => {
         kind: "gameArchived",
       },
     ]);
+
+    expect(activityLogEntriesFor({ type: "CancelGame" }, { nowMs: 10, entryId: "log-10" })).toEqual([
+      {
+        id: "log-10",
+        atMs: 10,
+        kind: "gameCancelled",
+      },
+    ]);
   });
 });

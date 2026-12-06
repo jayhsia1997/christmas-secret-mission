@@ -54,6 +54,14 @@
       "creating": "建立 Game 中…",
       "laterPhase": "此 Game 已在 {{phase}}。本票的 Lobby 設定已完成。"
     },
+    "cancelGame": "取消遊戲",
+    "cancelConfirm": {
+      "title": "確定要取消遊戲？",
+      "description": "此操作無法復原。這場 Game 會保留為已取消紀錄、等待中的 Player 會收到遊戲不會進行的通知，且你可以立即建立新的 Game。",
+      "keep": "保留遊戲",
+      "confirm": "確認取消",
+      "cancelling": "取消中…"
+    },
     "setup": {
       "phaseEyebrow": "Host Setup",
       "heading": "建立秘密任務遊戲",
@@ -209,7 +217,8 @@
         "gamePaused": "Host 暫停了 Game",
         "gameResumed": "Host 繼續了 Game",
         "inProgressEnded": "Host 結束了 In Progress",
-        "gameArchived": "Host 已封存 Game"
+        "gameArchived": "Host 已封存 Game",
+        "gameCancelled": "Host 已取消 Game"
       }
     },
     "reveal": {
@@ -252,7 +261,15 @@
       "codeRequired": "請輸入 Game Code。",
       "codeNotFound": "找不到這個 Game Code。",
       "lobbyClosed": "此 Game Code 的 Lobby 尚未開放。",
+      "gameCancelled": "這場 Game 已被 Host 取消。",
       "unknown": "目前無法加入，請再試一次。"
+    },
+    "cancelled": {
+      "badge": "已取消",
+      "title": "這場遊戲已取消",
+      "description": "Host 在遊戲開始前取消了這場 Game，因此不會繼續進行。你可以回到首頁或輸入其他 Game Code 加入新遊戲。",
+      "backHome": "回到首頁",
+      "joinAnother": "加入其他 Game"
     },
     "entry": {
       "chip": "聖誕秘密任務夜",

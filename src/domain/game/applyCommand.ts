@@ -298,5 +298,34 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
         },
       };
     }
+
+    case "CancelGame": {
+      if (!game) {
+        return { ok: false, reason: "Game does not exist" };
+      }
+      if (game.phase !== "Setup" && game.phase !== "Lobby") {
+        return {
+          ok: false,
+          reason: "Game can only be cancelled from Setup or Lobby",
+        };
+      }
+
+      const closedAtMs = command.nowMs ?? Date.now();
+      if (!Number.isInteger(closedAtMs) || closedAtMs < 0) {
+        return {
+          ok: false,
+          reason: "closedAtMs must be a non-negative integer",
+        };
+      }
+
+      return {
+        ok: true,
+        game: {
+          ...game,
+          phase: "Cancelled",
+          closedAtMs,
+        },
+      };
+    }
   }
 }

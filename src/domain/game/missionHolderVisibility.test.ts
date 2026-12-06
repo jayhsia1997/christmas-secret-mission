@@ -50,6 +50,7 @@ describe("areMissionHoldersVisible", () => {
     expect(areMissionHoldersVisible("Reveal")).toBe(true);
     expect(areMissionHoldersVisible("Results")).toBe(true);
     expect(areMissionHoldersVisible("Archived")).toBe(true);
+    expect(areMissionHoldersVisible("Cancelled")).toBe(false);
   });
 
   it("covers the EndInProgress → Reveal → Results visibility transition", () => {

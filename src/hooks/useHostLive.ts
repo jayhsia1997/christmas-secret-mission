@@ -289,6 +289,17 @@ export function useHostLive() {
     [clearActiveGame, hostLive, runLiveCommand]
   );
 
+  const cancelGame = useCallback(
+    async (currentGame: Game) => {
+      const cancelled = await runLiveCommand("cancel", () => hostLive!.cancelGame(currentGame));
+      if (cancelled) {
+        clearActiveGame();
+      }
+      return cancelled;
+    },
+    [clearActiveGame, hostLive, runLiveCommand]
+  );
+
   const createGame = useCallback(
     async (hostUid: string) => {
       const created = await runLiveCommand("create", () => hostLive!.createGame(hostUid));
@@ -358,5 +369,6 @@ export function useHostLive() {
     endInProgress,
     showResults,
     archiveGame,
+    cancelGame,
   };
 }

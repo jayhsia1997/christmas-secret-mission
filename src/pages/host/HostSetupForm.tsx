@@ -26,6 +26,7 @@ type Props = {
   initialAccusationRewards: AccusationRewardsDraft;
   busy: boolean;
   onSignOut?: () => void;
+  onRequestCancel?: () => void;
   onSaveAndOpenLobby: (prizes: Prize[], accusationRewards: AccusationRewardsDraft) => Promise<void>;
 };
 
@@ -86,7 +87,14 @@ function Stepper({
   );
 }
 
-export function HostSetupForm({ initialPrizes, initialAccusationRewards, busy, onSignOut, onSaveAndOpenLobby }: Props) {
+export function HostSetupForm({
+  initialPrizes,
+  initialAccusationRewards,
+  busy,
+  onSignOut,
+  onRequestCancel,
+  onSaveAndOpenLobby,
+}: Props) {
   const { t } = useTranslation();
   const [drafts, setDrafts] = useState(() => toDrafts(initialPrizes));
   const [successPoints, setSuccessPoints] = useState(initialAccusationRewards.successPoints);
@@ -132,7 +140,7 @@ export function HostSetupForm({ initialPrizes, initialAccusationRewards, busy, o
   }
 
   return (
-    <form className="flex flex-col gap-5 pb-28" onSubmit={onSubmit}>
+    <form className="flex flex-col gap-5 pb-36" onSubmit={onSubmit}>
       <header className="host-phase-status">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className={`${entryLabelSm} text-[var(--on-primary)]/85`}>{t("host.setup.phaseEyebrow")}</span>
@@ -278,7 +286,7 @@ export function HostSetupForm({ initialPrizes, initialAccusationRewards, busy, o
         </div>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md flex-col gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button type="submit" disabled={busy} className={entryPrimaryButton}>
           {busy ? (
             <Icon name="progress_activity" className="icon-spin text-[16px]" />
@@ -287,6 +295,17 @@ export function HostSetupForm({ initialPrizes, initialAccusationRewards, busy, o
           )}
           <span>{busy ? t("host.setup.saving") : t("host.setup.openLobby")}</span>
         </button>
+        {onRequestCancel ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRequestCancel}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-4 py-2 text-[14px] leading-[18px] font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)]/40 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Icon name="cancel" className="text-[16px]" />
+            <span>{t("host.cancelGame")}</span>
+          </button>
+        ) : null}
       </div>
     </form>
   );

@@ -1,5 +1,5 @@
 import { isPresetAvatarId } from "./avatars";
-import type { Game, Player, PlayerCommand, PlayerCommandResult } from "./types";
+import { isUnfinishedPhase, type Game, type Player, type PlayerCommand, type PlayerCommandResult } from "./types";
 
 export type PlayerCommandContext = {
   game: Game;
@@ -79,8 +79,8 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "KickPlayer": {
-      if (game.phase === "Archived") {
-        return { ok: false, reason: "Archived Game cannot be modified" };
+      if (!isUnfinishedPhase(game.phase)) {
+        return { ok: false, reason: `${game.phase} Game cannot be modified` };
       }
       const existing = findById(players, command.playerId);
       if (!existing) {
@@ -94,8 +94,8 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "ReissuePlayerAccess": {
-      if (game.phase === "Archived") {
-        return { ok: false, reason: "Archived Game cannot be modified" };
+      if (!isUnfinishedPhase(game.phase)) {
+        return { ok: false, reason: `${game.phase} Game cannot be modified` };
       }
       const existing = findById(players, command.playerId);
       if (!existing) {
@@ -115,7 +115,7 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "ClaimPlayerSeat": {
-      if (game.phase === "Setup" || game.phase === "Archived") {
+      if (game.phase === "Setup" || !isUnfinishedPhase(game.phase)) {
         return { ok: false, reason: "Player seat cannot be claimed in this phase" };
       }
       const uid = command.uid.trim();

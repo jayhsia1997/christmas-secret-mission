@@ -6,6 +6,7 @@ import { isUnfinishedPhase, type Prize, type PrizeRecipient } from "../domain/ga
 import { useHostLive } from "../hooks/useHostLive";
 import { useRevealMissions } from "../hooks/useRevealMissions";
 import { ArchiveGameDialog } from "./host/ArchiveGameDialog";
+import { CancelGameDialog } from "./host/CancelGameDialog";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
@@ -41,6 +42,7 @@ export function HostPage() {
     endInProgress,
     showResults,
     archiveGame,
+    cancelGame,
   } = useHostLive();
   const [needEmailForLink, setNeedEmailForLink] = useState(() => {
     if (!hostLive) {
@@ -61,6 +63,7 @@ export function HostPage() {
   const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds, "host");
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const phase = state.status === "ready" ? state.game?.phase : undefined;
   const hideHostChrome = phase !== undefined && isUnfinishedPhase(phase);
   const wideHostLayout = phase === "Lobby" || phase === "InProgress";
@@ -68,6 +71,7 @@ export function HostPage() {
   useEffect(() => {
     setActionError(null);
     setConfirmArchive(false);
+    setConfirmCancel(false);
   }, [phase]);
 
   useEffect(() => {
@@ -254,6 +258,10 @@ export function HostPage() {
               }}
               busy={busy}
               onSignOut={() => void onSignOut()}
+              onRequestCancel={() => {
+                setActionError(null);
+                setConfirmCancel(true);
+              }}
               onSaveAndOpenLobby={onSaveAndOpenLobby}
             />
           ) : null}
@@ -267,6 +275,10 @@ export function HostPage() {
                     players={players}
                     busy={busy}
                     onSignOut={() => void onSignOut()}
+                    onRequestCancel={() => {
+                      setActionError(null);
+                      setConfirmCancel(true);
+                    }}
                     onKick={async (playerId) => {
                       await kickPlayer(lobbyGame, playerId);
                     }}
@@ -276,6 +288,39 @@ export function HostPage() {
                     onStart={async () => {
                       setActionError(null);
                       await startGame(lobbyGame);
+                    }}
+                  />
+                );
+              })()
+            : null}
+
+          {confirmCancel &&
+          state.status === "ready" &&
+          state.game &&
+          (state.game.phase === "Setup" || state.game.phase === "Lobby")
+            ? (() => {
+                const cancellableGame = state.game;
+                return (
+                  <CancelGameDialog
+                    gameCode={cancellableGame.gameCode}
+                    busy={busy}
+                    cancelling={busyAction === "cancel"}
+                    error={actionError}
+                    onDismiss={() => {
+                      setActionError(null);
+                      setConfirmCancel(false);
+                    }}
+                    onConfirm={() => {
+                      setActionError(null);
+                      void cancelGame(cancellableGame)
+                        .then((cancelled) => {
+                          if (cancelled) {
+                            setConfirmCancel(false);
+                          }
+                        })
+                        .catch((error: unknown) => {
+                          setActionError(error instanceof Error ? error.message : String(error));
+                        });
                     }}
                   />
                 );

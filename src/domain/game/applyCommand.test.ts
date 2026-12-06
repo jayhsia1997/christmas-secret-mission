@@ -411,17 +411,20 @@ describe("applyCommand", () => {
     });
   });
 
-  it.each(["Setup", "Lobby", "InProgress", "Reveal", "Archived"] as const)("rejects ArchiveGame from %s", (phase) => {
-    const result = applyCommand(createdGame({ phase, prizes }), {
-      type: "ArchiveGame",
-      nowMs: 1_700_003_600_000,
-    });
+  it.each(["Setup", "Lobby", "InProgress", "Reveal", "Archived", "Cancelled"] as const)(
+    "rejects ArchiveGame from %s",
+    (phase) => {
+      const result = applyCommand(createdGame({ phase, prizes }), {
+        type: "ArchiveGame",
+        nowMs: 1_700_003_600_000,
+      });
 
-    expect(result).toEqual({
-      ok: false,
-      reason: "Game can only be archived from Results",
-    });
-  });
+      expect(result).toEqual({
+        ok: false,
+        reason: "Game can only be archived from Results",
+      });
+    }
+  );
 
   it("rejects ArchiveGame when Game does not exist or closedAtMs is invalid", () => {
     expect(applyCommand(null, { type: "ArchiveGame", nowMs: 1000 })).toEqual({
@@ -435,32 +438,86 @@ describe("applyCommand", () => {
     });
   });
 
-  it("treats Archived as irreversible for lifecycle commands and outside unfinished phases", () => {
+  it("cancels a Game from Setup or Lobby and records closedAtMs", () => {
+    const setupGame = createdGame({ phase: "Setup" });
+    expect(applyCommand(setupGame, { type: "CancelGame", nowMs: 1_700_001_000_000 })).toEqual({
+      ok: true,
+      game: {
+        ...setupGame,
+        phase: "Cancelled",
+        closedAtMs: 1_700_001_000_000,
+      },
+    });
+
+    const lobbyGame = createdGame({ phase: "Lobby", prizes });
+    expect(applyCommand(lobbyGame, { type: "CancelGame", nowMs: 1_700_002_000_000 })).toEqual({
+      ok: true,
+      game: {
+        ...lobbyGame,
+        phase: "Cancelled",
+        closedAtMs: 1_700_002_000_000,
+      },
+    });
+  });
+
+  it.each(["InProgress", "Reveal", "Results", "Archived", "Cancelled"] as const)(
+    "rejects CancelGame from %s",
+    (phase) => {
+      const result = applyCommand(createdGame({ phase, prizes }), {
+        type: "CancelGame",
+        nowMs: 1_700_003_600_000,
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        reason: "Game can only be cancelled from Setup or Lobby",
+      });
+    }
+  );
+
+  it("rejects CancelGame when Game does not exist or closedAtMs is invalid", () => {
+    expect(applyCommand(null, { type: "CancelGame", nowMs: 1000 })).toEqual({
+      ok: false,
+      reason: "Game does not exist",
+    });
+
+    expect(applyCommand(createdGame({ phase: "Setup" }), { type: "CancelGame", nowMs: -1 })).toEqual({
+      ok: false,
+      reason: "closedAtMs must be a non-negative integer",
+    });
+  });
+
+  it("treats Archived and Cancelled as irreversible for lifecycle commands and outside unfinished phases", () => {
     const archived = createdGame({ phase: "Archived", prizes, closedAtMs: 1_700_003_600_000 });
+    const cancelled = createdGame({ phase: "Cancelled", prizes, closedAtMs: 1_700_003_600_000 });
     expect(isUnfinishedPhase("Setup")).toBe(true);
     expect(isUnfinishedPhase("Lobby")).toBe(true);
     expect(isUnfinishedPhase("InProgress")).toBe(true);
     expect(isUnfinishedPhase("Reveal")).toBe(true);
     expect(isUnfinishedPhase("Results")).toBe(true);
     expect(isUnfinishedPhase("Archived")).toBe(false);
+    expect(isUnfinishedPhase("Cancelled")).toBe(false);
 
-    expect(applyCommand(archived, { type: "OpenLobby" }).ok).toBe(false);
-    expect(applyCommand(archived, { type: "ConfigurePrizes", prizes }).ok).toBe(false);
-    expect(
-      applyCommand(archived, {
-        type: "ConfigureAccusationRewards",
-        successPoints: 5,
-        failurePoints: 10,
-        accusationLimit: 3,
-      }).ok
-    ).toBe(false);
-    expect(
-      applyCommand(archived, {
-        type: "StartGame",
-        players: [player("alice")],
-        missionBank: bankForPlayers(1),
-      }).ok
-    ).toBe(false);
-    expect(applyCommand(archived, { type: "ArchiveGame", nowMs: 1_700_004_000_000 }).ok).toBe(false);
+    for (const terminal of [archived, cancelled]) {
+      expect(applyCommand(terminal, { type: "OpenLobby" }).ok).toBe(false);
+      expect(applyCommand(terminal, { type: "ConfigurePrizes", prizes }).ok).toBe(false);
+      expect(
+        applyCommand(terminal, {
+          type: "ConfigureAccusationRewards",
+          successPoints: 5,
+          failurePoints: 10,
+          accusationLimit: 3,
+        }).ok
+      ).toBe(false);
+      expect(
+        applyCommand(terminal, {
+          type: "StartGame",
+          players: [player("alice")],
+          missionBank: bankForPlayers(1),
+        }).ok
+      ).toBe(false);
+      expect(applyCommand(terminal, { type: "ArchiveGame", nowMs: 1_700_004_000_000 }).ok).toBe(false);
+      expect(applyCommand(terminal, { type: "CancelGame", nowMs: 1_700_004_000_000 }).ok).toBe(false);
+    }
   });
 });

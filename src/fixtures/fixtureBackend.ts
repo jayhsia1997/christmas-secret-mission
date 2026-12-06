@@ -193,12 +193,12 @@ function fixtureGame(id: string, gameCode: string, phase: GamePhase): Game {
         : [],
     prizeRecipients: null,
     paused: false,
-    startedAtMs: phase === "Lobby" ? null : Date.now() - 15 * 60 * 1000,
+    startedAtMs: phase === "Setup" || phase === "Lobby" || phase === "Cancelled" ? null : Date.now() - 15 * 60 * 1000,
     suggestedDurationMinutes: 60,
     accusationSuccessPoints: 5,
     accusationFailurePoints: 10,
     accusationLimit: 3,
-    closedAtMs: phase === "Archived" ? Date.now() : null,
+    closedAtMs: !isUnfinishedPhase(phase) ? Date.now() : null,
   };
 }
 
@@ -652,8 +652,11 @@ export class FixtureBackend {
           ? {
               ...game,
               phase,
-              startedAtMs: phase === "Lobby" ? null : (game.startedAtMs ?? Date.now()),
-              closedAtMs: phase === "Archived" ? (game.closedAtMs ?? Date.now()) : null,
+              startedAtMs:
+                phase === "Setup" || phase === "Lobby" || phase === "Cancelled"
+                  ? null
+                  : (game.startedAtMs ?? Date.now()),
+              closedAtMs: !isUnfinishedPhase(phase) ? (game.closedAtMs ?? Date.now()) : null,
             }
           : game
       ),
@@ -1552,6 +1555,25 @@ export class FixtureBackend {
         throw new Error(result.reason);
       }
       const logUpdate = this.withActivityLog(game.id, { type: "ArchiveGame" });
+      this.update({
+        ...this.state,
+        hostActiveGameId: this.state.hostActiveGameId === game.id ? null : this.state.hostActiveGameId,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        ...logUpdate,
+      });
+      return result.game;
+    },
+    cancelGame: async (game) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyCommand(liveGame, { type: "CancelGame" });
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "CancelGame" });
       this.update({
         ...this.state,
         hostActiveGameId: this.state.hostActiveGameId === game.id ? null : this.state.hostActiveGameId,

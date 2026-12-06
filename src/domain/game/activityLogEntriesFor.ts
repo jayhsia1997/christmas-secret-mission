@@ -97,5 +97,7 @@ export function activityLogEntriesFor(action: ActivityLogAction, meta: ActivityL
       return [{ ...base, kind: "inProgressEnded" }];
     case "ArchiveGame":
       return [{ ...base, kind: "gameArchived" }];
+    case "CancelGame":
+      return [{ ...base, kind: "gameCancelled" }];
   }
 }
