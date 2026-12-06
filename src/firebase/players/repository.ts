@@ -68,7 +68,8 @@ export async function getOpenGame(db: Firestore, gameId: string): Promise<Game |
     game.phase !== "InProgress" &&
     game.phase !== "Reveal" &&
     game.phase !== "Results" &&
-    game.phase !== "Archived"
+    game.phase !== "Archived" &&
+    game.phase !== "Cancelled"
   ) {
     return null;
   }

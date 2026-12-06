@@ -14,12 +14,13 @@ type Props = {
   players: Player[];
   busy?: boolean;
   onSignOut?: () => void;
+  onRequestCancel?: () => void;
   onKick: (playerId: string) => Promise<void>;
   onReissue: (playerId: string) => Promise<void>;
   onStart: () => Promise<void>;
 };
 
-export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReissue, onStart }: Props) {
+export function HostLobbyPanel({ game, players, busy, onSignOut, onRequestCancel, onKick, onReissue, onStart }: Props) {
   const { t } = useTranslation();
   const playersHeadingId = useId();
   const joinUrl = buildJoinUrl(window.location.origin, game.gameCode);
@@ -63,7 +64,7 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReiss
   }
 
   return (
-    <section className="flex flex-col gap-5 pb-28">
+    <section className="flex flex-col gap-5 pb-36">
       <header className="host-phase-status">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className={`${entryLabelSm} text-[var(--on-primary)]/85`}>{t("host.lobby.phaseEyebrow")}</span>
@@ -275,6 +276,17 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onKick, onReiss
         </button>
         {players.length === 0 ? (
           <p className="text-center text-xs text-[var(--on-surface-variant)]">{t("host.lobby.startHint")}</p>
+        ) : null}
+        {onRequestCancel ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRequestCancel}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-4 py-2 text-[14px] leading-[18px] font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)]/40 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Icon name="cancel" className="text-[16px]" />
+            <span>{t("host.cancelGame")}</span>
+          </button>
         ) : null}
       </div>
     </section>

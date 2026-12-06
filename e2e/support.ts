@@ -24,7 +24,7 @@ export function fixtureControls(page: Page) {
     }
   };
   return {
-    setPhase: (phase: "Lobby" | "InProgress" | "Reveal" | "Results" | "Archived") =>
+    setPhase: (phase: "Lobby" | "InProgress" | "Reveal" | "Results" | "Archived" | "Cancelled") =>
       withPanel(() =>
         panel
           .getByRole("group", { name: /^Phase of/ })

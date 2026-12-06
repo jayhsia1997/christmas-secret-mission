@@ -387,3 +387,32 @@ export async function archiveHostGame(db: Firestore, game: Game, input?: { nowMs
     return result.game;
   });
 }
+
+export async function cancelHostGame(db: Firestore, game: Game, input?: { nowMs?: number }): Promise<Game> {
+  return runTransaction(db, async (tx) => {
+    const gameSnap = await tx.get(gameRef(db, game.id));
+    if (!gameSnap.exists()) {
+      throw new Error("Game does not exist");
+    }
+    const liveGame = fromGameDocument(gameSnap.id, gameSnap.data() as GameDocument);
+    const slotRef = hostCurrentGameRef(db, liveGame.hostUid);
+    const slotSnap = await tx.get(slotRef);
+
+    const result = applyCommand(liveGame, {
+      type: "CancelGame",
+      nowMs: input?.nowMs,
+    });
+    if (!result.ok) {
+      throw new Error(result.reason);
+    }
+
+    tx.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+    appendActivityLogAction(tx, db, game.id, { type: "CancelGame" });
+
+    if (slotSnap.exists() && (slotSnap.data() as { gameId?: string }).gameId === game.id) {
+      tx.delete(slotRef);
+    }
+
+    return result.game;
+  });
+}

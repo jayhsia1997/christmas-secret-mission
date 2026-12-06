@@ -266,29 +266,32 @@ describe("applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat", () => {
     });
   });
 
-  it("rejects JoinPlayer, ClaimPlayerSeat, ReissuePlayerAccess, and KickPlayer when Archived", () => {
-    const archived = lobbyGame({ phase: "Archived", closedAtMs: 1_700_003_600_000 });
+  it.each(["Archived", "Cancelled"] as const)(
+    "rejects JoinPlayer, ClaimPlayerSeat, ReissuePlayerAccess, and KickPlayer when %s",
+    (phase) => {
+      const closed = lobbyGame({ phase, closedAtMs: 1_700_003_600_000 });
 
-    expect(
-      applyPlayerCommand(
-        { game: archived, players: [player()] },
-        { type: "JoinPlayer", uid: "anon-2", nickname: "Bob", avatarId: "santa" }
-      ).ok
-    ).toBe(false);
+      expect(
+        applyPlayerCommand(
+          { game: closed, players: [player()] },
+          { type: "JoinPlayer", uid: "anon-2", nickname: "Bob", avatarId: "santa" }
+        ).ok
+      ).toBe(false);
 
-    expect(
-      applyPlayerCommand(
-        { game: archived, players: [player({ uid: null })] },
-        { type: "ClaimPlayerSeat", playerId: "alice", uid: "anon-9" }
-      )
-    ).toEqual({ ok: false, reason: "Player seat cannot be claimed in this phase" });
+      expect(
+        applyPlayerCommand(
+          { game: closed, players: [player({ uid: null })] },
+          { type: "ClaimPlayerSeat", playerId: "alice", uid: "anon-9" }
+        )
+      ).toEqual({ ok: false, reason: "Player seat cannot be claimed in this phase" });
 
-    expect(
-      applyPlayerCommand({ game: archived, players: [player()] }, { type: "ReissuePlayerAccess", playerId: "alice" })
-    ).toEqual({ ok: false, reason: "Archived Game cannot be modified" });
+      expect(
+        applyPlayerCommand({ game: closed, players: [player()] }, { type: "ReissuePlayerAccess", playerId: "alice" })
+      ).toEqual({ ok: false, reason: `${phase} Game cannot be modified` });
 
-    expect(
-      applyPlayerCommand({ game: archived, players: [player()] }, { type: "KickPlayer", playerId: "alice" })
-    ).toEqual({ ok: false, reason: "Archived Game cannot be modified" });
-  });
+      expect(
+        applyPlayerCommand({ game: closed, players: [player()] }, { type: "KickPlayer", playerId: "alice" })
+      ).toEqual({ ok: false, reason: `${phase} Game cannot be modified` });
+    }
+  );
 });
