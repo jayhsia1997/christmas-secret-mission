@@ -774,7 +774,7 @@ service cloud.firestore {
     match /games/{gameId} {
       allow get: if isHost(resource.data)
         || (isSignedIn() && isPlayerReadablePhase(resource.data));
-      allow list: if isHost(resource.data);
+      allow list: if isEmailLinkHost() && isHost(resource.data);
       allow create: if isEmailLinkHost()
         && validGameCreate()
         && !exists(hostCurrentGamePath(request.auth.uid))

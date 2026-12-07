@@ -26,6 +26,7 @@ type Props = {
   initialAccusationRewards: AccusationRewardsDraft;
   busy: boolean;
   onSignOut?: () => void;
+  onOpenHistory?: () => void;
   onRequestCancel?: () => void;
   onSaveAndOpenLobby: (prizes: Prize[], accusationRewards: AccusationRewardsDraft) => Promise<void>;
 };
@@ -92,6 +93,7 @@ export function HostSetupForm({
   initialAccusationRewards,
   busy,
   onSignOut,
+  onOpenHistory,
   onRequestCancel,
   onSaveAndOpenLobby,
 }: Props) {
@@ -150,6 +152,17 @@ export function HostSetupForm({
           <span className="inline-flex items-center rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
             {t("host.setup.stepBadge")}
           </span>
+          {onOpenHistory ? (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              aria-label={t("host.history.openButton")}
+              className="inline-flex h-9 items-center gap-1 rounded-md border-0 bg-[var(--primary-container)] px-2.5 text-xs font-semibold text-[var(--on-primary-container)]"
+            >
+              <Icon name="history" className="text-[16px]" />
+              <span className="hidden sm:inline">{t("host.history.openButton")}</span>
+            </button>
+          ) : null}
           {onSignOut ? (
             <button
               type="button"

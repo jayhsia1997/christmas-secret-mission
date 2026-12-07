@@ -24,6 +24,7 @@ type Props = {
   actionError?: string | null;
   onDismissError?: () => void;
   onSignOut?: () => void;
+  onOpenHistory?: () => void;
   onApprove: (submissionId: string) => Promise<void>;
   onReject: (submissionId: string) => Promise<void>;
   onPause: () => Promise<void>;
@@ -53,6 +54,7 @@ export function HostLiveDashboard({
   actionError = null,
   onDismissError,
   onSignOut,
+  onOpenHistory,
   onApprove,
   onReject,
   onPause,
@@ -177,6 +179,17 @@ export function HostLiveDashboard({
             <Icon name="timer" className="text-[15px]" />
             <span>{timerShort}</span>
           </span>
+          {onOpenHistory ? (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              aria-label={t("host.history.openButton")}
+              className="inline-flex h-9 items-center gap-1 rounded-md border-0 bg-[var(--primary-container)] px-2.5 text-xs font-semibold text-[var(--on-primary-container)]"
+            >
+              <Icon name="history" className="text-[16px]" />
+              <span className="hidden sm:inline">{t("host.history.openButton")}</span>
+            </button>
+          ) : null}
           {onSignOut ? (
             <button
               type="button"

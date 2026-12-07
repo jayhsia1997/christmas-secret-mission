@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next";
 import { useAppServices } from "../app/services";
 import { Icon } from "../components/Icon";
 import { isUnfinishedPhase, type Prize, type PrizeRecipient } from "../domain/game/types";
+import { useHostHistory } from "../hooks/useHostHistory";
 import { useHostLive } from "../hooks/useHostLive";
 import { useRevealMissions } from "../hooks/useRevealMissions";
 import { ArchiveGameDialog } from "./host/ArchiveGameDialog";
 import { CancelGameDialog } from "./host/CancelGameDialog";
 import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
+import { HostHistoryPanel } from "./host/HostHistoryPanel";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
 import { HostRevealPanel } from "./host/HostRevealPanel";
@@ -52,6 +54,14 @@ export function HostPage() {
   });
   const [linkError, setLinkError] = useState<string | null>(null);
   const hostUid = auth.status === "signedIn" ? auth.uid : null;
+  const {
+    listState: historyListState,
+    detailState: historyDetailState,
+    loadHistory,
+    openGame: openHistoryGame,
+    closeDetail: closeHistoryDetail,
+  } = useHostHistory(hostUid);
+  const [viewingHistory, setViewingHistory] = useState(false);
   const revealResultsGameId =
     state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
       ? state.game.id
@@ -64,9 +74,17 @@ export function HostPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const phase = state.status === "ready" ? state.game?.phase : undefined;
-  const hideHostChrome = phase !== undefined && isUnfinishedPhase(phase);
-  const wideHostLayout = phase === "Lobby" || phase === "InProgress";
+  const currentGame = state.status === "ready" ? state.game : null;
+  const phase = currentGame?.phase;
+  const isViewingHistory = auth.status === "signedIn" && viewingHistory;
+  const hideHostChrome = isViewingHistory || (phase !== undefined && isUnfinishedPhase(phase));
+  const wideHostLayout = !isViewingHistory && (phase === "Lobby" || phase === "InProgress");
+
+  useEffect(() => {
+    if (auth.status !== "signedIn") {
+      setViewingHistory(false);
+    }
+  }, [auth.status]);
 
   useEffect(() => {
     setActionError(null);
@@ -126,7 +144,19 @@ export function HostPage() {
   }
 
   async function onSignOut() {
+    setViewingHistory(false);
     await hostSignOut();
+  }
+
+  function onOpenHistory() {
+    closeHistoryDetail();
+    setViewingHistory(true);
+    void loadHistory();
+  }
+
+  function onExitHistory() {
+    closeHistoryDetail();
+    setViewingHistory(false);
   }
 
   async function runHostAction(action: () => Promise<unknown>) {
@@ -150,14 +180,24 @@ export function HostPage() {
               </span>
             </span>
             {auth.status === "signedIn" ? (
-              <button
-                type="button"
-                onClick={() => void onSignOut()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[13px] font-semibold text-[var(--on-surface)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container-low)]"
-              >
-                <Icon name="logout" className="text-[16px]" />
-                <span>{t("host.auth.signOut")}</span>
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[13px] font-semibold text-[var(--on-surface)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container-low)]"
+                >
+                  <Icon name="history" className="text-[16px]" />
+                  <span>{t("host.history.openButton")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-[13px] font-semibold text-[var(--on-surface)] transition-colors duration-100 ease-out hover:bg-[var(--surface-container-low)]"
+                >
+                  <Icon name="logout" className="text-[16px]" />
+                  <span>{t("host.auth.signOut")}</span>
+                </button>
+              </div>
             ) : null}
           </div>
           <h1 className="player-entry__title">{t("host.title")}</h1>
@@ -207,8 +247,21 @@ export function HostPage() {
         />
       ) : null}
 
+      {auth.status === "signedIn" && isViewingHistory ? (
+        <HostHistoryPanel
+          listState={historyListState}
+          detailState={historyDetailState}
+          currentGame={currentGame}
+          onRefresh={() => void loadHistory()}
+          onSelectGame={(gameId) => void openHistoryGame(gameId)}
+          onCloseDetail={closeHistoryDetail}
+          onExitHistory={onExitHistory}
+          onSignOut={() => void onSignOut()}
+        />
+      ) : null}
+
       {auth.status === "signedIn" ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4" hidden={isViewingHistory}>
           {state.status === "loading" ? (
             <div
               role="status"
@@ -258,6 +311,7 @@ export function HostPage() {
               }}
               busy={busy}
               onSignOut={() => void onSignOut()}
+              onOpenHistory={onOpenHistory}
               onRequestCancel={() => {
                 setActionError(null);
                 setConfirmCancel(true);
@@ -275,6 +329,7 @@ export function HostPage() {
                     players={players}
                     busy={busy}
                     onSignOut={() => void onSignOut()}
+                    onOpenHistory={onOpenHistory}
                     onRequestCancel={() => {
                       setActionError(null);
                       setConfirmCancel(true);
@@ -344,6 +399,7 @@ export function HostPage() {
                     actionError={actionError}
                     onDismissError={() => setActionError(null)}
                     onSignOut={() => void onSignOut()}
+                    onOpenHistory={onOpenHistory}
                     onApprove={(submissionId) => runHostAction(() => approveSubmission(playGame, submissionId))}
                     onReject={(submissionId) => runHostAction(() => rejectSubmission(playGame, submissionId))}
                     onPause={() => runHostAction(() => pauseGame(playGame))}
@@ -362,6 +418,16 @@ export function HostPage() {
                 const revealGame = state.game;
                 return (
                   <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={onOpenHistory}
+                        className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-xs font-semibold text-[var(--on-surface)] transition-colors duration-100 hover:bg-[var(--surface-container-low)]"
+                      >
+                        <Icon name="history" className="text-[16px]" />
+                        <span>{t("host.history.openButton")}</span>
+                      </button>
+                    </div>
                     {actionError ? (
                       <p
                         className="rounded-md border border-[var(--error)]/30 bg-[var(--error-container)] px-4 py-3 text-sm text-[var(--on-error-container)]"
@@ -394,7 +460,17 @@ export function HostPage() {
             ? (() => {
                 const resultsGame = state.game;
                 return (
-                  <div className="flex flex-col">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={onOpenHistory}
+                        className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-xs font-semibold text-[var(--on-surface)] transition-colors duration-100 hover:bg-[var(--surface-container-low)]"
+                      >
+                        <Icon name="history" className="text-[16px]" />
+                        <span>{t("host.history.openButton")}</span>
+                      </button>
+                    </div>
                     <ResultsView
                       game={resultsGame}
                       players={players}

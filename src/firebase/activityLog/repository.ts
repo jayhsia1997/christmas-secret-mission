@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -85,4 +86,10 @@ export function subscribeActivityLog(
   return onSnapshot(source, (snapshot) => {
     onEntries(snapshot.docs.map((item) => fromActivityLogDocument(item.id, item.data() as ActivityLogDocument)));
   });
+}
+
+export async function listActivityLog(db: Firestore, gameId: string): Promise<ActivityLogEntry[]> {
+  const source = query(activityLogCollection(db, gameId), orderBy("atMs", "desc"));
+  const snapshot = await getDocs(source);
+  return snapshot.docs.map((item) => fromActivityLogDocument(item.id, item.data() as ActivityLogDocument));
 }

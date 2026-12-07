@@ -1,4 +1,4 @@
-import { collection, onSnapshot, type Firestore, type Unsubscribe } from "firebase/firestore";
+import { collection, getDocs, onSnapshot, type Firestore, type Unsubscribe } from "firebase/firestore";
 import type { GameMission } from "../../domain/game/types";
 import {
   fromCatalogAndPlayerMission,
@@ -97,4 +97,38 @@ export function mergeAllPlayerMissions(
     missions.push(...mergePlayerMissions(catalog, items, playerId));
   }
   return missions;
+}
+
+export async function listCatalog(db: Firestore, gameId: string): Promise<CatalogMission[]> {
+  const snapshot = await getDocs(catalogCollection(db, gameId));
+  return snapshot.docs.map((item) => fromCatalogDocument(item.id, item.data() as CatalogDocument));
+}
+
+export async function listAllPlayerMissions(
+  db: Firestore,
+  gameId: string,
+  playerIds: string[]
+): Promise<GameMission[]> {
+  if (playerIds.length === 0) {
+    return [];
+  }
+  const [catalog, itemLists] = await Promise.all([
+    listCatalog(db, gameId),
+    Promise.all(
+      playerIds.map(async (playerId) => {
+        const snapshot = await getDocs(playerMissionItems(db, gameId, playerId));
+        return [
+          playerId,
+          snapshot.docs.map((item) => ({
+            id: item.id,
+            data: item.data() as PlayerMissionDocument,
+          })),
+        ] as const;
+      })
+    ),
+  ]);
+  const itemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = Object.fromEntries(
+    itemLists
+  );
+  return mergeAllPlayerMissions(catalog, itemsByPlayer);
 }

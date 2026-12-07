@@ -251,6 +251,39 @@
         "cancel": "取消",
         "confirm": "確認封存"
       }
+    },
+    "history": {
+      "openButton": "遊戲紀錄",
+      "eyebrow": "Host 紀錄",
+      "title": "遊戲紀錄",
+      "intro": "以唯讀方式檢視你已封存與已取消的 Game。瀏覽紀錄不會中斷或取代目前進行中的 Game。",
+      "backToCurrent": "返回目前遊戲",
+      "backToHost": "返回主持人頁面",
+      "backToHistory": "返回遊戲紀錄",
+      "refresh": "重新整理",
+      "refreshing": "更新中…",
+      "loading": "正在載入遊戲紀錄…",
+      "detailLoading": "正在載入此場紀錄…",
+      "retry": "重試",
+      "emptyTitle": "尚無歷史遊戲紀錄",
+      "emptyBody": "結算後封存的 Game，或開局前取消的 Game，都會保留在這裡。",
+      "notFound": "找不到這場歷史遊戲紀錄。",
+      "status": {
+        "Archived": "已封存",
+        "Cancelled": "已取消"
+      },
+      "closedAt": "結束於 {{time}}",
+      "closedAtUnknown": "無結束時間紀錄",
+      "startedAt": "開始於 {{time}}",
+      "neverStarted": "於開始前結束",
+      "viewRecord": "查看紀錄",
+      "archivedDetailTitle": "已封存的遊戲結果",
+      "archivedDetailIntro": "唯讀保留的最終結果、Prize、已揭曉的 Mission 與 Host Activity Log。",
+      "cancelledDetailTitle": "已取消的遊戲紀錄",
+      "cancelledDetailIntro": "這場 Game 在開始前已被取消，未分配任何 Mission，也沒有結算結果或頒發 Prize。",
+      "cancelledNotice": "此場遊戲於開始前取消，不代表已完成之比賽結果。",
+      "cancelledRosterTitle": "取消前已加入的 Players（{{count}}）",
+      "cancelledRosterEmpty": "這場 Game 取消前尚未有 Player 加入。"
     }
   },
   "player": {
