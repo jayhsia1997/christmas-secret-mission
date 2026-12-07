@@ -50,7 +50,8 @@ export function fixtureControls(page: Page) {
         | "Accusation command"
         | "Host auth"
         | "Host dashboard load"
-        | "Host dashboard command",
+        | "Host dashboard command"
+        | "Host history",
       outcome: "succeed" | "hold" | "fail"
     ) => withPanel(() => panel.getByRole("group", { name: request }).getByLabel(outcome, { exact: true }).check()),
     releaseHeld: () => withPanel(() => panel.getByRole("button", { name: "Release held requests" }).click()),
@@ -71,6 +72,7 @@ export function fixtureControls(page: Page) {
         | "Jump to Host Setup"
         | "Jump to Host Lobby"
         | "Jump to Host Dashboard"
+        | "Clear Host history"
     ) => withPanel(() => panel.getByRole("button", { name }).click()),
     async openAsNewDevice() {
       await toggle.click();

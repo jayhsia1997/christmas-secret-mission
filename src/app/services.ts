@@ -16,6 +16,14 @@ export type Unsubscribe = () => void;
 export type HostAuthState =
   { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; uid: string } | { status: "unconfigured" };
 
+/** Read-only retained record for a Host's Archived or Cancelled Game. */
+export type HistoryGameDetail = {
+  game: Game;
+  players: Player[];
+  missions: GameMission[];
+  activityLog: ActivityLogEntry[];
+};
+
 /** Auth + data operations behind the Player join/Lobby flow. */
 export type PlayerJoinGateway = {
   /** Reuse this device's anonymous identity, or create one. */
@@ -63,6 +71,8 @@ export type HostLiveGateway = {
   completeEmailSignInLink(email: string, link?: string): Promise<void>;
   signOut(): Promise<void>;
   findGameForHost(hostUid: string): Promise<Game | null>;
+  listHistoryGames(hostUid: string): Promise<Game[]>;
+  getHistoryGameDetail(hostUid: string, gameId: string): Promise<HistoryGameDetail | null>;
   createGame(hostUid: string): Promise<Game>;
   /** Configure Accusation Rewards + Prizes and open Lobby in one Host command window. */
   saveSetupAndOpenLobby(

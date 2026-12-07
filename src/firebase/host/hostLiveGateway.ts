@@ -18,6 +18,8 @@ import {
   createHostGame,
   endHostInProgress,
   findGameForHost,
+  getHostHistoryGameDetail,
+  listHostHistoryGames,
   openHostLobby,
   pauseHostGame,
   resumeHostGame,
@@ -42,6 +44,8 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
     completeEmailSignInLink: (email, link) => completeHostEmailLinkSignIn(auth, email, link),
     signOut: () => signOut(auth),
     findGameForHost: (hostUid) => findGameForHost(db, hostUid),
+    listHistoryGames: (hostUid) => listHostHistoryGames(db, hostUid),
+    getHistoryGameDetail: (hostUid, gameId) => getHostHistoryGameDetail(db, hostUid, gameId),
     createGame: (hostUid) => createHostGame(db, { hostUid }),
     saveSetupAndOpenLobby: async (game, input) => {
       const withRewards = await configureHostAccusationRewards(db, game, {

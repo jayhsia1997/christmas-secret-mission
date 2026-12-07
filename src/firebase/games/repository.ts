@@ -16,7 +16,9 @@ import { applyCommand } from "../../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../../domain/game/applyHostLiveCommand";
 import { applyRevealResultsCommand } from "../../domain/game/applyRevealResultsCommand";
 import { createGameCode } from "../../domain/game/gameCode";
+import { selectHistoryGames } from "../../domain/game/historyGames";
 import {
+  isClosedPhase,
   isUnfinishedPhase,
   type Accusation,
   type Game,
@@ -27,10 +29,12 @@ import {
   type PrizeRecipient,
   type Submission,
 } from "../../domain/game/types";
+import type { HistoryGameDetail } from "../../app/services";
 import { fromAccusationDocument, type AccusationDocument } from "../accusations/mapAccusation";
-import { appendActivityLogAction } from "../activityLog/repository";
+import { appendActivityLogAction, listActivityLog } from "../activityLog/repository";
 import { listMissionBank } from "../missionBank/repository";
 import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
+import { listAllPlayerMissions } from "../missions/repository";
 import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
 import { listPlayers } from "../players/repository";
 import { fromSubmissionDocument, type SubmissionDocument } from "../submissions/mapSubmission";
@@ -208,6 +212,35 @@ export async function findGameForHost(db: Firestore, hostUid: string): Promise<G
   }
 
   return null;
+}
+
+export async function listHostHistoryGames(db: Firestore, hostUid: string): Promise<Game[]> {
+  const snapshot = await getDocs(query(collection(db, "games"), where("hostUid", "==", hostUid)));
+  const owned = snapshot.docs.map((item) => fromGameDocument(item.id, item.data() as GameDocument));
+  return selectHistoryGames(owned, hostUid);
+}
+
+export async function getHostHistoryGameDetail(
+  db: Firestore,
+  hostUid: string,
+  gameId: string
+): Promise<HistoryGameDetail | null> {
+  const game = await getHostGame(db, gameId);
+  if (!game || game.hostUid !== hostUid || !isClosedPhase(game.phase)) {
+    return null;
+  }
+
+  const [players, activityLog] = await Promise.all([listPlayers(db, gameId), listActivityLog(db, gameId)]);
+  const missions =
+    game.phase === "Archived"
+      ? await listAllPlayerMissions(
+          db,
+          gameId,
+          players.map((player) => player.id)
+        )
+      : [];
+
+  return { game, players, missions, activityLog };
 }
 
 export function subscribeHostGame(db: Firestore, gameId: string, onGame: (game: Game | null) => void): Unsubscribe {

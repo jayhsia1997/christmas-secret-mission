@@ -251,6 +251,39 @@
         "cancel": "Cancel",
         "confirm": "Confirm Archive"
       }
+    },
+    "history": {
+      "openButton": "Game History",
+      "eyebrow": "Host History",
+      "title": "Game History",
+      "intro": "Read-only archive of your Archived and Cancelled Games. Browsing history never interrupts your current Game.",
+      "backToCurrent": "Back to current Game",
+      "backToHost": "Back to Host",
+      "backToHistory": "Back to Game History",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading Game History…",
+      "detailLoading": "Loading Game record…",
+      "retry": "Try again",
+      "emptyTitle": "No past Games yet",
+      "emptyBody": "Games you Archive after Results or Cancel before play begins will appear here.",
+      "notFound": "This historical Game record is no longer available.",
+      "status": {
+        "Archived": "Archived",
+        "Cancelled": "Cancelled"
+      },
+      "closedAt": "Closed {{time}}",
+      "closedAtUnknown": "Closure time unavailable",
+      "startedAt": "Started {{time}}",
+      "neverStarted": "Ended before play began",
+      "viewRecord": "View record",
+      "archivedDetailTitle": "Archived Game Results",
+      "archivedDetailIntro": "Read-only retained results, Prizes, revealed Missions, and Host Activity Log.",
+      "cancelledDetailTitle": "Cancelled Game Record",
+      "cancelledDetailIntro": "This Game was cancelled before play began. No Missions were assigned and no results or Prizes were awarded.",
+      "cancelledNotice": "Cancelled before play — this record does not represent completed Game results.",
+      "cancelledRosterTitle": "Players before cancellation ({{count}})",
+      "cancelledRosterEmpty": "No Players had joined before this Game was cancelled."
     }
   },
   "player": {

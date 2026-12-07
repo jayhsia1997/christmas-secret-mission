@@ -22,6 +22,7 @@ const REQUEST_LABELS: Record<FixtureRequestKind, string> = {
   hostAuth: "Host auth",
   hostLoad: "Host dashboard load",
   hostAction: "Host dashboard command",
+  hostHistory: "Host history",
 };
 
 type Props = { backend: FixtureBackend };
@@ -221,6 +222,9 @@ export function FixturePanel({ backend }: Props) {
               }}
             >
               Jump to Host Dashboard
+            </button>
+            <button type="button" onClick={() => backend.clearHostHistory()}>
+              Clear Host history
             </button>
             <button
               type="button"

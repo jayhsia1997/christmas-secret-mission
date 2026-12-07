@@ -6,7 +6,9 @@ import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
 import { applyRevealResultsCommand } from "../domain/game/applyRevealResultsCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
+import { selectHistoryGames } from "../domain/game/historyGames";
 import {
+  isClosedPhase,
   isUnfinishedPhase,
   type Accusation,
   type ActivityLogAction,
@@ -24,7 +26,8 @@ import type { CatalogMission } from "../firebase/missions/mapMission";
 /** How the next gateway call of a kind behaves. `hold` waits until released, to show busy/loading UI. */
 export type FixtureOutcome = "succeed" | "hold" | "fail";
 
-export type FixtureRequestKind = "lookup" | "join" | "submit" | "accuse" | "hostAuth" | "hostLoad" | "hostAction";
+export type FixtureRequestKind =
+  "lookup" | "join" | "submit" | "accuse" | "hostAuth" | "hostLoad" | "hostAction" | "hostHistory";
 
 export type FixtureHostAuthMode = "signedIn" | "signedOut" | "loading" | "unconfigured";
 
@@ -56,6 +59,12 @@ export const FIXTURE_LOBBY_GAME_ID = "fixture-lobby";
 export const FIXTURE_IN_PROGRESS_GAME_ID = "fixture-in-progress";
 export const FIXTURE_SETUP_GAME_ID = "fixture-setup";
 export const FIXTURE_SETUP_CODE = "SETUP1";
+export const FIXTURE_ARCHIVED_GAME_ID = "fixture-archived";
+export const FIXTURE_ARCHIVED_CODE = "PAST25";
+export const FIXTURE_CANCELLED_GAME_ID = "fixture-cancelled";
+export const FIXTURE_CANCELLED_CODE = "VOID24";
+export const FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID = "fixture-other-host-archived";
+export const FIXTURE_OTHER_HOST_ARCHIVED_CODE = "OTHR99";
 const STORAGE_KEY = "csm.fixture";
 
 export const FIXTURE_FAILURE_MESSAGE = "Fixture: simulated network failure";
@@ -396,8 +405,134 @@ function fixtureMissionBank(playerCount: number): MissionBankEntry[] {
   return entries;
 }
 
+function seedArchivedHistoryData() {
+  const clara = seatOf({ uid: "past-clara", nickname: "Clara Lin", avatarId: "santa" }, 40);
+  const leo = seatOf({ uid: "past-leo", nickname: "Leo Wu", avatarId: "reindeer" }, 25);
+  const zoe = seatOf({ uid: "past-zoe", nickname: "Zoe Chen", avatarId: "snowman" }, 10);
+  const players = [clara, leo, zoe];
+
+  const claraMissions = assignTemplates(clara, SELF_MISSION_TEMPLATES);
+  const leoMissions = assignTemplates(leo, OTHER_MISSION_TEMPLATES);
+  const zoeMissions = assignTemplates(zoe, HOST_EXTRA_MISSION_TEMPLATES.slice(0, 3)).map((mission) =>
+    mission.difficulty === "Hard" ? { ...mission, voided: true } : mission
+  );
+  const missions = [...claraMissions, ...leoMissions, ...zoeMissions];
+
+  const game: Game = {
+    id: FIXTURE_ARCHIVED_GAME_ID,
+    hostUid: "fixture-host",
+    gameCode: FIXTURE_ARCHIVED_CODE,
+    phase: "Archived",
+    prizes: [
+      { rank: 1, name: "Gingerbread House", description: "Handmade holiday centerpiece" },
+      { rank: 2, name: "Cinnamon Candle", description: "Warm spiced winter glow" },
+      { rank: 3, name: "Cocoa Gift Set", description: "Hot chocolate & marshmallows" },
+    ],
+    prizeRecipients: [
+      { rank: 1, playerId: clara.id },
+      { rank: 2, playerId: leo.id },
+      { rank: 3, playerId: zoe.id },
+    ],
+    paused: false,
+    startedAtMs: 1_765_500_000_000,
+    suggestedDurationMinutes: 60,
+    accusationSuccessPoints: 5,
+    accusationFailurePoints: 10,
+    accusationLimit: 3,
+    closedAtMs: 1_765_507_200_000,
+  };
+
+  const activityLog: ActivityLogEntry[] = [
+    {
+      id: "past-log-0003",
+      atMs: 1_765_507_200_000,
+      kind: "gameArchived",
+    },
+    {
+      id: "past-log-0002",
+      atMs: 1_765_505_400_000,
+      kind: "accusationUpheld",
+      accusationId: "past-acc-0001",
+      accuserPlayerId: leo.id,
+      accusedPlayerId: zoe.id,
+      missionId: zoeMissions[2].id,
+      scoreDelta: 5,
+      scoreCause: "accusationUpheld",
+    },
+    {
+      id: "past-log-0001",
+      atMs: 1_765_503_600_000,
+      kind: "submissionApproved",
+      submissionId: "past-sub-0001",
+      playerId: clara.id,
+      missionId: claraMissions[2].id,
+      scoreDelta: 30,
+      scoreCause: "submissionApproved",
+    },
+  ];
+
+  return { game, players, missions, activityLog };
+}
+
+function seedCancelledHistoryData() {
+  const sam = seatOf({ uid: "void-sam", nickname: "Sam Ho", avatarId: "elf" }, 0);
+  const game: Game = {
+    id: FIXTURE_CANCELLED_GAME_ID,
+    hostUid: "fixture-host",
+    gameCode: FIXTURE_CANCELLED_CODE,
+    phase: "Cancelled",
+    prizes: [],
+    prizeRecipients: null,
+    paused: false,
+    startedAtMs: null,
+    suggestedDurationMinutes: 60,
+    accusationSuccessPoints: 5,
+    accusationFailurePoints: 10,
+    accusationLimit: 3,
+    closedAtMs: 1_765_420_000_000,
+  };
+
+  const activityLog: ActivityLogEntry[] = [
+    {
+      id: "void-log-0002",
+      atMs: 1_765_420_000_000,
+      kind: "gameCancelled",
+    },
+    {
+      id: "void-log-0001",
+      atMs: 1_765_419_100_000,
+      kind: "playerJoined",
+      playerId: sam.id,
+      nickname: sam.nickname,
+    },
+  ];
+
+  return { game, players: [sam], missions: [] as GameMission[], activityLog };
+}
+
+function seedOtherHostArchivedGame(): Game {
+  return {
+    id: FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID,
+    hostUid: "other-fixture-host",
+    gameCode: FIXTURE_OTHER_HOST_ARCHIVED_CODE,
+    phase: "Archived",
+    prizes: [{ rank: 1, name: "Secret Other Prize" }],
+    prizeRecipients: null,
+    paused: false,
+    startedAtMs: 1_765_580_000_000,
+    suggestedDurationMinutes: 60,
+    accusationSuccessPoints: 5,
+    accusationFailurePoints: 10,
+    accusationLimit: 3,
+    closedAtMs: 1_765_590_000_000,
+  };
+}
+
 export function seedFixtureState(): FixtureState {
   const hostData = seedHostInProgressData();
+  const archivedData = seedArchivedHistoryData();
+  const cancelledData = seedCancelledHistoryData();
+  const otherHostGame = seedOtherHostArchivedGame();
   return {
     uid: "device-1",
     uidCounter: 1,
@@ -405,10 +540,16 @@ export function seedFixtureState(): FixtureState {
     games: [
       fixtureGame(FIXTURE_LOBBY_GAME_ID, FIXTURE_LOBBY_CODE, "Lobby"),
       fixtureGame(FIXTURE_IN_PROGRESS_GAME_ID, FIXTURE_IN_PROGRESS_CODE, "InProgress"),
+      archivedData.game,
+      cancelledData.game,
+      otherHostGame,
     ],
     gameCodes: {
       [FIXTURE_LOBBY_CODE]: FIXTURE_LOBBY_GAME_ID,
       [FIXTURE_IN_PROGRESS_CODE]: FIXTURE_IN_PROGRESS_GAME_ID,
+      [FIXTURE_ARCHIVED_CODE]: FIXTURE_ARCHIVED_GAME_ID,
+      [FIXTURE_CANCELLED_CODE]: FIXTURE_CANCELLED_GAME_ID,
+      [FIXTURE_OTHER_HOST_ARCHIVED_CODE]: FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID,
     },
     players: {
       [FIXTURE_LOBBY_GAME_ID]: [
@@ -418,22 +559,37 @@ export function seedFixtureState(): FixtureState {
         seatOf({ uid: null, nickname: "Ruby Lin", avatarId: "holly" }),
       ],
       [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.players,
+      [FIXTURE_ARCHIVED_GAME_ID]: archivedData.players,
+      [FIXTURE_CANCELLED_GAME_ID]: cancelledData.players,
+      [FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID]: [],
     },
     missions: {
       [FIXTURE_LOBBY_GAME_ID]: [],
       [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.missions,
+      [FIXTURE_ARCHIVED_GAME_ID]: archivedData.missions,
+      [FIXTURE_CANCELLED_GAME_ID]: cancelledData.missions,
+      [FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID]: [],
     },
     submissions: {
       [FIXTURE_LOBBY_GAME_ID]: [],
       [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.submissions,
+      [FIXTURE_ARCHIVED_GAME_ID]: [],
+      [FIXTURE_CANCELLED_GAME_ID]: [],
+      [FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID]: [],
     },
     accusations: {
       [FIXTURE_LOBBY_GAME_ID]: [],
       [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.accusations,
+      [FIXTURE_ARCHIVED_GAME_ID]: [],
+      [FIXTURE_CANCELLED_GAME_ID]: [],
+      [FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID]: [],
     },
     activityLog: {
       [FIXTURE_LOBBY_GAME_ID]: [],
       [FIXTURE_IN_PROGRESS_GAME_ID]: hostData.activityLog,
+      [FIXTURE_ARCHIVED_GAME_ID]: archivedData.activityLog,
+      [FIXTURE_CANCELLED_GAME_ID]: cancelledData.activityLog,
+      [FIXTURE_OTHER_HOST_ARCHIVED_GAME_ID]: [],
     },
     outcomes: {
       lookup: "succeed",
@@ -443,6 +599,7 @@ export function seedFixtureState(): FixtureState {
       hostAuth: "succeed",
       hostLoad: "succeed",
       hostAction: "succeed",
+      hostHistory: "succeed",
     },
     hostAuthState: "signedIn",
     storedHostEmail: null,
@@ -471,6 +628,7 @@ function readStoredState(storage: Storage | null): FixtureState | null {
       !parsed.outcomes?.hostAuth ||
       !parsed.outcomes?.hostLoad ||
       !parsed.outcomes?.hostAction ||
+      !parsed.outcomes?.hostHistory ||
       !parsed.hostAuthState
     ) {
       return null;
@@ -839,6 +997,14 @@ export class FixtureBackend {
     });
   }
 
+  /** Remove Archived and Cancelled Games owned by the fixture Host to preview empty history. */
+  clearHostHistory() {
+    this.update({
+      ...this.state,
+      games: this.state.games.filter((game) => !(game.hostUid === "fixture-host" && isClosedPhase(game.phase))),
+    });
+  }
+
   addGuest(gameId: string) {
     const template = GUEST_POOL[this.state.nextGuestIndex % GUEST_POOL.length];
     const round = Math.floor(this.state.nextGuestIndex / GUEST_POOL.length);
@@ -1186,6 +1352,23 @@ export class FixtureBackend {
       }
       const active = this.game(activeId);
       return active && isUnfinishedPhase(active.phase) ? active : null;
+    },
+    listHistoryGames: async (hostUid) => {
+      await this.gate("hostHistory");
+      return selectHistoryGames(this.state.games, hostUid);
+    },
+    getHistoryGameDetail: async (hostUid, gameId) => {
+      await this.gate("hostHistory");
+      const target = this.game(gameId);
+      if (!target || target.hostUid !== hostUid || !isClosedPhase(target.phase)) {
+        return null;
+      }
+      return {
+        game: target,
+        players: this.playersOf(gameId),
+        missions: target.phase === "Archived" ? this.missionsOf(gameId) : [],
+        activityLog: this.activityLogOf(gameId),
+      };
     },
     createGame: async (hostUid) => {
       await this.gate("hostAction");

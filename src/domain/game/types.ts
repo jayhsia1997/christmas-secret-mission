@@ -5,6 +5,11 @@ export function isUnfinishedPhase(phase: GamePhase): boolean {
   return phase !== "Archived" && phase !== "Cancelled";
 }
 
+/** True once a Game has reached an irreversible terminal closure state (Archived or Cancelled). */
+export function isClosedPhase(phase: GamePhase): phase is "Archived" | "Cancelled" {
+  return phase === "Archived" || phase === "Cancelled";
+}
+
 export type Prize = {
   rank: 1 | 2 | 3;
   name: string;

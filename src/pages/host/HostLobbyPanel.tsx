@@ -14,13 +14,24 @@ type Props = {
   players: Player[];
   busy?: boolean;
   onSignOut?: () => void;
+  onOpenHistory?: () => void;
   onRequestCancel?: () => void;
   onKick: (playerId: string) => Promise<void>;
   onReissue: (playerId: string) => Promise<void>;
   onStart: () => Promise<void>;
 };
 
-export function HostLobbyPanel({ game, players, busy, onSignOut, onRequestCancel, onKick, onReissue, onStart }: Props) {
+export function HostLobbyPanel({
+  game,
+  players,
+  busy,
+  onSignOut,
+  onOpenHistory,
+  onRequestCancel,
+  onKick,
+  onReissue,
+  onStart,
+}: Props) {
   const { t } = useTranslation();
   const playersHeadingId = useId();
   const joinUrl = buildJoinUrl(window.location.origin, game.gameCode);
@@ -74,6 +85,17 @@ export function HostLobbyPanel({ game, players, busy, onSignOut, onRequestCancel
           <span className="inline-flex items-center rounded-full bg-[var(--secondary-container)] px-3 py-1 text-xs font-semibold text-[var(--on-secondary-container)]">
             {t("host.lobby.waitingBadge")}
           </span>
+          {onOpenHistory ? (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              aria-label={t("host.history.openButton")}
+              className="inline-flex h-9 items-center gap-1 rounded-md border-0 bg-[var(--primary-container)] px-2.5 text-xs font-semibold text-[var(--on-primary-container)]"
+            >
+              <Icon name="history" className="text-[16px]" />
+              <span className="hidden sm:inline">{t("host.history.openButton")}</span>
+            </button>
+          ) : null}
           {onSignOut ? (
             <button
               type="button"
