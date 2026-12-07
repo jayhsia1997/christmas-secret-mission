@@ -162,6 +162,45 @@ export function PlayerPage() {
     );
   }
 
+  if (state.status === "unavailable") {
+    return (
+      <section className="page player-flow mx-auto w-full max-w-md">
+        <article role="status" className={`${entryCard} gap-4`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-container-high)] px-3 py-1 text-[var(--on-surface-variant)]">
+              <Icon name="block" className="text-[14px]" />
+              <span className={entryLabelSm}>{t("player.unavailable.badge")}</span>
+            </span>
+            <span className="rounded bg-[var(--surface-container-low)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--on-surface-variant)] tabular-nums">
+              {state.gameCode}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h1 className="player-entry__title">{t("player.unavailable.title")}</h1>
+            <p className="player-entry__intro">{t("player.unavailable.description")}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Link to="/" className={`${entryPrimaryButton} no-underline`}>
+              <Icon name="home" className="text-[18px]" />
+              <span>{t("player.unavailable.backHome")}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                clearCode();
+                setParams({}, { replace: true });
+              }}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-2.5 text-[14px] leading-[18px] font-semibold text-[var(--on-surface)] transition-colors duration-100 hover:bg-[var(--surface-container-low)]"
+            >
+              <Icon name="qr_code_2" className="text-[18px]" />
+              <span>{t("player.unavailable.joinAnother")}</span>
+            </button>
+          </div>
+        </article>
+      </section>
+    );
+  }
+
   if (state.status === "cancelled") {
     return (
       <section className="page player-flow mx-auto w-full max-w-md">

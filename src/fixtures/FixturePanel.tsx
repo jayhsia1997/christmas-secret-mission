@@ -228,6 +228,13 @@ export function FixturePanel({ backend }: Props) {
             </button>
             <button
               type="button"
+              disabled={!lobbyGame || (lobbyGame.phase !== "Archived" && lobbyGame.phase !== "Cancelled")}
+              onClick={() => backend.deleteClosedGame(FIXTURE_LOBBY_GAME_ID)}
+            >
+              Delete closed {FIXTURE_LOBBY_CODE}
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 backend.switchDevice();
                 window.location.reload();

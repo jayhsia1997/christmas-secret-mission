@@ -33,3 +33,16 @@ export function selectHistoryGames(games: readonly Game[], hostUid: string): Gam
       return a.id.localeCompare(b.id);
     });
 }
+
+export type DeleteHistoryGameEligibility = { ok: true } | { ok: false; reason: string };
+
+/** Only the owning Host may permanently delete an Archived or Cancelled Game. */
+export function canDeleteHistoryGame(game: Game, hostUid: string): DeleteHistoryGameEligibility {
+  if (game.hostUid !== hostUid) {
+    return { ok: false, reason: "Only the owning Host can delete this Game" };
+  }
+  if (!isClosedPhase(game.phase)) {
+    return { ok: false, reason: "Only Archived or Cancelled Games can be deleted" };
+  }
+  return { ok: true };
+}

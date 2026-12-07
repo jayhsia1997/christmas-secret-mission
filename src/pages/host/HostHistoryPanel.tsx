@@ -1,20 +1,25 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { PresetAvatar } from "../../components/PresetAvatar";
-import type { Game } from "../../domain/game/types";
+import { isClosedPhase, type Game } from "../../domain/game/types";
 import type { HostHistoryDetailState, HostHistoryListState } from "../../hooks/useHostHistory";
 import { entryCard, entryLabelSm } from "../player/entryStyles";
 import { ResultsView } from "../shared/ResultsView";
+import { DeleteGameDialog } from "./DeleteGameDialog";
 import { HostActivityLogList } from "./HostActivityLogList";
 
 type Props = {
   listState: HostHistoryListState;
   detailState: HostHistoryDetailState;
   currentGame: Game | null;
+  deletingGameId: string | null;
+  deleteError: string | null;
   onRefresh: () => void;
   onSelectGame: (gameId: string) => void;
   onCloseDetail: () => void;
+  onDeleteGame: (gameId: string) => Promise<boolean>;
+  onClearDeleteError: () => void;
   onExitHistory: () => void;
   onSignOut: () => void;
 };
@@ -72,16 +77,59 @@ export function HostHistoryPanel({
   listState,
   detailState,
   currentGame,
+  deletingGameId,
+  deleteError,
   onRefresh,
   onSelectGame,
   onCloseDetail,
+  onDeleteGame,
+  onClearDeleteError,
   onExitHistory,
   onSignOut,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
   const locale = i18n.language || "en";
   const backToHostLabel = currentGame ? t("host.history.backToCurrent") : t("host.history.backToHost");
   const listBusy = listState.status === "loading";
+  const deleteBusy = deletingGameId !== null;
+
+  function openDeleteConfirm(game: Game) {
+    if (!isClosedPhase(game.phase) || deleteBusy) {
+      return;
+    }
+    onClearDeleteError();
+    setConfirmDeleteGame(game);
+  }
+
+  function dismissDeleteConfirm() {
+    if (deleteBusy) {
+      return;
+    }
+    onClearDeleteError();
+    setConfirmDeleteGame(null);
+  }
+
+  function confirmDelete() {
+    if (!confirmDeleteGame || deleteBusy) {
+      return;
+    }
+    void onDeleteGame(confirmDeleteGame.id).then((deleted) => {
+      if (deleted) {
+        setConfirmDeleteGame(null);
+      }
+    });
+  }
+
+  const deleteDialog = confirmDeleteGame ? (
+    <DeleteGameDialog
+      game={confirmDeleteGame}
+      deleting={deletingGameId === confirmDeleteGame.id}
+      error={deleteError}
+      onDismiss={dismissDeleteConfirm}
+      onConfirm={confirmDelete}
+    />
+  ) : null;
 
   function closedAtText(closedAtMs: number | null): string {
     const formatted = formatTimestamp(closedAtMs, locale);
@@ -163,11 +211,22 @@ export function HostHistoryPanel({
         {detailState.status === "ready" && detailState.detail.game.phase === "Archived" ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-2.5 text-xs text-[var(--on-surface-variant)]">
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)]">
-                <Icon name="inventory_2" className="text-[15px]" />
-                <span>{t("host.history.status.Archived")}</span>
-              </span>
-              <span>{closedAtText(detailState.detail.game.closedAtMs)}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)]">
+                  <Icon name="inventory_2" className="text-[15px]" />
+                  <span>{t("host.history.status.Archived")}</span>
+                </span>
+                <span>{closedAtText(detailState.detail.game.closedAtMs)}</span>
+              </div>
+              <button
+                type="button"
+                disabled={deleteBusy}
+                onClick={() => openDeleteConfirm(detailState.detail.game)}
+                className="inline-flex items-center gap-1 rounded border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-2.5 py-1 text-xs font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)] disabled:opacity-60"
+              >
+                <Icon name="delete_forever" className="text-[15px]" />
+                <span>{t("host.history.deleteButton")}</span>
+              </button>
             </div>
             <ResultsView
               game={detailState.detail.game}
@@ -196,9 +255,20 @@ export function HostHistoryPanel({
                 {t("host.history.cancelledDetailTitle")}
               </h1>
               <p className="mt-2 text-sm text-[var(--on-surface-variant)]">{t("host.history.cancelledDetailIntro")}</p>
-              <p className="mt-3 text-xs font-medium text-[var(--on-surface-variant)]">
-                {closedAtText(detailState.detail.game.closedAtMs)}
-              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="m-0 text-xs font-medium text-[var(--on-surface-variant)]">
+                  {closedAtText(detailState.detail.game.closedAtMs)}
+                </p>
+                <button
+                  type="button"
+                  disabled={deleteBusy}
+                  onClick={() => openDeleteConfirm(detailState.detail.game)}
+                  className="inline-flex items-center gap-1 rounded border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-2.5 py-1 text-xs font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)] disabled:opacity-60"
+                >
+                  <Icon name="delete_forever" className="text-[15px]" />
+                  <span>{t("host.history.deleteButton")}</span>
+                </button>
+              </div>
             </header>
 
             <div
@@ -236,6 +306,7 @@ export function HostHistoryPanel({
             <HostActivityLogList entries={detailState.detail.activityLog} playersById={cancelledPlayersById} />
           </div>
         ) : null}
+        {deleteDialog}
       </div>
     );
   }
@@ -355,21 +426,36 @@ export function HostHistoryPanel({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={listBusy}
-                  onClick={() => onSelectGame(game.id)}
-                  aria-label={`${t("host.history.viewRecord")} ${game.gameCode} (${statusText})`}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3.5 py-2 text-xs font-semibold text-[var(--on-surface)] transition-colors duration-100 hover:bg-[var(--surface-container)] disabled:opacity-60"
-                >
-                  <span>{t("host.history.viewRecord")}</span>
-                  <Icon name="chevron_right" className="text-[16px]" />
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={listBusy || deleteBusy}
+                    onClick={() => onSelectGame(game.id)}
+                    aria-label={`${t("host.history.viewRecord")} ${game.gameCode} (${statusText})`}
+                    className="inline-flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3.5 py-2 text-xs font-semibold text-[var(--on-surface)] transition-colors duration-100 hover:bg-[var(--surface-container)] disabled:opacity-60 sm:flex-initial"
+                  >
+                    <span>{t("host.history.viewRecord")}</span>
+                    <Icon name="chevron_right" className="text-[16px]" />
+                  </button>
+                  {isClosedPhase(game.phase) ? (
+                    <button
+                      type="button"
+                      disabled={listBusy || deleteBusy}
+                      onClick={() => openDeleteConfirm(game)}
+                      aria-label={`${t("host.history.deleteButton")} ${game.gameCode} (${statusText})`}
+                      className="inline-flex shrink-0 items-center justify-center gap-1 rounded border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-3 py-2 text-xs font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)] disabled:opacity-60"
+                    >
+                      <Icon name="delete_forever" className="text-[16px]" />
+                      <span>{t("host.history.deleteButton")}</span>
+                    </button>
+                  ) : null}
+                </div>
               </li>
             );
           })}
         </ul>
       ) : null}
+      {deleteDialog}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectHistoryGames } from "./historyGames";
+import { canDeleteHistoryGame, selectHistoryGames } from "./historyGames";
 import type { Game, GamePhase } from "./types";
 
 function makeGame(overrides: Partial<Game> & { id: string; gameCode: string; phase: GamePhase }): Game {
@@ -56,5 +56,32 @@ describe("selectHistoryGames", () => {
       "g-null-b",
     ]);
     expect(input.map((game) => game.id)).toEqual(originalOrder);
+  });
+});
+
+describe("canDeleteHistoryGame", () => {
+  it("allows the owning Host to delete Archived and Cancelled Games", () => {
+    expect(canDeleteHistoryGame(makeGame({ id: "g-a", gameCode: "ARC001", phase: "Archived" }), "host-a")).toEqual({
+      ok: true,
+    });
+    expect(canDeleteHistoryGame(makeGame({ id: "g-c", gameCode: "CAN001", phase: "Cancelled" }), "host-a")).toEqual({
+      ok: true,
+    });
+  });
+
+  it("rejects deleting unfinished Games in every non-terminal phase", () => {
+    const unfinishedPhases: GamePhase[] = ["Setup", "Lobby", "InProgress", "Reveal", "Results"];
+    for (const phase of unfinishedPhases) {
+      const result = canDeleteHistoryGame(makeGame({ id: `g-${phase}`, gameCode: "UNF001", phase }), "host-a");
+      expect(result.ok).toBe(false);
+    }
+  });
+
+  it("rejects deleting a Game owned by a different Host", () => {
+    const result = canDeleteHistoryGame(
+      makeGame({ id: "g-other", hostUid: "host-b", gameCode: "OTH001", phase: "Archived" }),
+      "host-a"
+    );
+    expect(result.ok).toBe(false);
   });
 });

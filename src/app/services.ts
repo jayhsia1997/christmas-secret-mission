@@ -73,6 +73,7 @@ export type HostLiveGateway = {
   findGameForHost(hostUid: string): Promise<Game | null>;
   listHistoryGames(hostUid: string): Promise<Game[]>;
   getHistoryGameDetail(hostUid: string, gameId: string): Promise<HistoryGameDetail | null>;
+  deleteHistoryGame(hostUid: string, gameId: string): Promise<void>;
   createGame(hostUid: string): Promise<Game>;
   /** Configure Accusation Rewards + Prizes and open Lobby in one Host command window. */
   saveSetupAndOpenLobby(

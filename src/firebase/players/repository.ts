@@ -83,19 +83,31 @@ export async function listPlayers(db: Firestore, gameId: string): Promise<Player
 }
 
 export function subscribePlayers(db: Firestore, gameId: string, onPlayers: (players: Player[]) => void): Unsubscribe {
-  return onSnapshot(playersCollection(db, gameId), (snapshot) => {
-    onPlayers(snapshot.docs.map((item) => fromPlayerDocument(item.id, item.data() as PlayerDocument)));
-  });
+  return onSnapshot(
+    playersCollection(db, gameId),
+    (snapshot) => {
+      onPlayers(snapshot.docs.map((item) => fromPlayerDocument(item.id, item.data() as PlayerDocument)));
+    },
+    () => {
+      onPlayers([]);
+    }
+  );
 }
 
 export function subscribeJoinableGame(db: Firestore, gameId: string, onGame: (game: Game | null) => void): Unsubscribe {
-  return onSnapshot(gameRef(db, gameId), (snapshot) => {
-    if (!snapshot.exists()) {
+  return onSnapshot(
+    gameRef(db, gameId),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onGame(null);
+        return;
+      }
+      onGame(fromGameDocument(snapshot.id, snapshot.data() as GameDocument));
+    },
+    () => {
       onGame(null);
-      return;
     }
-    onGame(fromGameDocument(snapshot.id, snapshot.data() as GameDocument));
-  });
+  );
 }
 
 export async function findSeatForUid(db: Firestore, gameId: string, uid: string): Promise<Player | null> {

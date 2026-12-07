@@ -49,6 +49,13 @@ service cloud.firestore {
       return isArchivedPhase(data) || isCancelledPhase(data);
     }
 
+    function canHostDeleteClosedGame(gameId) {
+      return isEmailLinkHost()
+        && exists(/databases/$(database)/documents/games/$(gameId))
+        && isHost(gameDoc(gameId))
+        && isTerminalPhase(gameDoc(gameId));
+    }
+
     function isOpenGamePhase(data) {
       return data.phase == 'Lobby'
         || data.phase == 'InProgress'
@@ -772,8 +779,12 @@ service cloud.firestore {
     }
 
     match /games/{gameId} {
-      allow get: if isHost(resource.data)
-        || (isSignedIn() && isPlayerReadablePhase(resource.data));
+      allow get: if isSignedIn()
+        && (
+          resource == null
+          || isHost(resource.data)
+          || isPlayerReadablePhase(resource.data)
+        );
       allow list: if isEmailLinkHost() && isHost(resource.data);
       allow create: if isEmailLinkHost()
         && validGameCreate()
@@ -787,7 +798,7 @@ service cloud.firestore {
         && sameGameIdentity()
         && (validHostOverrideRecipientsUpdate() || validHostShowResultsUpdate());
       allow update: if isEmailLinkHost() && sameGameIdentity() && (validHostArchiveUpdate() || validHostCancelUpdate());
-      allow delete: if false;
+      allow delete: if isEmailLinkHost() && isHost(resource.data) && isTerminalPhase(resource.data);
 
       match /players/{playerId} {
         allow read: if isSignedIn()
@@ -821,9 +832,12 @@ service cloud.firestore {
             )
           );
 
-        allow delete: if isEmailLinkHost()
-          && isHost(gameDoc(gameId))
-          && !isTerminalPhase(gameDoc(gameId));
+        allow delete: if (
+            isEmailLinkHost()
+            && isHost(gameDoc(gameId))
+            && !isTerminalPhase(gameDoc(gameId))
+          )
+          || canHostDeleteClosedGame(gameId);
       }
 
       match /uidLocks/{uid} {
@@ -839,17 +853,20 @@ service cloud.firestore {
           && request.resource.data.playerId.size() > 0
           && request.resource.data.playerId.size() <= 24;
 
-        allow delete: if !isTerminalPhase(gameDoc(gameId))
-          && (
-            (
-              isEmailLinkHost()
-              && isHost(gameDoc(gameId))
+        allow delete: if (
+            !isTerminalPhase(gameDoc(gameId))
+            && (
+              (
+                isEmailLinkHost()
+                && isHost(gameDoc(gameId))
+              )
+              || (
+                isAnonymousPlayer()
+                && uid == request.auth.uid
+              )
             )
-            || (
-              isAnonymousPlayer()
-              && uid == request.auth.uid
-            )
-          );
+          )
+          || canHostDeleteClosedGame(gameId);
 
         allow update: if false;
       }
@@ -890,7 +907,7 @@ service cloud.firestore {
               && isHost(gameDoc(gameId))
             )
           );
-        allow delete: if false;
+        allow delete: if canHostDeleteClosedGame(gameId);
       }
 
       match /playerMissions/{playerId}/items/{missionId} {
@@ -912,7 +929,7 @@ service cloud.firestore {
               && playerHasUpheldCatchAfter(gameId, playerId, missionId)
             )
           );
-        allow delete: if false;
+        allow delete: if canHostDeleteClosedGame(gameId);
       }
 
       match /accusations/{accusationId} {
@@ -962,7 +979,7 @@ service cloud.firestore {
             && validHostAccusationForceDismiss()
           );
 
-        allow delete: if false;
+        allow delete: if canHostDeleteClosedGame(gameId);
       }
 
       match /submissions/{submissionId} {
@@ -1009,7 +1026,7 @@ service cloud.firestore {
             )
           );
 
-        allow delete: if false;
+        allow delete: if canHostDeleteClosedGame(gameId);
       }
 
       match /activityLog/{entryId} {
@@ -1027,7 +1044,8 @@ service cloud.firestore {
               && isOpenGamePhase(gameDoc(gameId))
             )
           );
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if canHostDeleteClosedGame(gameId);
       }
     }
 
@@ -1039,8 +1057,13 @@ service cloud.firestore {
         && request.resource.data.gameId is string
         && request.resource.data.hostUid == request.auth.uid
         && existsAfter(/databases/$(database)/documents/games/$(request.resource.data.gameId))
-        && gameDocAfter(request.resource.data.gameId).hostUid == request.auth.uid;
-      allow update, delete: if false;
+        && gameDocAfter(request.resource.data.gameId).hostUid == request.auth.uid
+        && gameDocAfter(request.resource.data.gameId).phase == 'Setup';
+      allow update: if false;
+      allow delete: if isEmailLinkHost()
+        && resource.data.hostUid == request.auth.uid
+        && resource.data.gameId is string
+        && canHostDeleteClosedGame(resource.data.gameId);
     }
   }
 }
