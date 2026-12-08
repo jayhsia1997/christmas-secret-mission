@@ -26,6 +26,7 @@ const state = {
   maxConcurrentMutations: 0,
   seq: { ruleset: 0, version: 0, release: 0 },
   faults: {},
+  calls: { rulesGet: 0, rulesMutate: 0, hostingGet: 0, hostingMutate: 0, gcsRead: 0, gcsWrite: 0 },
   publicHits: 0,
 };
 
@@ -41,7 +42,39 @@ function resetState() {
   state.maxConcurrentMutations = 0;
   state.seq = { ruleset: 0, version: 0, release: 0 };
   state.faults = {};
+  state.calls = { rulesGet: 0, rulesMutate: 0, hostingGet: 0, hostingMutate: 0, gcsRead: 0, gcsWrite: 0 };
   state.publicHits = 0;
+}
+
+function shouldTriggerFault(spec, { callNumber, targetValue, objectName } = {}) {
+  if (!spec) {
+    return false;
+  }
+  if (spec.onCall !== undefined && callNumber !== spec.onCall) {
+    return false;
+  }
+  if (spec.afterCall !== undefined && callNumber <= spec.afterCall) {
+    return false;
+  }
+  if (spec.untilCall !== undefined && callNumber > spec.untilCall) {
+    return false;
+  }
+  if (spec.matchTarget !== undefined && targetValue !== spec.matchTarget) {
+    return false;
+  }
+  if (spec.excludeTarget !== undefined && targetValue === spec.excludeTarget) {
+    return false;
+  }
+  if (spec.matchObject !== undefined && (!objectName || !objectName.includes(spec.matchObject))) {
+    return false;
+  }
+  if (spec.remaining !== undefined) {
+    if (spec.remaining <= 0) {
+      return false;
+    }
+    spec.remaining -= 1;
+  }
+  return true;
 }
 
 function readBody(req) {
@@ -75,7 +108,7 @@ function checkAuth(req, res) {
   return true;
 }
 
-function enterMutation(kind, target) {
+function enterMutation(kind, target, details = {}) {
   state.activeMutations += 1;
   if (state.activeMutations > state.maxConcurrentMutations) {
     state.maxConcurrentMutations = state.activeMutations;
@@ -84,6 +117,7 @@ function enterMutation(kind, target) {
     ts: Date.now(),
     kind,
     target,
+    ...details,
     concurrent: state.activeMutations,
   });
 }
@@ -116,6 +150,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/__control/faults" && method === "POST") {
       const raw = (await readBody(req)).toString("utf8");
       state.faults = raw ? JSON.parse(raw) : {};
+      state.calls = { rulesGet: 0, rulesMutate: 0, hostingGet: 0, hostingMutate: 0, gcsRead: 0, gcsWrite: 0 };
       state.publicHits = 0;
       return sendJson(res, 200, { ok: true, faults: state.faults });
     }
@@ -130,11 +165,17 @@ const server = http.createServer(async (req, res) => {
         });
       }
       if (payload.liveHosting) {
-        const { siteId, versionName, releaseName } = payload.liveHosting;
+        const { siteId, versionName, releaseName, files } = payload.liveHosting;
+        const filesMap = new Map();
+        if (files && typeof files === "object") {
+          for (const [k, v] of Object.entries(files)) {
+            filesMap.set(k, Buffer.from(String(v), "utf8"));
+          }
+        }
         state.hostingVersions.set(versionName, {
           name: versionName,
           status: "FINALIZED",
-          files: new Map(),
+          files: filesMap,
           hashes: new Map(),
         });
         state.hostingReleases.set(siteId, [
@@ -181,6 +222,12 @@ const server = http.createServer(async (req, res) => {
       }
       const bucket = decodeURIComponent(gcsReadMatch[1]);
       const objName = decodeURIComponent(gcsReadMatch[2]);
+      state.calls.gcsRead += 1;
+      if (shouldTriggerFault(state.faults.gcsReadFail, { callNumber: state.calls.gcsRead, objectName: objName })) {
+        return sendJson(res, state.faults.gcsReadFail.status || 503, {
+          error: { message: state.faults.gcsReadFail.message || "Injected GCS read error" },
+        });
+      }
       const entry = state.gcs.get(`${bucket}/${objName}`);
       if (!entry) {
         return sendJson(res, 404, { error: { message: "No such object" } });
@@ -200,6 +247,13 @@ const server = http.createServer(async (req, res) => {
       }
       const bucket = decodeURIComponent(gcsWriteMatch[1]);
       const objName = url.searchParams.get("name");
+      state.calls.gcsWrite += 1;
+      if (shouldTriggerFault(state.faults.gcsWriteFail, { callNumber: state.calls.gcsWrite, objectName: objName })) {
+        await readBody(req);
+        return sendJson(res, state.faults.gcsWriteFail.status || 503, {
+          error: { message: state.faults.gcsWriteFail.message || "Injected GCS write error" },
+        });
+      }
       const ifGen = url.searchParams.get("ifGenerationMatch");
       const key = `${bucket}/${objName}`;
       const existing = state.gcs.get(key);
@@ -249,13 +303,17 @@ const server = http.createServer(async (req, res) => {
       const projectId = decodeURIComponent(rulesReleaseCreateMatch[1]);
       const payload = JSON.parse((await readBody(req)).toString("utf8"));
       const releaseId = payload.name.replace(`projects/${projectId}/releases/`, "");
-      enterMutation("rules_release", releaseId);
+      state.calls.rulesMutate += 1;
+      enterMutation("rules_release", releaseId, { rulesetName: payload.rulesetName });
       try {
         if (state.faults.rulesDelayMs) {
           await sleep(state.faults.rulesDelayMs);
         }
         const failSpec = state.faults.rulesReleaseFail;
-        if (failSpec) {
+        if (shouldTriggerFault(failSpec, { callNumber: state.calls.rulesMutate, targetValue: payload.rulesetName })) {
+          if (failSpec.delayMs) {
+            await sleep(failSpec.delayMs);
+          }
           if (failSpec.mutateBeforeFail) {
             state.rulesReleases.set(`${projectId}/${releaseId}`, {
               name: payload.name,
@@ -284,6 +342,14 @@ const server = http.createServer(async (req, res) => {
       const key = `${projectId}/${releaseId}`;
 
       if (method === "GET") {
+        state.calls.rulesGet += 1;
+        if (
+          shouldTriggerFault(state.faults.rulesGetFail, { callNumber: state.calls.rulesGet, targetValue: releaseId })
+        ) {
+          return sendJson(res, state.faults.rulesGetFail.status || 503, {
+            error: { message: state.faults.rulesGetFail.message || "Injected rules GET error" },
+          });
+        }
         const rec = state.rulesReleases.get(key);
         if (!rec) {
           return sendJson(res, 404, { error: { message: "Release not found" } });
@@ -294,13 +360,17 @@ const server = http.createServer(async (req, res) => {
       if (method === "PATCH") {
         const payload = JSON.parse((await readBody(req)).toString("utf8"));
         const rel = payload.release || payload;
-        enterMutation("rules_release", releaseId);
+        state.calls.rulesMutate += 1;
+        enterMutation("rules_release", releaseId, { rulesetName: rel.rulesetName });
         try {
           if (state.faults.rulesDelayMs) {
             await sleep(state.faults.rulesDelayMs);
           }
           const failSpec = state.faults.rulesReleaseFail;
-          if (failSpec) {
+          if (shouldTriggerFault(failSpec, { callNumber: state.calls.rulesMutate, targetValue: rel.rulesetName })) {
+            if (failSpec.delayMs) {
+              await sleep(failSpec.delayMs);
+            }
             if (failSpec.mutateBeforeFail) {
               state.rulesReleases.set(key, {
                 name: rel.name,
@@ -407,19 +477,31 @@ const server = http.createServer(async (req, res) => {
       }
       const siteId = decodeURIComponent(hostingReleasesMatch[1]);
       if (method === "GET") {
+        state.calls.hostingGet += 1;
+        if (
+          shouldTriggerFault(state.faults.hostingGetFail, { callNumber: state.calls.hostingGet, targetValue: siteId })
+        ) {
+          return sendJson(res, state.faults.hostingGetFail.status || 503, {
+            error: { message: state.faults.hostingGetFail.message || "Injected hosting GET error" },
+          });
+        }
         const releases = state.hostingReleases.get(siteId) || [];
         return sendJson(res, 200, { releases: releases.slice(0, 1) });
       }
       if (method === "POST") {
         const versionName = url.searchParams.get("versionName");
         const payload = JSON.parse((await readBody(req)).toString("utf8") || "{}");
-        enterMutation("hosting_release", siteId);
+        state.calls.hostingMutate += 1;
+        enterMutation("hosting_release", siteId, { versionName, message: payload.message || "" });
         try {
           if (state.faults.hostingDelayMs) {
             await sleep(state.faults.hostingDelayMs);
           }
           const failSpec = state.faults.hostingReleaseFail;
-          if (failSpec) {
+          if (shouldTriggerFault(failSpec, { callNumber: state.calls.hostingMutate, targetValue: versionName })) {
+            if (failSpec.delayMs) {
+              await sleep(failSpec.delayMs);
+            }
             if (failSpec.mutateBeforeFail && versionName) {
               state.seq.release += 1;
               const rec = {
@@ -467,7 +549,29 @@ const server = http.createServer(async (req, res) => {
     if (publicMatch && method === "GET") {
       const siteId = decodeURIComponent(publicMatch[1]);
       const subPath = publicMatch[2] || "/";
-      const override = state.faults.publicOverride;
+      const version = getLatestHostingVersion(siteId);
+      let versionTag = null;
+      if (version) {
+        const idBuf = version.files.get("/release-identity.json");
+        if (idBuf) {
+          try {
+            versionTag = JSON.parse(idBuf.toString("utf8")).tag ?? null;
+          } catch {
+            versionTag = null;
+          }
+        }
+      }
+
+      let override = state.faults.publicOverride;
+      if (override?.byTag && versionTag && override.byTag[versionTag]) {
+        override = override.byTag[versionTag];
+      } else if (override?.byTag) {
+        override = null;
+      } else if (override?.onlyForTag && versionTag !== override.onlyForTag) {
+        override = null;
+      } else if (override?.onlyForVersion && version?.name !== override.onlyForVersion) {
+        override = null;
+      }
 
       if (override?.mode === "timeout") {
         await sleep(override.delayMs || 3000);
@@ -501,7 +605,6 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      const version = getLatestHostingVersion(siteId);
       if (!version) {
         res.writeHead(404, { "Content-Type": "text/plain" });
         res.end("Site has no live release");

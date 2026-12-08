@@ -436,7 +436,7 @@ OUT_EVENTUAL="$(
 assert_contains "eventual consistency succeeds on bounded retry" "${OUT_EVENTUAL}" "Release 1.2.0 (${SHA_1}) deployed and verified"
 
 # 7b. SPA fallback returning HTML 200 for /release-identity.json -> fails, does NOT advance activeRelease
-set_faults '{"publicOverride":{"mode":"spa_fallback"}}'
+set_faults '{"publicOverride":{"mode":"spa_fallback","onlyForTag":"1.3.0"}}'
 set +e
 OUT_SPA="$(
   export_valid_deploy_env
@@ -445,7 +445,9 @@ OUT_SPA="$(
     --tag "1.3.0" \
     --commit "${SHA_3}" \
     --verify-max-attempts 2 \
-    --verify-retry-delay-ms 20 2>&1
+    --verify-retry-delay-ms 20 \
+    --recovery-verify-max-attempts 2 \
+    --recovery-verify-retry-delay-ms 20 2>&1
 )"
 STATUS_SPA=$?
 set -e
@@ -531,9 +533,9 @@ assert_eq "ambiguous Rules response exits non-zero" "1" "${STATUS_AMB}"
 assert_contains "ambiguous response modeled explicitly" "${OUT_AMB}" "failed (ambiguous)"
 AMB_SUMMARY_TEXT="$(cat "${SUMMARY_AMB}")"
 assert_contains "ambiguous summary warns mutation may have occurred" "${AMB_SUMMARY_TEXT}" "mutation_may_have_occurred"
-assert_eq "ambiguous outcome recorded in durable metadata" "ambiguous" "$(get_cloud_state | node -e 'const s=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(s.gcs["secret-mission-release-state-123/release-state/release-metadata.json"].data.lastOperation.outcome);')"
+assert_eq "ambiguous bootstrap outcome recorded as unresolved recovery_incomplete" "recovery_incomplete" "$(get_cloud_state | node -e 'const s=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(s.gcs["secret-mission-release-state-123/release-state/release-metadata.json"].data.lastOperation.outcome);')"
 
-# Subsequent run must stop for reconciliation instead of blindly mutating over ambiguous state
+# Subsequent run must stop for reconciliation instead of blindly mutating over unresolved state
 set_faults '{}'
 set +e
 OUT_RECONCILE="$(
@@ -542,8 +544,8 @@ OUT_RECONCILE="$(
 )"
 STATUS_RECONCILE=$?
 set -e
-assert_eq "subsequent run stops on unresolved ambiguous lastOperation" "1" "${STATUS_RECONCILE}"
-assert_contains "subsequent run explains reconciliation stop" "${OUT_RECONCILE}" "unresolved outcome 'ambiguous'"
+assert_eq "subsequent run stops on unresolved lastOperation" "1" "${STATUS_RECONCILE}"
+assert_contains "subsequent run explains reconciliation stop" "${OUT_RECONCILE}" "unresolved outcome 'recovery_incomplete'"
 
 # ---------------------------------------------------------------------------
 # 9. Hosting ambiguous failure after Rules publication + moved-tag rejection
@@ -563,7 +565,7 @@ OUT_HOST_AMB="$(
 STATUS_HOST_AMB=$?
 set -e
 assert_eq "ambiguous Hosting release after Rules exits non-zero" "1" "${STATUS_HOST_AMB}"
-assert_contains "ambiguous Hosting failure references Rules publication" "$(cat "${SUMMARY_HOST_AMB}")" "Firestore Rules were already updated"
+assert_contains "ambiguous Hosting failure reports Rules recovery status" "$(cat "${SUMMARY_HOST_AMB}")" "### Automatic Recovery"
 assert_eq "ambiguous Hosting failure does NOT advance activeRelease" "null" "$(get_cloud_state | node -e 'const s=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(String(s.gcs["secret-mission-release-state-123/release-state/release-metadata.json"].data.activeRelease));')"
 
 # Moved tag detected against durable knownTags after acquiring lock

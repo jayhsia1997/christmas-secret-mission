@@ -21,12 +21,22 @@ import {
   isPlaceholderValue,
 } from "./constants.mjs";
 import { createFirebaseCloudClient } from "./firebase-cloud.mjs";
+import { runAutomaticRecovery } from "./recover-release.mjs";
 import { createStateStore } from "./state-store.mjs";
 import { verifyArtifactDir, verifyHttpEndpointWithRetries } from "./verify-artifact-identity.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GCS_BUCKET_RE = /^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$/;
-const UNRESOLVED_OUTCOMES = new Set(["in_progress", "ambiguous", "failed_partial", "failed_verification"]);
+const UNRESOLVED_OUTCOMES = new Set([
+  "in_progress",
+  "recovering",
+  "ambiguous",
+  "failed_partial",
+  "failed_verification",
+  "recovery_failed",
+  "recovery_unconfirmed",
+  "recovery_incomplete",
+]);
 
 function parseArgs(argv) {
   const args = {
@@ -40,6 +50,12 @@ function parseArgs(argv) {
     verifyRequestTimeoutMs: 10000,
     verifyMaxWaitMs: 90000,
     cloudRequestTimeoutMs: 30000,
+    recoveryMaxAttempts: 3,
+    recoveryRetryDelayMs: 2000,
+    recoveryMaxWaitMs: 60000,
+    recoveryVerifyMaxAttempts: 6,
+    recoveryVerifyRetryDelayMs: 2000,
+    recoveryVerifyMaxWaitMs: 30000,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -79,6 +95,18 @@ function parseArgs(argv) {
       args.verifyMaxWaitMs = Number.parseInt(argv[++i], 10);
     } else if (token === "--cloud-request-timeout-ms") {
       args.cloudRequestTimeoutMs = Number.parseInt(argv[++i], 10);
+    } else if (token === "--recovery-max-attempts") {
+      args.recoveryMaxAttempts = Number.parseInt(argv[++i], 10);
+    } else if (token === "--recovery-retry-delay-ms") {
+      args.recoveryRetryDelayMs = Number.parseInt(argv[++i], 10);
+    } else if (token === "--recovery-max-wait-ms") {
+      args.recoveryMaxWaitMs = Number.parseInt(argv[++i], 10);
+    } else if (token === "--recovery-verify-max-attempts") {
+      args.recoveryVerifyMaxAttempts = Number.parseInt(argv[++i], 10);
+    } else if (token === "--recovery-verify-retry-delay-ms") {
+      args.recoveryVerifyRetryDelayMs = Number.parseInt(argv[++i], 10);
+    } else if (token === "--recovery-verify-max-wait-ms") {
+      args.recoveryVerifyMaxWaitMs = Number.parseInt(argv[++i], 10);
     } else {
       throw new Error(`Unknown argument: ${token}`);
     }
@@ -219,6 +247,31 @@ function renderSummaryMarkdown(ctx) {
     lines.push(`| \`${stage}\` | \`${info.status}\` | ${detail} |`);
   }
 
+  if (ctx.recovery) {
+    const h = ctx.recovery.hostingRecovery;
+    const r = ctx.recovery.rulesRecovery;
+    lines.push("", "### Automatic Recovery");
+    lines.push(`- **Overall Recovery Status**: \`${ctx.recovery.overallStatus}\``);
+    lines.push(`- **Trigger Stage**: \`${ctx.recovery.triggerStage}\``);
+    lines.push(
+      "",
+      "| Resource | Changed | Baseline Target | Observed After | Recovery Status | Details |",
+      "| --- | --- | --- | --- | --- | --- |"
+    );
+    const hostingDetail =
+      h.error ||
+      (h.publicIdentityStatus && h.publicIdentityStatus !== "not_applicable"
+        ? `publicIdentity=${h.publicIdentityStatus}`
+        : "-");
+    const rulesDetail = r.error || "-";
+    lines.push(
+      `| \`hosting\` | \`${String(h.changed)}\` | \`${h.baselineTarget ?? "none"}\` | \`${h.observedAfterRecovery ?? "unknown"}\` | \`${h.status}\` | ${hostingDetail} |`
+    );
+    lines.push(
+      `| \`rules\` | \`${String(r.changed)}\` | \`${r.baselineTarget ?? "none"}\` | \`${r.observedAfterRecovery ?? "unknown"}\` | \`${r.status}\` | ${rulesDetail} |`
+    );
+  }
+
   if (ctx.nextSteps.length > 0) {
     lines.push("", "### Actionable Next Steps");
     for (const step of ctx.nextSteps) {
@@ -273,6 +326,7 @@ async function main() {
     metadataObjectPath: null,
     operationRecordPath: null,
     baseline: null,
+    recovery: null,
     mutationMayHaveOccurred: false,
     failureReason: null,
     nextSteps: [],
@@ -284,6 +338,7 @@ async function main() {
       rules_deploy: { status: "pending", resource: null, detail: "" },
       hosting_deploy: { status: "pending", resource: null, detail: "" },
       public_verification: { status: "pending", detail: "" },
+      automatic_recovery: { status: "not_triggered", detail: "" },
       record_release: { status: "pending", detail: "" },
     },
   };
@@ -481,16 +536,18 @@ async function main() {
     }
 
     if (metadata.lastOperation && UNRESOLVED_OUTCOMES.has(metadata.lastOperation.outcome)) {
+      const priorOpId = metadata.lastOperation.operationId ?? "unknown";
+      const priorRecordPath = metadata.lastOperation.operationRecordPath ?? "operations/<operationId>.json";
       ctx.steps.revalidation_and_baseline = {
         status: "failed",
-        detail: `Previous operation ${metadata.lastOperation.operationId ?? "unknown"} is ${metadata.lastOperation.outcome}`,
+        detail: `Previous operation ${priorOpId} is ${metadata.lastOperation.outcome}`,
       };
       fail(
-        `Previous production operation (${metadata.lastOperation.operationId ?? "unknown"}) ended with unresolved outcome '${metadata.lastOperation.outcome}'. Stopping for reconciliation before mutating production.`,
+        `Previous production operation (${priorOpId}) ended with unresolved outcome '${metadata.lastOperation.outcome}'. Stopping for reconciliation before mutating production.`,
         {
           nextSteps: [
-            `Inspect durable operation record and live Firebase Hosting/Rules state for project ${ctx.target.firebaseProjectId}.`,
-            "Reconcile or recover production state before starting a new release.",
+            `Inspect durable operation record (${priorRecordPath}) and live Firebase Hosting/Rules state for project ${ctx.target.firebaseProjectId}.`,
+            "Reconcile or manually restore production state and update release-metadata.json before starting a new release.",
           ],
         }
       );
@@ -644,42 +701,60 @@ async function main() {
         : `baseline captured (active=${metadata.activeRelease.tag})`,
     };
 
-    const persistFailureAndFail = async ({
-      opOutcome,
-      mutationMayHaveOccurred,
-      failureReason,
+    const verifyBaseUrl = args.verifyBaseUrl || env.RELEASE_VERIFY_BASE_URL?.trim() || ctx.target.productionUrl;
+
+    const recoverAndFail = async ({
+      triggerStage,
+      triggerError,
       stepKey,
+      stepStatus,
       stepResource,
       stepDetail,
       message,
-      nextSteps,
     }) => {
-      const completedAt = new Date().toISOString();
-      operationRecord.status = opOutcome;
-      operationRecord.completedAt = completedAt;
-      operationRecord.failureReason = failureReason;
-      operationRecord.mutationMayHaveOccurred = mutationMayHaveOccurred;
-      await stateStore.writeOperationRecord(ctx.operationId, operationRecord);
-
-      await stateStore.writeReleaseMetadata(
-        {
-          ...preMutationMetadata,
-          lastOperation: {
-            ...preMutationMetadata.lastOperation,
-            outcome: opOutcome,
-            completedAt,
-            mutationMayHaveOccurred,
-          },
-        },
-        metadataGeneration
-      );
-
       ctx.steps[stepKey] = {
-        status: opOutcome === "failed_verification" ? "failed" : opOutcome,
+        status: stepStatus,
         ...(stepResource !== undefined ? { resource: stepResource } : {}),
         detail: stepDetail,
       };
-      fail(message, { outcome: opOutcome, mutationMayHaveOccurred, nextSteps });
+
+      const recoveryResult = await runAutomaticRecovery({
+        cloudClient,
+        stateStore,
+        operationRecord,
+        preMutationMetadata,
+        metadataGeneration,
+        ctx,
+        triggerStage,
+        triggerError,
+        verifyBaseUrl,
+        leaseDurationMs: args.leaseDurationMs,
+        recoveryMaxAttempts: args.recoveryMaxAttempts,
+        recoveryRetryDelayMs: args.recoveryRetryDelayMs,
+        recoveryMaxWaitMs: args.recoveryMaxWaitMs,
+        recoveryVerifyMaxAttempts: args.recoveryVerifyMaxAttempts,
+        recoveryVerifyRetryDelayMs: args.recoveryVerifyRetryDelayMs,
+        recoveryVerifyMaxWaitMs: args.recoveryVerifyMaxWaitMs,
+        verifyRequestTimeoutMs: args.verifyRequestTimeoutMs,
+      });
+
+      ctx.recovery = {
+        triggerStage,
+        ...recoveryResult,
+      };
+      ctx.steps.automatic_recovery = {
+        status: recoveryResult.overallStatus,
+        detail: `hosting=${recoveryResult.hostingRecovery.status}, rules=${recoveryResult.rulesRecovery.status}`,
+      };
+
+      fail(
+        `${message} Automatic recovery finished with status '${recoveryResult.overallStatus}' (hosting=${recoveryResult.hostingRecovery.status}, rules=${recoveryResult.rulesRecovery.status}).`,
+        {
+          outcome: recoveryResult.opOutcome,
+          mutationMayHaveOccurred: true,
+          nextSteps: recoveryResult.nextSteps,
+        }
+      );
     };
 
     // 6. Deploy Firestore Rules FIRST (scoped strictly to the configured named database).
@@ -699,24 +774,15 @@ async function main() {
 
     if (rulesResult.outcome !== "succeeded") {
       const isAmbiguous = rulesResult.outcome === "ambiguous" || rulesResult.mutationMayHaveOccurred;
-      const opOutcome = isAmbiguous ? "ambiguous" : "failed";
-      await persistFailureAndFail({
-        opOutcome,
-        mutationMayHaveOccurred: isAmbiguous,
-        failureReason: rulesResult.error,
+      const stepStatus = isAmbiguous ? "ambiguous" : "failed";
+      await recoverAndFail({
+        triggerStage: "rules_deploy",
+        triggerError: rulesResult.error,
         stepKey: "rules_deploy",
+        stepStatus,
         stepResource: rulesResult.rulesetName ?? "none",
         stepDetail: rulesResult.error,
-        message: `Firestore Rules deployment failed (${opOutcome}): ${rulesResult.error}`,
-        nextSteps: isAmbiguous
-          ? [
-              `Inspect live Firestore Rules release cloud.firestore/${ctx.target.databaseId} in project ${ctx.target.firebaseProjectId} — the cloud mutation may have succeeded despite the ambiguous response.`,
-              ctx.baseline.rulesetName
-                ? `If mutated unexpectedly, restore baseline ruleset ${ctx.baseline.rulesetName}.`
-                : "No prior ruleset baseline existed (bootstrap); inspect live Rules state manually.",
-              "Hosting was not deployed.",
-            ]
-          : ["Inspect the Firestore Rules validation or IAM error above.", "No Hosting deployment was attempted."],
+        message: `Firestore Rules deployment failed (${stepStatus}): ${rulesResult.error}`,
       });
     }
 
@@ -744,22 +810,15 @@ async function main() {
     };
 
     if (hostingResult.outcome !== "succeeded") {
-      const opOutcome = hostingResult.outcome === "ambiguous" ? "ambiguous" : "failed_partial";
-      await persistFailureAndFail({
-        opOutcome,
-        mutationMayHaveOccurred: true,
-        failureReason: hostingResult.error,
+      const stepStatus = hostingResult.outcome === "ambiguous" ? "ambiguous" : "failed";
+      await recoverAndFail({
+        triggerStage: "hosting_deploy",
+        triggerError: hostingResult.error,
         stepKey: "hosting_deploy",
+        stepStatus,
         stepResource: hostingResult.versionName ?? "none",
         stepDetail: hostingResult.error,
-        message: `Firebase Hosting deployment failed after Rules publication (${opOutcome}): ${hostingResult.error}`,
-        nextSteps: [
-          `Firestore Rules were already updated to ${rulesResult.rulesetName}.`,
-          ctx.baseline.rulesetName
-            ? `Restore Firestore Rules to baseline ${ctx.baseline.rulesetName} if needed.`
-            : "No prior Rules baseline existed (bootstrap).",
-          `Inspect live Hosting release for site ${ctx.target.firebaseHostingSite} (baseline=${ctx.baseline.hostingVersion ?? "none"}).`,
-        ],
+        message: `Firebase Hosting deployment failed after Rules publication (${stepStatus}): ${hostingResult.error}`,
       });
     }
 
@@ -771,7 +830,6 @@ async function main() {
     };
 
     // 8. Verify public site build identity with bounded retries and timeouts.
-    const verifyBaseUrl = args.verifyBaseUrl || env.RELEASE_VERIFY_BASE_URL?.trim() || ctx.target.productionUrl;
     console.log(`==> Verifying public build identity at ${verifyBaseUrl}`);
     const verifyResult = await verifyHttpEndpointWithRetries(
       verifyBaseUrl,
@@ -792,18 +850,13 @@ async function main() {
 
     if (!verifyResult.ok) {
       const errorSummary = verifyResult.errors.join("; ");
-      await persistFailureAndFail({
-        opOutcome: "failed_verification",
-        mutationMayHaveOccurred: true,
-        failureReason: errorSummary,
+      await recoverAndFail({
+        triggerStage: "public_verification",
+        triggerError: errorSummary,
         stepKey: "public_verification",
+        stepStatus: "failed",
         stepDetail: `${verifyResult.attempts} attempt(s): ${errorSummary}`,
         message: `Public build-identity verification failed after ${verifyResult.attempts} attempt(s): ${errorSummary}`,
-        nextSteps: [
-          `Rules (${rulesResult.rulesetName}) and Hosting (${hostingResult.versionName}) were published, but public verification failed.`,
-          `Recorded activeRelease was NOT advanced.`,
-          `Inspect ${verifyBaseUrl} and restore baseline (Hosting=${ctx.baseline.hostingVersion ?? "none"}, Rules=${ctx.baseline.rulesetName ?? "none"}) if needed.`,
-        ],
       });
     }
 
