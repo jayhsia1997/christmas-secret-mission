@@ -190,6 +190,24 @@ export function FixturePanel({ backend }: Props) {
             <button
               type="button"
               onClick={() => {
+                backend.jumpToTenPlayerReveal();
+                window.location.assign(`/player?code=${FIXTURE_LOBBY_CODE}`);
+              }}
+            >
+              Jump to 10-Player Reveal (Player)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                backend.jumpToTenPlayerReveal();
+                window.location.assign("/host");
+              }}
+            >
+              Jump to 10-Player Reveal (Host)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 backend.jumpToHostCreate();
                 window.location.assign("/host");
               }}
