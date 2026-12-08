@@ -60,8 +60,9 @@ export function HostRevealPanel({ game, players, missions, activityLog, busy, on
         <RevealResultsLeaderboard players={ranked} title={t("host.reveal.scoresTitle")} prizes={assignablePrizes} />
 
         <RevealMissionList
+          gameId={game.id}
           missions={missions}
-          playersById={playersById}
+          players={players}
           title={t("host.reveal.missionsTitle", { count: missions.length })}
           playersCountLabel={t("host.reveal.playersCount", { count: players.length })}
           loadingLabel={t("host.reveal.missionsLoading")}

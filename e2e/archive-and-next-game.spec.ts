@@ -133,6 +133,15 @@ test("Existing Player keeps read-only access to archived Results and revealed Mi
   await expect(page.getByText("It's you")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prizes" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /All Missions/i })).toBeVisible();
+  const missionTabs = page.getByRole("tablist", { name: "Revealed Missions by Player" });
+  await expect(missionTabs.getByRole("tab", { name: "Kevin Wu" })).toHaveAttribute("aria-selected", "true");
+  const missionPanel = page.getByRole("tabpanel");
+  await expect(missionPanel).toContainText("hand you a drink or snack");
+  await expect(missionPanel).not.toContainText("spontaneous toast");
+  await missionTabs.getByRole("tab", { name: "Mia Chen" }).click();
+  await expect(missionTabs.getByRole("tab", { name: "Mia Chen" })).toHaveAttribute("aria-selected", "true");
+  await expect(missionPanel).toContainText("spontaneous toast");
+  await expect(missionPanel).not.toContainText("hand you a drink or snack");
   await expect(page.getByRole("region", { name: "Host-only Activity Log" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Archive Game" })).toHaveCount(0);
 

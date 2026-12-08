@@ -1,17 +1,17 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { GameMission, Player } from "../../domain/game/types";
 import { RevealMissionList, RevealResultsHero } from "../shared/RevealResultsChrome";
 
 type Props = {
+  gameId: string;
   missions: GameMission[];
   players: Player[];
   gameCode: string;
+  selfPlayerId?: string;
 };
 
-export function PlayerRevealView({ missions, players, gameCode }: Props) {
+export function PlayerRevealView({ gameId, missions, players, gameCode, selfPlayerId }: Props) {
   const { t } = useTranslation();
-  const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
 
   return (
     <div className="flex flex-col pb-8">
@@ -24,8 +24,10 @@ export function PlayerRevealView({ missions, players, gameCode }: Props) {
 
       <div className="flex flex-col gap-8 pt-5">
         <RevealMissionList
+          gameId={gameId}
           missions={missions}
-          playersById={playersById}
+          players={players}
+          selfPlayerId={selfPlayerId}
           title={t("player.reveal.missionsTitle", { count: missions.length })}
           playersCountLabel={t("player.reveal.playersCount", { count: players.length })}
           loadingLabel={t("player.reveal.missionsLoading")}
