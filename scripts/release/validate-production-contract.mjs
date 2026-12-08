@@ -7,21 +7,18 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { CANONICAL_TAG_RE, EXPECTED_DATABASE_ID, FULL_COMMIT_SHA_RE, REQUIRED_VITE_VARS } from "./constants.mjs";
+import {
+  CANONICAL_TAG_RE,
+  EXPECTED_DATABASE_ID,
+  FULL_COMMIT_SHA_RE,
+  isPlaceholderValue,
+  REQUIRED_VITE_VARS,
+} from "./constants.mjs";
 
 const GCP_PROJECT_ID_RE = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
 const HOSTING_SITE_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const WIF_PROVIDER_RE = /^projects\/[0-9]+\/locations\/global\/workloadIdentityPools\/[^/\s]+\/providers\/[^/\s]+$/;
 const SERVICE_ACCOUNT_RE = /^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/;
-
-const DISALLOWED_PLACEHOLDER_PATTERNS = [
-  /^demo-christmas-secret-mission$/i,
-  /^example$/i,
-  /example\.com/i,
-  /your[-_]/i,
-  /changeme/i,
-  /placeholder/i,
-];
 
 function parseArgs(argv) {
   const args = {};
@@ -42,10 +39,6 @@ function parseArgs(argv) {
   return args;
 }
 
-function isPlaceholder(value) {
-  return DISALLOWED_PLACEHOLDER_PATTERNS.some((pattern) => pattern.test(value));
-}
-
 function requireEnv(env, name, errors) {
   const raw = env[name];
   const value = typeof raw === "string" ? raw.trim() : "";
@@ -53,7 +46,7 @@ function requireEnv(env, name, errors) {
     errors.push(`Missing required production input: ${name}`);
     return "";
   }
-  if (isPlaceholder(value)) {
+  if (isPlaceholderValue(value)) {
     errors.push(`Production input ${name} uses a disallowed placeholder or local default value.`);
   }
   return value;

@@ -1,6 +1,6 @@
-# Release Candidate Validation and Artifact Pipeline
+# Release Candidate Validation and Production Deployment Pipeline
 
-> **Current status (Slice 1 / Issue #80):** This pipeline validates tagged release candidates and builds a verifiable, revision-bound production artifact. **Production deployment is not activated** by this slice; no workflow or script in this slice mutates Firebase Hosting, Firestore Rules, or Game data.
+> **Current status (Slice 2 / Issue #81):** Candidate validation (`release-candidate.sh`) and serialized forward deployment (`deploy-release.sh`) are implemented and verified against a deterministic fake cloud boundary. **Unattended production publishing remains disabled by default** via the explicit activation control (`ENABLE_PRODUCTION_TAG_DEPLOY` / `RELEASE_DEPLOY_ENABLED=true`) pending automatic recovery (Issue #82) and human-supervised live acceptance (Issue #85). Candidate validation runs on pushed tags without mutating production.
 
 ## Tag Policy & Immutability
 
@@ -38,6 +38,9 @@ All production target identifiers, public Firebase Web configuration, and OIDC i
 | `VITE_FIREBASE_MESSAGING_SENDER_ID`   | Env var          | Non-empty sender ID                                                                 | Yes (public)             |
 | `VITE_FIREBASE_APP_ID`                | Env var          | Non-empty Firebase Web App ID                                                       | Yes (public)             |
 | `VITE_FIREBASE_FIRESTORE_DATABASE_ID` | Env var          | Must equal `FIREBASE_FIRESTORE_DATABASE_ID` (`xmas-secret-mission`)                 | Yes (public)             |
+| `RELEASE_METADATA_BUCKET`             | Env var          | Valid non-placeholder GCS bucket name (separate from Firestore Game data)           | **Never**                |
+| `RELEASE_METADATA_PREFIX`             | Env var (opt.)   | Object prefix in `RELEASE_METADATA_BUCKET` (default: `release-state`)               | **Never**                |
+| `ENABLE_PRODUCTION_TAG_DEPLOY`        | Env var          | Explicit activation control (`true` to enable `deploy-production`; unset = off)     | **Never**                |
 
 - Legacy `FIREBASE_TOKEN` is explicitly prohibited.
 - During `RELEASE_BUILD=1`, Vite disables local `.env` / `.env.local` fallback (`envDir: "src/fixtures"`) so builds cannot silently inherit local developer values.
@@ -107,8 +110,62 @@ Because `firebase.json` rewrites `**` to `/index.html`, requesting a missing `/r
 1. `GET /release-identity.json` returns `200` with `Content-Type: application/json` and valid JSON matching `tag` and `commit`.
 2. `GET /` (`index.html`) contains matching `<meta name="app-release-tag">` and `<meta name="app-release-commit">` tags, references `entryScript`, and matches `indexHtmlSha256`.
 
+## Operator Setup: OIDC, IAM Permissions, and Durable Metadata Storage
+
+### 1. GitHub OIDC & Workload Identity Federation
+
+Production deployment authenticates via `google-github-actions/auth@v2` (`token_format: access_token`, 900s lifetime) inside the `deploy-production` job only. The `validate-and-build` job never requests `id-token: write` and never receives cloud credentials.
+
+Configure the Google Cloud Workload Identity Provider with strict attribute conditions:
+
+- **Issuer URI:** `https://token.actions.githubusercontent.com`
+- **Attribute condition:** Restrict trust to this repository, the `production` GitHub environment, and the authorized release/rollback workflows, e.g.:
+  - `assertion.repository == '<owner>/<repo>'`
+  - `assertion.environment == 'production'`
+  - `assertion.job_workflow_ref.startsWith('<owner>/<repo>/.github/workflows/release-candidate.yml@')` (extend to include the manual rollback workflow in Issue #83)
+- **Long-lived keys prohibited:** Do not create JSON service account keys and do not set `FIREBASE_TOKEN`.
+
+### 2. Restricted Service Account Permissions
+
+Grant the deployment service account (`GCP_SERVICE_ACCOUNT`) only the permissions required for named-database Rules, Hosting, and durable release state:
+
+| Scope                                                       | Required Permissions / Role                                                                                                                                                                                      | Explicitly Excluded                                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Firestore Security Rules                                    | `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.create`, `firebaserules.releases.get`, `firebaserules.releases.update` (e.g., `roles/firebaserules.admin` or custom role) | No `datastore.entities.*` (Game / Mission Bank data), no Firestore index management |
+| Firebase Hosting                                            | `firebasehosting.sites.get`, `firebasehosting.sites.update` (e.g., `roles/firebasehosting.admin` or custom role)                                                                                                 | No Functions, Storage (app bucket), or Auth admin roles                             |
+| Durable Release Metadata Bucket (`RELEASE_METADATA_BUCKET`) | `roles/storage.objectUser` scoped strictly to `RELEASE_METADATA_BUCKET`                                                                                                                                          | No project-wide Storage Admin                                                       |
+
+### 3. Durable Metadata Storage & Version Retention
+
+- Create a dedicated GCS bucket (`RELEASE_METADATA_BUCKET`) separate from Firestore Game data and separate from the app's Firebase Storage bucket.
+- Enable **Object Versioning** on `RELEASE_METADATA_BUCKET` so release metadata and per-operation progress records (`release-metadata.json`, `coordination.json`, `operations/<operationId>.json`) remain durable and auditable across workflow runs.
+- **Version retention protection:** `release-metadata.json` maintains `protectedVersions.hostingVersions` and `protectedVersions.rulesets` covering the active release, previous successful release, and pre-mutation baseline. Do not configure automated cleanup that deletes Hosting versions or Rules rulesets listed in `protectedVersions`.
+
+## Serialized Execution, State Capture & Bootstrap
+
+- **FIFO exclusive serialization:** `deploy-production` intentionally does **not** use GitHub Actions `concurrency:` because GitHub's `concurrency` silently cancels/replaces older pending runs when more than two runs queue. Instead, `scripts/release/state-store.mjs` uses atomic GCS generation preconditions (`ifGenerationMatch`) on `coordination.json` to maintain an exclusive lock plus a FIFO queue. Active mutations are never interrupted, and queued requests are preserved in order. This coordination mechanism is shared by forward deployment, automatic recovery (Issue #82), and manual rollback (Issue #83).
+- **Post-lock revalidation:** After acquiring exclusive access, `deploy-release.mjs` re-reads durable `release-metadata.json`, checks tag-to-commit immutability (`knownTags`), checks that no prior operation is unresolved (`in_progress`, `ambiguous`, `failed_partial`, `failed_verification`), inspects live Firebase Hosting and named-database Firestore Rules, stops on unexplained drift between recorded and live cloud state, and rejects ordinary releases `<=` the active identified release using numeric version comparison.
+- **Bootstrap:** When prior release identity or live Hosting/Rules baselines are absent, `deploy-release.mjs` clearly reports the missing recovery components (`activeReleaseIdentity`, `hostingVersion`, `rulesetName`) before any mutation and never invents prior versions (`null`). The first verified deployment establishes a complete baseline for subsequent runs.
+- **Scoped publication order:** Deploys Firestore Rules for `cloud.firestore/xmas-secret-mission` first, then uploads and releases the verified artifact to `FIREBASE_HOSTING_SITE`. Never deploys indexes or other Firebase services, never imports the Mission Bank, and never mutates Game data.
+
+## Rules Propagation & Client Compatibility
+
+> [!IMPORTANT]
+> **Firestore Rules deployment and Firebase Hosting release are NOT atomic.**
+
+- Updating a Firestore Rules release via the Firebase Rules API returns once the release pointer is updated, **not** once every edge node or open client connection has observed the new ruleset.
+- Publication acknowledgement or an arbitrary fixed sleep is **not** proof of Rules propagation.
+- All Firestore Rules changes **must remain backward-compatible** with the currently served Web App and already-open browser tabs during deployment and recovery windows so active Hosts and Players are not disrupted.
+
+## Ambiguous Cloud Responses & Run Summaries
+
+- Cloud mutation responses are classified explicitly as `succeeded`, `failed_before_mutation` (deterministic 4xx prior to mutation), or `ambiguous` (network error, timeout, HTTP 5xx, or unparseable body).
+- An `ambiguous` response sets `mutationMayHaveOccurred: true` and never assumes no cloud mutation occurred. It does not advance `activeRelease` or `previousSuccessfulRelease`, records durable state in `operations/<operationId>.json` and `release-metadata.json`, and causes subsequent runs to stop for reconciliation until resolved.
+- Every run writes a Markdown summary (`--summary-file` / `${GITHUB_STEP_SUMMARY}`) containing operation identity, targets, pre-mutation baseline, bootstrap coverage notice, stage-by-stage resource references, verification results, and actionable next steps.
+
 ## Running Tests Locally
 
 ```bash
 ./scripts/release-candidate.test.sh
+./scripts/release-deploy.test.sh
 ```
