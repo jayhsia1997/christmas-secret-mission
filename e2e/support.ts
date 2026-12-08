@@ -73,6 +73,7 @@ export function fixtureControls(page: Page) {
         | "Jump to Host Lobby"
         | "Jump to Host Dashboard"
         | "Clear Host history"
+        | "Delete closed XMAS26"
     ) => withPanel(() => panel.getByRole("button", { name }).click()),
     async openAsNewDevice() {
       await toggle.click();

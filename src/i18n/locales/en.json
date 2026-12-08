@@ -283,7 +283,16 @@
       "cancelledDetailIntro": "This Game was cancelled before play began. No Missions were assigned and no results or Prizes were awarded.",
       "cancelledNotice": "Cancelled before play — this record does not represent completed Game results.",
       "cancelledRosterTitle": "Players before cancellation ({{count}})",
-      "cancelledRosterEmpty": "No Players had joined before this Game was cancelled."
+      "cancelledRosterEmpty": "No Players had joined before this Game was cancelled.",
+      "deleteButton": "Delete",
+      "deleteConfirm": {
+        "title": "Delete Game permanently?",
+        "description": "This will permanently delete Game {{code}} and all of its data (Players, Missions, Submissions, Accusations, and Activity Log). Existing Player links and access will stop working immediately. This cannot be undone.",
+        "keep": "Keep Game",
+        "confirm": "Delete permanently",
+        "retry": "Retry deletion",
+        "deleting": "Deleting…"
+      }
     }
   },
   "player": {
@@ -296,6 +305,13 @@
       "lobbyClosed": "Lobby is not open for this Game Code.",
       "gameCancelled": "This Game was cancelled by the Host.",
       "unknown": "Could not join right now. Try again."
+    },
+    "unavailable": {
+      "badge": "Unavailable",
+      "title": "This Game is no longer available",
+      "description": "This Game may have been permanently deleted by the Host, or the link is no longer valid. Return home or enter a new Game Code to join another Game.",
+      "backHome": "Back to Home",
+      "joinAnother": "Join another Game"
     },
     "cancelled": {
       "badge": "Cancelled",

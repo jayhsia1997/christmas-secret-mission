@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -9,6 +10,7 @@ import {
   setDoc,
   where,
   writeBatch,
+  type DocumentReference,
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -16,7 +18,7 @@ import { applyCommand } from "../../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../../domain/game/applyHostLiveCommand";
 import { applyRevealResultsCommand } from "../../domain/game/applyRevealResultsCommand";
 import { createGameCode } from "../../domain/game/gameCode";
-import { selectHistoryGames } from "../../domain/game/historyGames";
+import { canDeleteHistoryGame, selectHistoryGames } from "../../domain/game/historyGames";
 import {
   isClosedPhase,
   isUnfinishedPhase,
@@ -448,4 +450,108 @@ export async function cancelHostGame(db: Firestore, game: Game, input?: { nowMs?
 
     return result.game;
   });
+}
+
+const DELETE_BATCH_LIMIT = 450;
+
+export type DeleteHistoryGameStep = "playerMissions" | "subcollections" | "gameCode" | "game";
+
+async function deleteDocumentRefsInBatches(db: Firestore, refs: DocumentReference[]): Promise<void> {
+  for (let i = 0; i < refs.length; i += DELETE_BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    for (const ref of refs.slice(i, i + DELETE_BATCH_LIMIT)) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+}
+
+/**
+ * Permanently delete an Archived or Cancelled Game and all Game-owned records.
+ * Retains the root Game document until all dependent subcollections and its
+ * gameCode mapping are gone so interrupted cleanup stays authorized and resumable.
+ */
+export async function deleteHostHistoryGame(
+  db: Firestore,
+  hostUid: string,
+  gameId: string,
+  options?: {
+    onBeforeStep?: (step: DeleteHistoryGameStep) => void | Promise<void>;
+  }
+): Promise<void> {
+  const game = await getHostGame(db, gameId);
+  if (!game) {
+    throw new Error("Game does not exist");
+  }
+  const eligibility = canDeleteHistoryGame(game, hostUid);
+  if (!eligibility.ok) {
+    throw new Error(eligibility.reason);
+  }
+
+  const [playersSnap, submissionsSnap, accusationsSnap, activityLogSnap, catalogSnap, uidLocksSnap] = await Promise.all(
+    [
+      getDocs(collection(db, "games", gameId, "players")),
+      getDocs(collection(db, "games", gameId, "submissions")),
+      getDocs(collection(db, "games", gameId, "accusations")),
+      getDocs(collection(db, "games", gameId, "activityLog")),
+      getDocs(collection(db, "games", gameId, "catalog")),
+      getDocs(collection(db, "games", gameId, "uidLocks")),
+    ]
+  );
+
+  // Discover every Player id that could own playerMissions items before deleting players/logs.
+  const playerIds = new Set<string>(playersSnap.docs.map((item) => item.id));
+  const addId = (value: unknown) => {
+    if (typeof value === "string" && value.length > 0) {
+      playerIds.add(value);
+    }
+  };
+  for (const item of submissionsSnap.docs) {
+    const data = item.data() as { playerId?: unknown };
+    addId(data.playerId);
+  }
+  for (const item of accusationsSnap.docs) {
+    const data = item.data() as { accuserPlayerId?: unknown; accusedPlayerId?: unknown };
+    addId(data.accuserPlayerId);
+    addId(data.accusedPlayerId);
+  }
+  for (const item of activityLogSnap.docs) {
+    const data = item.data() as { playerId?: unknown; accuserPlayerId?: unknown; accusedPlayerId?: unknown };
+    addId(data.playerId);
+    addId(data.accuserPlayerId);
+    addId(data.accusedPlayerId);
+  }
+
+  const playerMissionSnaps = await Promise.all(
+    Array.from(playerIds).map((playerId) =>
+      getDocs(collection(db, "games", gameId, "playerMissions", playerId, "items"))
+    )
+  );
+  const playerMissionRefs = playerMissionSnaps.flatMap((snap) => snap.docs.map((item) => item.ref));
+
+  await options?.onBeforeStep?.("playerMissions");
+  await deleteDocumentRefsInBatches(db, playerMissionRefs);
+
+  // Delete dependent subcollections only after playerMissions items are cleared so retries remain discoverable.
+  const subcollectionRefs: DocumentReference[] = [
+    ...submissionsSnap.docs.map((item) => item.ref),
+    ...accusationsSnap.docs.map((item) => item.ref),
+    ...catalogSnap.docs.map((item) => item.ref),
+    ...activityLogSnap.docs.map((item) => item.ref),
+    ...uidLocksSnap.docs.map((item) => item.ref),
+    ...playersSnap.docs.map((item) => item.ref),
+  ];
+
+  await options?.onBeforeStep?.("subcollections");
+  await deleteDocumentRefsInBatches(db, subcollectionRefs);
+
+  await options?.onBeforeStep?.("gameCode");
+  const codeRef = gameCodeRef(db, game.gameCode);
+  const codeSnap = await getDoc(codeRef);
+  if (codeSnap.exists() && (codeSnap.data() as { gameId?: unknown }).gameId === gameId) {
+    await deleteDoc(codeRef);
+  }
+
+  await options?.onBeforeStep?.("game");
+  await deleteDoc(gameRef(db, gameId));
 }

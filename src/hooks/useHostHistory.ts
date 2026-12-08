@@ -19,14 +19,20 @@ export function useHostHistory(hostUid: string | null) {
   const { hostLive } = useAppServices();
   const [listState, setListState] = useState<HostHistoryListState>({ status: "idle", games: [] });
   const [detailState, setDetailState] = useState<HostHistoryDetailState>({ status: "idle" });
+  const [deletingGameId, setDeletingGameId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const listReqId = useRef(0);
   const detailReqId = useRef(0);
+  const deletingRef = useRef(false);
 
   useEffect(() => {
     listReqId.current += 1;
     detailReqId.current += 1;
+    deletingRef.current = false;
     setListState({ status: "idle", games: [] });
     setDetailState({ status: "idle" });
+    setDeletingGameId(null);
+    setDeleteError(null);
   }, [hostUid]);
 
   const loadHistory = useCallback(async () => {
@@ -89,11 +95,46 @@ export function useHostHistory(hostUid: string | null) {
     setDetailState({ status: "idle" });
   }, []);
 
+  const clearDeleteError = useCallback(() => {
+    setDeleteError(null);
+  }, []);
+
+  const deleteGame = useCallback(
+    async (gameId: string): Promise<boolean> => {
+      if (!hostLive || !hostUid || deletingRef.current) {
+        return false;
+      }
+      deletingRef.current = true;
+      setDeletingGameId(gameId);
+      setDeleteError(null);
+      try {
+        await hostLive.deleteHistoryGame(hostUid, gameId);
+        setListState((prev) => ({
+          ...prev,
+          games: prev.games.filter((game) => game.id !== gameId),
+        }));
+        setDetailState((prev) => (prev.status !== "idle" && prev.gameId === gameId ? { status: "idle" } : prev));
+        return true;
+      } catch (error) {
+        setDeleteError(error instanceof Error ? error.message : String(error));
+        return false;
+      } finally {
+        deletingRef.current = false;
+        setDeletingGameId(null);
+      }
+    },
+    [hostLive, hostUid]
+  );
+
   return {
     listState,
     detailState,
+    deletingGameId,
+    deleteError,
     loadHistory,
     openGame,
     closeDetail,
+    deleteGame,
+    clearDeleteError,
   };
 }

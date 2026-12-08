@@ -6,7 +6,7 @@ import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
 import { applyRevealResultsCommand } from "../domain/game/applyRevealResultsCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
-import { selectHistoryGames } from "../domain/game/historyGames";
+import { canDeleteHistoryGame, selectHistoryGames } from "../domain/game/historyGames";
 import {
   isClosedPhase,
   isUnfinishedPhase,
@@ -40,6 +40,7 @@ export type FixtureState = {
   hostActiveGameId: string | null;
   games: Game[];
   gameCodes: Record<string, string>;
+  deletedGameCodes?: string[];
   players: Record<string, Player[]>;
   missions: Record<string, GameMission[]>;
   submissions: Record<string, Submission[]>;
@@ -1370,6 +1371,10 @@ export class FixtureBackend {
         activityLog: this.activityLogOf(gameId),
       };
     },
+    deleteHistoryGame: async (hostUid, gameId) => {
+      await this.gate("hostHistory");
+      this.removeClosedGame(hostUid, gameId);
+    },
     createGame: async (hostUid) => {
       await this.gate("hostAction");
       const existingActive = this.state.hostActiveGameId ? this.game(this.state.hostActiveGameId) : null;
@@ -1377,7 +1382,11 @@ export class FixtureBackend {
         throw new Error("An unfinished Game already exists");
       }
 
-      const useDefaultSetup = !this.game(FIXTURE_SETUP_GAME_ID) && !this.state.gameCodes[FIXTURE_SETUP_CODE];
+      const deletedCodes = this.state.deletedGameCodes ?? [];
+      const useDefaultSetup =
+        !this.game(FIXTURE_SETUP_GAME_ID) &&
+        !this.state.gameCodes[FIXTURE_SETUP_CODE] &&
+        !deletedCodes.includes(FIXTURE_SETUP_CODE);
       const nextCounter = useDefaultSetup ? this.state.createdGameCounter : this.state.createdGameCounter + 1;
       const gameId = useDefaultSetup ? FIXTURE_SETUP_GAME_ID : `fixture-game-${nextCounter}`;
       const gameCode = useDefaultSetup ? FIXTURE_SETUP_CODE : `NEXT${String(nextCounter).padStart(2, "0")}`;
@@ -1768,6 +1777,53 @@ export class FixtureBackend {
   };
 
   /** Like Firestore onSnapshot: deliver the current value asynchronously, then on every change. */
+  deleteClosedGame(gameId: string) {
+    const target = this.game(gameId);
+    if (!target || !isClosedPhase(target.phase)) {
+      return;
+    }
+    this.removeClosedGame(target.hostUid, gameId);
+  }
+
+  private removeClosedGame(hostUid: string, gameId: string) {
+    const target = this.game(gameId);
+    if (!target) {
+      throw new Error("Game does not exist");
+    }
+    const eligibility = canDeleteHistoryGame(target, hostUid);
+    if (!eligibility.ok) {
+      throw new Error(eligibility.reason);
+    }
+
+    const nextGameCodes = { ...this.state.gameCodes };
+    if (nextGameCodes[target.gameCode] === gameId) {
+      delete nextGameCodes[target.gameCode];
+    }
+    const nextPlayers = { ...this.state.players };
+    delete nextPlayers[gameId];
+    const nextMissions = { ...this.state.missions };
+    delete nextMissions[gameId];
+    const nextSubmissions = { ...this.state.submissions };
+    delete nextSubmissions[gameId];
+    const nextAccusations = { ...this.state.accusations };
+    delete nextAccusations[gameId];
+    const nextActivityLog = { ...this.state.activityLog };
+    delete nextActivityLog[gameId];
+
+    const deletedCodes = this.state.deletedGameCodes ?? [];
+    this.update({
+      ...this.state,
+      games: this.state.games.filter((item) => item.id !== gameId),
+      gameCodes: nextGameCodes,
+      deletedGameCodes: deletedCodes.includes(target.gameCode) ? deletedCodes : [...deletedCodes, target.gameCode],
+      players: nextPlayers,
+      missions: nextMissions,
+      submissions: nextSubmissions,
+      accusations: nextAccusations,
+      activityLog: nextActivityLog,
+    });
+  }
+
   private watch(deliver: () => void): Unsubscribe {
     let active = true;
     queueMicrotask(() => {

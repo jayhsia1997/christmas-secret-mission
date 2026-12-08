@@ -57,9 +57,13 @@ export function HostPage() {
   const {
     listState: historyListState,
     detailState: historyDetailState,
+    deletingGameId: historyDeletingGameId,
+    deleteError: historyDeleteError,
     loadHistory,
     openGame: openHistoryGame,
     closeDetail: closeHistoryDetail,
+    deleteGame: deleteHistoryGame,
+    clearDeleteError: clearHistoryDeleteError,
   } = useHostHistory(hostUid);
   const [viewingHistory, setViewingHistory] = useState(false);
   const revealResultsGameId =
@@ -252,9 +256,13 @@ export function HostPage() {
           listState={historyListState}
           detailState={historyDetailState}
           currentGame={currentGame}
+          deletingGameId={historyDeletingGameId}
+          deleteError={historyDeleteError}
           onRefresh={() => void loadHistory()}
           onSelectGame={(gameId) => void openHistoryGame(gameId)}
           onCloseDetail={closeHistoryDetail}
+          onDeleteGame={deleteHistoryGame}
+          onClearDeleteError={clearHistoryDeleteError}
           onExitHistory={onExitHistory}
           onSignOut={() => void onSignOut()}
         />

@@ -16,6 +16,7 @@ import {
   configureHostAccusationRewards,
   configureHostPrizes,
   createHostGame,
+  deleteHostHistoryGame,
   endHostInProgress,
   findGameForHost,
   getHostHistoryGameDetail,
@@ -46,6 +47,7 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
     findGameForHost: (hostUid) => findGameForHost(db, hostUid),
     listHistoryGames: (hostUid) => listHostHistoryGames(db, hostUid),
     getHistoryGameDetail: (hostUid, gameId) => getHostHistoryGameDetail(db, hostUid, gameId),
+    deleteHistoryGame: (hostUid, gameId) => deleteHostHistoryGame(db, hostUid, gameId),
     createGame: (hostUid) => createHostGame(db, { hostUid }),
     saveSetupAndOpenLobby: async (game, input) => {
       const withRewards = await configureHostAccusationRewards(db, game, {
