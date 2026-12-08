@@ -876,6 +876,14 @@ async function main() {
       rulesReleaseName: rulesResult.releaseName,
       operationId: ctx.operationId,
       verifiedAt,
+      previousReleaseRef: metadata.activeRelease
+        ? {
+            tag: metadata.activeRelease.tag,
+            commit: metadata.activeRelease.commit,
+            hostingVersion: metadata.activeRelease.hostingVersion,
+            rulesetName: metadata.activeRelease.rulesetName,
+          }
+        : null,
     };
 
     const nextPrevious = metadata.activeRelease ?? null;
