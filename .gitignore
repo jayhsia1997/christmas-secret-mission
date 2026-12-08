@@ -1,5 +1,6 @@
 ### Custom
 temp/
+.firebase/
 
 # Logs
 logs

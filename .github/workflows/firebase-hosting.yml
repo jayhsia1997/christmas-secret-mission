@@ -1,0 +1,109 @@
+name: Deploy to Firebase on Tag Push
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://xmas.jayhsia.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Validate release tag
+        run: |
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Use a numeric release tag such as 1.2.3, without a v prefix." >&2
+            exit 1
+          fi
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_FIRESTORE_DATABASE_ID: ${{ vars.VITE_FIREBASE_FIRESTORE_DATABASE_ID }}
+        run: |
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_STORAGE_BUCKET VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID VITE_FIREBASE_FIRESTORE_DATABASE_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing production environment variable: ${name}" >&2
+              exit 1
+            fi
+          done
+          [[ "${VITE_FIREBASE_PROJECT_ID}" == "christmas-secret-mission" ]]
+          [[ "${VITE_FIREBASE_FIRESTORE_DATABASE_ID}" == "xmas-secret-mission" ]]
+          pnpm run build
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.38.1
+
+      - name: Deploy Firestore Rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CHRISTMAS_SECRET_MISSION }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from "node:fs";
+          const json = process.env.FIREBASE_SERVICE_ACCOUNT;
+          if (!json) {
+            throw new Error("Set the production secret FIREBASE_SERVICE_ACCOUNT_CHRISTMAS_SECRET_MISSION.");
+          }
+          let account;
+          try {
+            account = JSON.parse(json);
+          } catch {
+            throw new Error("The Firebase service account secret must contain valid JSON.");
+          }
+          if (account.type !== "service_account" || account.project_id !== "christmas-secret-mission" || !account.client_email || !account.private_key) {
+            throw new Error("The Firebase service account must belong to christmas-secret-mission.");
+          }
+          writeFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, json, { mode: 0o600 });
+          NODE
+          unset FIREBASE_SERVICE_ACCOUNT
+          firebase deploy --only firestore:rules --project christmas-secret-mission --non-interactive
+
+      - name: Deploy Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CHRISTMAS_SECRET_MISSION }}
+          projectId: christmas-secret-mission
+          channelId: live
+          firebaseToolsVersion: 15.38.1
+
+      - name: Remove temporary credentials
+        if: always()
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: rm -f "${GOOGLE_APPLICATION_CREDENTIALS}"

@@ -48,14 +48,16 @@ Re-running merges the same Mission ids (safe to repeat after CSV edits).
 
 ## Firebase Hosting
 
-`firebase.json` publishes `dist/` as a SPA (all routes → `index.html`). Configure a Firebase project, then:
+`firebase.json` publishes `dist/` as a SPA (all routes → `index.html`) to site `christmas-secret-mission`. The project is already selected in `.firebaserc`:
 
 ```bash
 pnpm build
-firebase deploy --only hosting
+firebase deploy --only hosting --project christmas-secret-mission
 ```
 
 Host Email Link sign-in, Game create/Setup Prizes, Game Code/QR, Lobby, and Start Game are under `/host`. Players join at `/player` (or `/player?code=…`) with Anonymous Auth, nickname, and preset avatar; after start they see their Missions and the Mission Catalog. Deploy Firestore rules with `firebase deploy --only firestore:rules` after configuring the Firebase project. Enable Anonymous Auth in the Firebase console. Import the Mission Bank before the party (`pnpm import:mission-bank`).
+
+Push a numeric tag such as `1.2.3` (no `v`) for a commit already on `main` to deploy Rules and Hosting through GitHub Actions. The workflow uses the `production` Web config variables and one Firebase service account JSON secret, following the personal website project's approach. See [deployment setup and publishing](./docs/release-pipeline.md).
 
 ## Domain language
 
