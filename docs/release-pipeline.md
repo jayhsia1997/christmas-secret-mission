@@ -1,6 +1,6 @@
 # Release Candidate Validation and Production Deployment Pipeline
 
-> **Current status (Slice 2 / Issue #81):** Candidate validation (`release-candidate.sh`) and serialized forward deployment (`deploy-release.sh`) are implemented and verified against a deterministic fake cloud boundary. **Unattended production publishing remains disabled by default** via the explicit activation control (`ENABLE_PRODUCTION_TAG_DEPLOY` / `RELEASE_DEPLOY_ENABLED=true`) pending automatic recovery (Issue #82) and human-supervised live acceptance (Issue #85). Candidate validation runs on pushed tags without mutating production.
+> **Current status (Slice 3 / Issue #82):** Candidate validation (`release-candidate.sh`), serialized forward deployment (`deploy-release.sh`), and automatic failure recovery (`recover-release.mjs`) are implemented and verified against a deterministic fake cloud boundary. **Unattended production publishing remains disabled by default** via the explicit activation control (`ENABLE_PRODUCTION_TAG_DEPLOY` / `RELEASE_DEPLOY_ENABLED=true`) pending manual rollback (Issue #83) and human-supervised live acceptance (Issue #85). Candidate validation runs on pushed tags without mutating production.
 
 ## Tag Policy & Immutability
 
@@ -163,9 +163,45 @@ Grant the deployment service account (`GCP_SERVICE_ACCOUNT`) only the permission
 - An `ambiguous` response sets `mutationMayHaveOccurred: true` and never assumes no cloud mutation occurred. It does not advance `activeRelease` or `previousSuccessfulRelease`, records durable state in `operations/<operationId>.json` and `release-metadata.json`, and causes subsequent runs to stop for reconciliation until resolved.
 - Every run writes a Markdown summary (`--summary-file` / `${GITHUB_STEP_SUMMARY}`) containing operation identity, targets, pre-mutation baseline, bootstrap coverage notice, stage-by-stage resource references, verification results, and actionable next steps.
 
+## Automatic Deployment Recovery & Manual Takeover
+
+> [!WARNING]
+> **Automatic recovery is best-effort and is NOT guaranteed** if Google Cloud / Firebase APIs are unavailable, OIDC credentials expire mid-operation, or the GitHub Actions runner is interrupted. Operators must inspect durable state whenever recovery is not `verified`.
+
+### Trigger Conditions & Execution Order
+
+- **When triggered:** Any failure during Firestore Rules deployment, Firebase Hosting deployment, or post-publication public build-identity verification automatically invokes `scripts/release/recover-release.mjs` while still holding the exclusive production coordination lock (`coordination.json`). Pre-mutation rejections (validation, drift, downgrade, moved tag) do not mutate production and do not trigger recovery.
+- **Inspect before restoring:** After any failure or timeout, recovery inspects actual live Hosting (`getLiveHostingRelease`) and named-database Firestore Rules (`getLiveRulesRelease`) before deciding what changed—covering ambiguous API responses that succeeded remotely despite a 5xx or timeout.
+- **Compatibility-preserving restore order:** Recovery restores **Firebase Hosting FIRST** to the exact captured `baseline.hostingVersion`, then restores **Firestore Rules SECOND** to the exact captured `baseline.rulesetName` (without rebuilding an old commit or assuming the preceding Git tag was deployed).
+- **Independent per-resource attempts:** Hosting and Rules recovery run independently with bounded retries and timeouts (`--recovery-max-attempts`, `--recovery-retry-delay-ms`, `--recovery-max-wait-ms`). A failure restoring Hosting never skips attempting Rules recovery.
+- **Failed attempt stays failed:** Even when automatic recovery is completely verified, the deployment workflow exits non-zero and never advances `activeRelease`, `previousSuccessfulRelease`, `releaseHistory`, or `knownTags`.
+
+### Interpreting Recovery Outcomes
+
+| Outcome (`lastOperation.outcome`) | Per-Resource Recovery Statuses                                          | Blocks Next Release? | Meaning & Required Action                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `failed_recovered`                | Both `hosting` and `rules` are `verified` or `unchanged`                | No                   | Production is verified back to the exact pre-attempt baseline (including previous served identity if known). Fix the deployment failure and cut a new tag. |
+| `recovery_failed`                 | At least one resource is `failed`                                       | **Yes**              | Automatic restore failed or live state still differs from baseline. Manual takeover required before next release.                                          |
+| `recovery_unconfirmed`            | At least one resource is `unconfirmed` (none `failed`)                  | **Yes**              | Cloud API error, expired credentials, GCS persistence error, or public verification timeout prevented confirming restoration.                              |
+| `recovery_incomplete`             | At least one mutated resource is `missing_baseline` (bootstrap/partial) | **Yes**              | Known baseline components were restored where possible; mutated components without a prior baseline were not guessed or deleted.                           |
+| `in_progress` / `recovering`      | Runner interrupted before completion                                    | **Yes**              | Check `coordination.json` for an expired lease (`stale_lock`) and inspect `operations/<operationId>.json`.                                                 |
+
+### Manual Takeover & Reconciliation Steps
+
+When a run ends with `recovery_failed`, `recovery_unconfirmed`, `recovery_incomplete`, or an interrupted `in_progress` / `recovering` state:
+
+1. **Inspect durable evidence (read-only):** Download `gs://<RELEASE_METADATA_BUCKET>/<prefix>/release-metadata.json` and the referenced `operations/<operationId>.json` to read the captured `baseline.hostingVersion`, `baseline.rulesetName`, and per-resource recovery findings.
+2. **Inspect live cloud state:** Check the live Firebase Hosting release for `FIREBASE_HOSTING_SITE` and live Firestore Rules release `cloud.firestore/xmas-secret-mission` in `FIREBASE_PROJECT_ID`.
+3. **Restore in compatibility-preserving order (if still mutated):**
+   - **Hosting first:** Release the captured `baseline.hostingVersion` to `FIREBASE_HOSTING_SITE` (via Firebase Console or `POST /v1beta1/sites/<site>/releases?versionName=<baseline.hostingVersion>`), then verify `PRODUCTION_URL/release-identity.json`.
+   - **Rules second:** Update `projects/<project>/releases/cloud.firestore/xmas-secret-mission` to point to `baseline.rulesetName` (via `PATCH /v1/projects/<project>/releases/cloud.firestore/xmas-secret-mission`).
+   - **Never delete Game data or Mission Bank data**, and do not delete Hosting versions or Rulesets listed in `protectedVersions`.
+4. **Reconcile durable metadata & lock:** Once live Hosting and Rules match `activeRelease` (or the intended post-bootstrap state), clear any stale active entry in `coordination.json` (if the runner was killed) and update `lastOperation.outcome` in `release-metadata.json` so subsequent releases can proceed.
+
 ## Running Tests Locally
 
 ```bash
 ./scripts/release-candidate.test.sh
 ./scripts/release-deploy.test.sh
+./scripts/release-recovery.test.sh
 ```

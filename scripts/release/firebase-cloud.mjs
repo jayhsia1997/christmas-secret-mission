@@ -427,10 +427,99 @@ export function createFirebaseCloudClient({
     };
   }
 
+  async function restoreNamedDatabaseRules({ projectId, databaseId, rulesetName }) {
+    if (!rulesetName) {
+      return {
+        outcome: "failed_before_mutation",
+        mutationMayHaveOccurred: false,
+        rulesetName: null,
+        releaseName: null,
+        httpStatus: null,
+        error: "Cannot restore Firestore Rules without a captured baseline rulesetName.",
+      };
+    }
+
+    const releaseId = `cloud.firestore/${databaseId}`;
+    const fullReleaseName = `projects/${projectId}/releases/${releaseId}`;
+    const url = `${normalizedRulesBase}/v1/projects/${encodeURIComponent(projectId)}/releases/cloud.firestore/${encodeURIComponent(databaseId)}`;
+    const releaseRes = await requestJson(url, {
+      method: "PATCH",
+      body: {
+        release: {
+          name: fullReleaseName,
+          rulesetName,
+        },
+      },
+    });
+
+    if (!releaseRes.ok) {
+      return {
+        outcome: releaseRes.outcome,
+        mutationMayHaveOccurred: releaseRes.outcome === "ambiguous",
+        rulesetName,
+        releaseName: fullReleaseName,
+        httpStatus: releaseRes.httpStatus,
+        error: `Failed to restore Firestore Rules release ${releaseId} to ${rulesetName}: ${releaseRes.error}`,
+      };
+    }
+
+    return {
+      outcome: "succeeded",
+      mutationMayHaveOccurred: true,
+      rulesetName: releaseRes.data?.rulesetName ?? rulesetName,
+      releaseName: releaseRes.data?.name ?? fullReleaseName,
+      httpStatus: releaseRes.httpStatus,
+      error: null,
+    };
+  }
+
+  async function restoreHostingVersion({ siteId, versionName, message }) {
+    if (!versionName) {
+      return {
+        outcome: "failed_before_mutation",
+        mutationMayHaveOccurred: false,
+        versionName: null,
+        releaseName: null,
+        httpStatus: null,
+        error: "Cannot restore Firebase Hosting without a captured baseline versionName.",
+      };
+    }
+
+    const releaseUrl = `${normalizedHostingBase}/v1beta1/sites/${encodeURIComponent(siteId)}/releases?versionName=${encodeURIComponent(versionName)}`;
+    const releaseRes = await requestJson(releaseUrl, {
+      method: "POST",
+      body: {
+        message: message || `Restore Hosting version ${versionName}`,
+      },
+    });
+
+    if (!releaseRes.ok) {
+      return {
+        outcome: releaseRes.outcome,
+        mutationMayHaveOccurred: releaseRes.outcome === "ambiguous",
+        versionName,
+        releaseName: null,
+        httpStatus: releaseRes.httpStatus,
+        error: `Failed to restore Hosting version ${versionName} on site ${siteId}: ${releaseRes.error}`,
+      };
+    }
+
+    return {
+      outcome: "succeeded",
+      mutationMayHaveOccurred: true,
+      versionName: releaseRes.data?.version?.name ?? versionName,
+      releaseName: releaseRes.data?.name ?? null,
+      httpStatus: releaseRes.httpStatus,
+      error: null,
+    };
+  }
+
   return {
     getLiveRulesRelease,
     getLiveHostingRelease,
     deployNamedDatabaseRules,
     deployHostingArtifact,
+    restoreNamedDatabaseRules,
+    restoreHostingVersion,
   };
 }
