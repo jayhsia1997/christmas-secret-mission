@@ -1,0 +1,98 @@
+name: Release Candidate
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate-and-build:
+    name: Validate candidate and build artifact
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Validate tag format early
+        id: tag
+        run: |
+          if [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            echo "ERROR: Expected a tag ref, got '${GITHUB_REF}'." >&2
+            exit 1
+          fi
+          tag="${GITHUB_REF#refs/tags/}"
+          ./scripts/release/validate-tag.sh validate "${tag}"
+          commit="$(git rev-parse --verify "refs/tags/${tag}^{commit}")"
+          echo "tag=${tag}" >>"${GITHUB_OUTPUT}"
+          echo "commit=${commit}" >>"${GITHUB_OUTPUT}"
+          echo "short_sha=${commit:0:12}" >>"${GITHUB_OUTPUT}"
+
+      - name: Load pinned toolchain versions
+        id: toolchain
+        run: |
+          source scripts/release/toolchain.env
+          echo "node_version=${NODE_VERSION}" >>"${GITHUB_OUTPUT}"
+          echo "java_version=${JAVA_VERSION}" >>"${GITHUB_OUTPUT}"
+          echo "firebase_tools_version=${FIREBASE_TOOLS_VERSION}" >>"${GITHUB_OUTPUT}"
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ steps.toolchain.outputs.node_version }}
+          cache: "pnpm"
+
+      - name: Set up Java for Firebase Emulators
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.toolchain.outputs.java_version }}
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install pinned Firebase CLI
+        run: npm install --global "firebase-tools@${{ steps.toolchain.outputs.firebase_tools_version }}"
+
+      - name: Install Chromium for fixture browser tests
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Validate release candidate and build verified artifact
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_HOSTING_SITE: ${{ vars.FIREBASE_HOSTING_SITE }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          FIREBASE_FIRESTORE_DATABASE_ID: ${{ vars.FIREBASE_FIRESTORE_DATABASE_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_FIRESTORE_DATABASE_ID: ${{ vars.VITE_FIREBASE_FIRESTORE_DATABASE_ID }}
+        run: |
+          ./scripts/release/release-candidate.sh \
+            --ref "${GITHUB_REF}" \
+            --output-dir "release-artifact" \
+            --summary-file "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload verified revision-bound artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifact-${{ steps.tag.outputs.tag }}-${{ steps.tag.outputs.short_sha }}
+          path: release-artifact/
+          retention-days: 30
+          if-no-files-found: error
