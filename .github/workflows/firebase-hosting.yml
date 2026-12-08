@@ -3,7 +3,7 @@ name: Deploy to Firebase on Tag Push
 on:
   push:
     tags:
-      - "*"
+      - "[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
   contents: read
