@@ -7,9 +7,10 @@
  * cross-checking index.html meta tags, entryScript, and indexHtmlSha256, and verifying
  * that the served entry JS bundle itself embeds the expected release tag and commit.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { collectFiles, SENSITIVE_ENV_VARS } from "./constants.mjs";
 
 const SENSITIVE_LITERAL_MARKERS = ["-----BEGIN PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----"];
@@ -26,6 +27,14 @@ function parseArgs(argv) {
       args.tag = argv[++i];
     } else if (token === "--commit") {
       args.commit = argv[++i];
+    } else if (token === "--max-attempts") {
+      args.maxAttempts = Number.parseInt(argv[++i], 10);
+    } else if (token === "--retry-delay-ms") {
+      args.retryDelayMs = Number.parseInt(argv[++i], 10);
+    } else if (token === "--request-timeout-ms") {
+      args.requestTimeoutMs = Number.parseInt(argv[++i], 10);
+    } else if (token === "--max-wait-ms") {
+      args.maxWaitMs = Number.parseInt(argv[++i], 10);
     } else {
       throw new Error(`Unknown argument: ${token}`);
     }
@@ -83,7 +92,7 @@ function verifyIdentityPair(identityJson, indexHtml, expected) {
   return errors;
 }
 
-function verifyArtifactDir(artifactDir, expected) {
+export function verifyArtifactDir(artifactDir, expected) {
   const errors = [];
   const distDir = path.join(artifactDir, "dist");
   const identityPath = path.join(distDir, "release-identity.json");
@@ -177,14 +186,27 @@ function verifyArtifactDir(artifactDir, expected) {
   return errors;
 }
 
-async function verifyHttpEndpoint(baseUrl, expected) {
-  const normalizedBase = baseUrl.replace(/\/+$/, "");
-  const cacheBust = `cb=${Date.now()}`;
-  const headers = { "Cache-Control": "no-cache", Pragma: "no-cache" };
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  return fetch(url, { ...options, signal });
+}
 
-  const identityRes = await fetch(`${normalizedBase}/release-identity.json?${cacheBust}`, {
-    headers,
-  });
+export async function verifyHttpEndpoint(baseUrl, expected, options = {}) {
+  const requestTimeoutMs = options.requestTimeoutMs ?? 10000;
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  const cacheBust = `cb=${Date.now()}-${randomBytes(4).toString("hex")}`;
+  const headers = { "Cache-Control": "no-cache, no-store", Pragma: "no-cache" };
+
+  let identityRes;
+  try {
+    identityRes = await fetchWithTimeout(
+      `${normalizedBase}/release-identity.json?${cacheBust}`,
+      { headers },
+      requestTimeoutMs
+    );
+  } catch (err) {
+    return [`/release-identity.json request failed: ${err instanceof Error ? err.message : String(err)}`];
+  }
   if (!identityRes.ok) {
     return [`/release-identity.json returned HTTP ${identityRes.status}`];
   }
@@ -199,7 +221,12 @@ async function verifyHttpEndpoint(baseUrl, expected) {
     return ["/release-identity.json body is not valid JSON (possible SPA fallback)."];
   }
 
-  const indexRes = await fetch(`${normalizedBase}/?${cacheBust}`, { headers });
+  let indexRes;
+  try {
+    indexRes = await fetchWithTimeout(`${normalizedBase}/?${cacheBust}`, { headers }, requestTimeoutMs);
+  } catch (err) {
+    return [`/ request failed: ${err instanceof Error ? err.message : String(err)}`];
+  }
   if (!indexRes.ok) {
     return [`/ returned HTTP ${indexRes.status}`];
   }
@@ -209,9 +236,16 @@ async function verifyHttpEndpoint(baseUrl, expected) {
     return errors;
   }
 
-  const entryRes = await fetch(`${normalizedBase}${identityJson.entryScript}?${cacheBust}`, {
-    headers,
-  });
+  let entryRes;
+  try {
+    entryRes = await fetchWithTimeout(
+      `${normalizedBase}${identityJson.entryScript}?${cacheBust}`,
+      { headers },
+      requestTimeoutMs
+    );
+  } catch (err) {
+    return [`${identityJson.entryScript} request failed: ${err instanceof Error ? err.message : String(err)}`];
+  }
   if (!entryRes.ok) {
     return [`${identityJson.entryScript} returned HTTP ${entryRes.status}`];
   }
@@ -231,6 +265,45 @@ async function verifyHttpEndpoint(baseUrl, expected) {
   return [];
 }
 
+export async function verifyHttpEndpointWithRetries(baseUrl, expected, options = {}) {
+  const maxAttempts = options.maxAttempts ?? 12;
+  const retryDelayMs = options.retryDelayMs ?? 5000;
+  const requestTimeoutMs = options.requestTimeoutMs ?? 10000;
+  const maxWaitMs = options.maxWaitMs ?? 90000;
+
+  const startedAt = Date.now();
+  let lastErrors = [];
+  let attempts = 0;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    attempts = attempt;
+    const elapsed = Date.now() - startedAt;
+    if (attempt > 1 && elapsed >= maxWaitMs) {
+      lastErrors = [`Verification exceeded overall timeout (${maxWaitMs}ms). Last error: ${lastErrors.join("; ")}`];
+      break;
+    }
+
+    const remainingMs = Math.max(100, maxWaitMs - (Date.now() - startedAt));
+    const effectiveTimeoutMs = Math.min(requestTimeoutMs, remainingMs);
+    lastErrors = await verifyHttpEndpoint(baseUrl, expected, { requestTimeoutMs: effectiveTimeoutMs });
+    if (lastErrors.length === 0) {
+      return { ok: true, attempts, elapsedMs: Date.now() - startedAt, errors: [] };
+    }
+
+    if (attempt < maxAttempts) {
+      const remainingAfterAttempt = maxWaitMs - (Date.now() - startedAt);
+      if (remainingAfterAttempt <= 0) {
+        lastErrors = [`Verification exceeded overall timeout (${maxWaitMs}ms). Last error: ${lastErrors.join("; ")}`];
+        break;
+      }
+      const sleepMs = Math.min(retryDelayMs, remainingAfterAttempt);
+      await new Promise((resolve) => setTimeout(resolve, sleepMs));
+    }
+  }
+
+  return { ok: false, attempts, elapsedMs: Date.now() - startedAt, errors: lastErrors };
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.tag || !args.commit || (!args.artifactDir && !args.httpBaseUrl)) {
@@ -241,9 +314,20 @@ async function main() {
   }
 
   const expected = { tag: args.tag, commit: args.commit };
-  const errors = args.artifactDir
-    ? verifyArtifactDir(args.artifactDir, expected)
-    : await verifyHttpEndpoint(args.httpBaseUrl, expected);
+  let errors;
+  if (args.artifactDir) {
+    errors = verifyArtifactDir(args.artifactDir, expected);
+  } else if (args.maxAttempts || args.retryDelayMs || args.requestTimeoutMs || args.maxWaitMs) {
+    const result = await verifyHttpEndpointWithRetries(args.httpBaseUrl, expected, {
+      maxAttempts: args.maxAttempts ?? 1,
+      retryDelayMs: args.retryDelayMs ?? 1000,
+      requestTimeoutMs: args.requestTimeoutMs ?? 10000,
+      maxWaitMs: args.maxWaitMs ?? 30000,
+    });
+    errors = result.errors;
+  } else {
+    errors = await verifyHttpEndpoint(args.httpBaseUrl, expected);
+  }
 
   if (errors.length > 0) {
     for (const err of errors) {
@@ -255,7 +339,9 @@ async function main() {
   console.log(`Verified build identity (tag=${expected.tag}, commit=${expected.commit}).`);
 }
 
-main().catch((err) => {
-  console.error(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
+}
