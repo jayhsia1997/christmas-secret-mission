@@ -21,7 +21,9 @@ const WIF_PROVIDER_RE = /^projects\/[0-9]+\/locations\/global\/workloadIdentityP
 const SERVICE_ACCOUNT_RE = /^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/;
 
 function parseArgs(argv) {
-  const args = {};
+  const args = {
+    rollback: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--repo-dir") {
@@ -32,6 +34,8 @@ function parseArgs(argv) {
       args.tag = argv[++i];
     } else if (token === "--commit") {
       args.commit = argv[++i];
+    } else if (token === "--rollback") {
+      args.rollback = true;
     } else {
       throw new Error(`Unknown argument: ${token}`);
     }
@@ -228,30 +232,32 @@ function main() {
     errors.push("GCP_SERVICE_ACCOUNT must be a valid *.iam.gserviceaccount.com email address.");
   }
 
-  const viteValues = {};
-  for (const key of REQUIRED_VITE_VARS) {
-    viteValues[key] = requireEnv(env, key, errors);
-  }
+  if (!args.rollback) {
+    const viteValues = {};
+    for (const key of REQUIRED_VITE_VARS) {
+      viteValues[key] = requireEnv(env, key, errors);
+    }
 
-  if (projectId && viteValues.VITE_FIREBASE_PROJECT_ID && viteValues.VITE_FIREBASE_PROJECT_ID !== projectId) {
-    errors.push("Conflicting project configuration: VITE_FIREBASE_PROJECT_ID must equal FIREBASE_PROJECT_ID.");
-  }
+    if (projectId && viteValues.VITE_FIREBASE_PROJECT_ID && viteValues.VITE_FIREBASE_PROJECT_ID !== projectId) {
+      errors.push("Conflicting project configuration: VITE_FIREBASE_PROJECT_ID must equal FIREBASE_PROJECT_ID.");
+    }
 
-  if (
-    viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID &&
-    viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID !== EXPECTED_DATABASE_ID
-  ) {
-    errors.push(`VITE_FIREBASE_FIRESTORE_DATABASE_ID must be "${EXPECTED_DATABASE_ID}".`);
-  }
+    if (
+      viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID &&
+      viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID !== EXPECTED_DATABASE_ID
+    ) {
+      errors.push(`VITE_FIREBASE_FIRESTORE_DATABASE_ID must be "${EXPECTED_DATABASE_ID}".`);
+    }
 
-  if (
-    databaseId &&
-    viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID &&
-    viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID !== databaseId
-  ) {
-    errors.push(
-      "Conflicting database configuration: VITE_FIREBASE_FIRESTORE_DATABASE_ID must equal FIREBASE_FIRESTORE_DATABASE_ID."
-    );
+    if (
+      databaseId &&
+      viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID &&
+      viteValues.VITE_FIREBASE_FIRESTORE_DATABASE_ID !== databaseId
+    ) {
+      errors.push(
+        "Conflicting database configuration: VITE_FIREBASE_FIRESTORE_DATABASE_ID must equal FIREBASE_FIRESTORE_DATABASE_ID."
+      );
+    }
   }
 
   if (env.FIREBASE_TOKEN?.trim()) {

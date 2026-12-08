@@ -1,6 +1,6 @@
 # Release Candidate Validation and Production Deployment Pipeline
 
-> **Current status (Slice 3 / Issue #82):** Candidate validation (`release-candidate.sh`), serialized forward deployment (`deploy-release.sh`), and automatic failure recovery (`recover-release.mjs`) are implemented and verified against a deterministic fake cloud boundary. **Unattended production publishing remains disabled by default** via the explicit activation control (`ENABLE_PRODUCTION_TAG_DEPLOY` / `RELEASE_DEPLOY_ENABLED=true`) pending manual rollback (Issue #83) and human-supervised live acceptance (Issue #85). Candidate validation runs on pushed tags without mutating production.
+> **Current status (Slice 4 / Issue #83):** Candidate validation (`release-candidate.sh`), serialized forward deployment (`deploy-release.sh`), automatic failure recovery (`recover-release.mjs`), and on-demand manual rollback (`rollback-release.sh` / `.github/workflows/rollback-production.yml`) are implemented and verified against a deterministic fake cloud boundary. **Production publishing and manual rollback remain disabled by default** via explicit activation controls (`ENABLE_PRODUCTION_TAG_DEPLOY` / `RELEASE_DEPLOY_ENABLED=true` and `ENABLE_PRODUCTION_ROLLBACK` / `RELEASE_ROLLBACK_ENABLED=true`) pending human-supervised cloud setup and live acceptance (Issue #85). Candidate validation runs on pushed tags without mutating production.
 
 ## Tag Policy & Immutability
 
@@ -41,6 +41,7 @@ All production target identifiers, public Firebase Web configuration, and OIDC i
 | `RELEASE_METADATA_BUCKET`             | Env var          | Valid non-placeholder GCS bucket name (separate from Firestore Game data)           | **Never**                |
 | `RELEASE_METADATA_PREFIX`             | Env var (opt.)   | Object prefix in `RELEASE_METADATA_BUCKET` (default: `release-state`)               | **Never**                |
 | `ENABLE_PRODUCTION_TAG_DEPLOY`        | Env var          | Explicit activation control (`true` to enable `deploy-production`; unset = off)     | **Never**                |
+| `ENABLE_PRODUCTION_ROLLBACK`          | Env var          | Explicit activation control (`true` to enable `rollback-production`; unset = off)   | **Never**                |
 
 - Legacy `FIREBASE_TOKEN` is explicitly prohibited.
 - During `RELEASE_BUILD=1`, Vite disables local `.env` / `.env.local` fallback (`envDir: "src/fixtures"`) so builds cannot silently inherit local developer values.
@@ -122,7 +123,7 @@ Configure the Google Cloud Workload Identity Provider with strict attribute cond
 - **Attribute condition:** Restrict trust to this repository, the `production` GitHub environment, and the authorized release/rollback workflows, e.g.:
   - `assertion.repository == '<owner>/<repo>'`
   - `assertion.environment == 'production'`
-  - `assertion.job_workflow_ref.startsWith('<owner>/<repo>/.github/workflows/release-candidate.yml@')` (extend to include the manual rollback workflow in Issue #83)
+  - `assertion.job_workflow_ref.startsWith('<owner>/<repo>/.github/workflows/release-candidate.yml@') || (assertion.job_workflow_ref == '<owner>/<repo>/.github/workflows/rollback-production.yml@refs/heads/main' && assertion.ref == 'refs/heads/main')`
 - **Long-lived keys prohibited:** Do not create JSON service account keys and do not set `FIREBASE_TOKEN`.
 
 ### 2. Restricted Service Account Permissions
@@ -198,10 +199,39 @@ When a run ends with `recovery_failed`, `recovery_unconfirmed`, `recovery_incomp
    - **Never delete Game data or Mission Bank data**, and do not delete Hosting versions or Rulesets listed in `protectedVersions`.
 4. **Reconcile durable metadata & lock:** Once live Hosting and Rules match `activeRelease` (or the intended post-bootstrap state), clear any stale active entry in `coordination.json` (if the runner was killed) and update `lastOperation.outcome` in `release-metadata.json` so subsequent releases can proceed.
 
+## Manual Rollback (Previous Successful Release)
+
+> [!WARNING]
+> **Manual rollback does NOT reverse Firestore data writes.** Game state, Scores, Submissions, Accusations, Activity Log entries, and Mission Bank data are never modified, deleted, or restored by rollback.
+
+### When to Use Manual Rollback
+
+- Use [`.github/workflows/rollback-production.yml`](../.github/workflows/rollback-production.yml) (**Actions → Rollback Production Release → Run workflow** on `main`) when a verified production release passes deployment checks but exhibits a **functional bug** after publication and you need to return both the Web App and named-database Firestore Rules (`xmas-secret-mission`) to the immediately preceding verified release.
+- **No arbitrary tag or branch picker:** The workflow accepts **no inputs** and enforces execution from the trusted default branch (`refs/heads/main`) against the configured `production` environment. It cannot be pointed at an arbitrary historical tag or untrusted code revision.
+- **Activation control:** Production rollback remains disabled by default until `ENABLE_PRODUCTION_ROLLBACK` is set to `true` in the `production` GitHub environment after cloud setup and live acceptance (Issue #85).
+
+### How Manual Rollback Executes
+
+1. **Exclusive FIFO serialization:** Acquires the same GCS coordination lock (`coordination.json`) shared with forward deployment and automatic recovery. A queued rollback never overlaps or interrupts an active deployment or recovery, and always revalidates durable metadata and live cloud state after acquiring exclusive access.
+2. **Target resolution & retention check (before mutation):** Reads `previousSuccessfulRelease` from `release-metadata.json` (failed deployment attempts never enter `previousSuccessfulRelease` or `releaseHistory`). Verifies live Hosting and Rules match `activeRelease` (stopping on drift) and verifies that both the target Hosting version (`status == FINALIZED`) and target Ruleset still exist in Firebase. If either retained version is missing or expired, rollback **stops before mutation** and never silently substitutes an older release.
+3. **Baseline capture & compatibility-preserving restore:** Captures the current live Hosting and Rules versions as the pre-rollback baseline, then restores **Firebase Hosting FIRST** to the exact `previousSuccessfulRelease.hostingVersion` (without rebuilding or relabeling the bundle) and **Firestore Rules SECOND** to the exact `previousSuccessfulRelease.rulesetName`.
+4. **Post-rollback verification:** Independently verifies the live Hosting version reference, live Firestore Rules ruleset reference, and public build identity (`PRODUCTION_URL/release-identity.json` matching the restored release's original `tag` and `commit`).
+5. **Active-release & history semantics:**
+   - Rollback is exempt from ordinary forward-version comparison and does not append a fake new forward release to `releaseHistory` or mutate `knownTags`.
+   - Once verified, `activeRelease` is updated to the restored release (recording `restoredAt` and `restoredByOperationId`) and `previousSuccessfulRelease` moves to the verified release immediately preceding it in `releaseHistory` (or `null` if none, preventing bounce-back into the rolled-back release).
+   - Subsequent ordinary forward deployments compare strictly against the **actual verified `activeRelease.tag`** (e.g., after rolling back `1.2.0 → 1.1.0`, a forward fix `1.1.1` or `1.2.1` is eligible and will record `1.1.0` as its `previousSuccessfulRelease`).
+
+### Propagation Limits & Failed-Recovery Handling
+
+- **Rules propagation is not instantaneous:** As with forward deployment, restoring Hosting and Rules is not an atomic transaction, and open browser tabs may take time to reload the restored Web App.
+- **If rollback itself fails:** `rollback-release.mjs` automatically invokes `recover-release.mjs` in compatibility-preserving reverse order (**Firestore Rules FIRST**, then **Firebase Hosting SECOND**) to restore the captured pre-rollback baseline. Even if automatic recovery succeeds (`failed_recovered`), the rollback workflow exits non-zero and leaves `activeRelease`, `previousSuccessfulRelease`, and `releaseHistory` untouched.
+- **If recovery during rollback fails or is unconfirmed (`recovery_failed` / `recovery_unconfirmed`):** Durable evidence is preserved in `operations/<operationId>.json` and `release-metadata.json`, and subsequent deploys and rollbacks stop until an operator follows the Manual Takeover & Reconciliation Steps above.
+
 ## Running Tests Locally
 
 ```bash
 ./scripts/release-candidate.test.sh
 ./scripts/release-deploy.test.sh
 ./scripts/release-recovery.test.sh
+./scripts/release-rollback.test.sh
 ```

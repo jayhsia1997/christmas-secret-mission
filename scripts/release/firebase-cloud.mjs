@@ -514,9 +514,82 @@ export function createFirebaseCloudClient({
     };
   }
 
+  async function getRuleset({ rulesetName }) {
+    if (!rulesetName) {
+      return {
+        ok: true,
+        exists: false,
+        rulesetName: null,
+      };
+    }
+    const normalizedName = rulesetName.replace(/^\/+/, "");
+    const url = `${normalizedRulesBase}/v1/${normalizedName}`;
+    const res = await requestJson(url, { method: "GET" });
+    if (!res.ok) {
+      if (res.httpStatus === 404) {
+        return {
+          ok: true,
+          exists: false,
+          rulesetName,
+        };
+      }
+      return {
+        ok: false,
+        outcome: res.outcome,
+        httpStatus: res.httpStatus,
+        rulesetName,
+        error: `Failed to inspect retained Firestore ruleset ${rulesetName}: ${res.error}`,
+      };
+    }
+    return {
+      ok: true,
+      exists: Boolean(res.data?.name),
+      rulesetName: res.data?.name ?? rulesetName,
+    };
+  }
+
+  async function getHostingVersion({ versionName }) {
+    if (!versionName) {
+      return {
+        ok: true,
+        exists: false,
+        status: null,
+        versionName: null,
+      };
+    }
+    const normalizedName = versionName.replace(/^\/+/, "");
+    const url = `${normalizedHostingBase}/v1beta1/${normalizedName}`;
+    const res = await requestJson(url, { method: "GET" });
+    if (!res.ok) {
+      if (res.httpStatus === 404) {
+        return {
+          ok: true,
+          exists: false,
+          status: null,
+          versionName,
+        };
+      }
+      return {
+        ok: false,
+        outcome: res.outcome,
+        httpStatus: res.httpStatus,
+        versionName,
+        error: `Failed to inspect retained Hosting version ${versionName}: ${res.error}`,
+      };
+    }
+    return {
+      ok: true,
+      exists: Boolean(res.data?.name),
+      status: res.data?.status ?? null,
+      versionName: res.data?.name ?? versionName,
+    };
+  }
+
   return {
     getLiveRulesRelease,
     getLiveHostingRelease,
+    getRuleset,
+    getHostingVersion,
     deployNamedDatabaseRules,
     deployHostingArtifact,
     restoreNamedDatabaseRules,

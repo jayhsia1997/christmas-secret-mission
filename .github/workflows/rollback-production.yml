@@ -1,0 +1,102 @@
+name: Rollback Production Release
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rollback-production:
+    name: Restore previous successful production release
+    # Runs only from trusted default branch workflow code; accepts no arbitrary tag,
+    # commit, or version inputs. Do not add GitHub `concurrency:` here because it
+    # silently replaces pending queued runs; rollback-release.sh shares the FIFO
+    # exclusive coordination lock in GCS with forward deployment and recovery.
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify trusted default-branch workflow context
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
+            echo "ERROR: Manual rollback may only run via workflow_dispatch (got '${GITHUB_EVENT_NAME}')." >&2
+            exit 1
+          fi
+          expected_ref="refs/heads/${{ github.event.repository.default_branch }}"
+          if [[ "${GITHUB_REF}" != "${expected_ref}" ]]; then
+            echo "ERROR: Manual rollback must run from trusted default branch '${expected_ref}' (got '${GITHUB_REF}')." >&2
+            exit 1
+          fi
+
+      - name: Check production rollback activation control
+        id: activation
+        env:
+          ENABLE_PRODUCTION_ROLLBACK: ${{ vars.ENABLE_PRODUCTION_ROLLBACK }}
+        run: |
+          if [[ "${ENABLE_PRODUCTION_ROLLBACK}" == "true" ]]; then
+            echo "enabled=true" >>"${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >>"${GITHUB_OUTPUT}"
+            echo "Production rollback is disabled (ENABLE_PRODUCTION_ROLLBACK != 'true'). No OIDC credentials were requested and no cloud resources were mutated."
+            {
+              echo "## Production Manual Rollback Skipped (Disabled by Activation Control)"
+              echo ""
+              echo "- **Workflow Ref**: \`${GITHUB_REF}\`"
+              echo "- **Status**: \`ENABLE_PRODUCTION_ROLLBACK\` is not \`true\`, so no OIDC credentials were requested and no cloud resources were mutated."
+              echo "- **Next Step**: Keep automatic production activation disabled until cloud setup and live acceptance (#85) are complete."
+            } >>"${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Checkout trusted default-branch workflow code
+        if: steps.activation.outputs.enabled == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Load pinned toolchain versions
+        if: steps.activation.outputs.enabled == 'true'
+        id: toolchain
+        run: |
+          source scripts/release/toolchain.env
+          echo "node_version=${NODE_VERSION}" >>"${GITHUB_OUTPUT}"
+
+      - if: steps.activation.outputs.enabled == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ steps.toolchain.outputs.node_version }}
+
+      - name: Authenticate to Google Cloud via OIDC (Workload Identity Federation)
+        if: steps.activation.outputs.enabled == 'true'
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+
+      - name: Restore previous successful Hosting and Rules pair
+        if: steps.activation.outputs.enabled == 'true'
+        env:
+          RELEASE_ROLLBACK_ENABLED: ${{ vars.ENABLE_PRODUCTION_ROLLBACK }}
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          RELEASE_METADATA_BUCKET: ${{ vars.RELEASE_METADATA_BUCKET }}
+          RELEASE_METADATA_PREFIX: ${{ vars.RELEASE_METADATA_PREFIX || 'release-state' }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_HOSTING_SITE: ${{ vars.FIREBASE_HOSTING_SITE }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          FIREBASE_FIRESTORE_DATABASE_ID: ${{ vars.FIREBASE_FIRESTORE_DATABASE_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          ./scripts/release/rollback-release.sh \
+            --repo-dir "." \
+            --summary-file "${GITHUB_STEP_SUMMARY}"

@@ -163,6 +163,25 @@ const server = http.createServer(async (req, res) => {
           name: `projects/${payload.liveRules.projectId}/releases/${payload.liveRules.releaseId}`,
           rulesetName: payload.liveRules.rulesetName,
         });
+        if (payload.liveRules.rulesetName && !payload.liveRules.omitRuleset) {
+          state.rulesets.set(payload.liveRules.rulesetName, {
+            name: payload.liveRules.rulesetName,
+            source: { files: [{ name: "firestore.rules", content: "// seeded" }] },
+          });
+        }
+      }
+      if (payload.deleteRuleset) {
+        state.rulesets.delete(payload.deleteRuleset);
+      }
+      if (payload.deleteHostingVersion) {
+        state.hostingVersions.delete(payload.deleteHostingVersion);
+      }
+      if (payload.setHostingVersionStatus) {
+        const { versionName, status } = payload.setHostingVersionStatus;
+        const ver = state.hostingVersions.get(versionName);
+        if (ver) {
+          ver.status = status;
+        }
       }
       if (payload.liveHosting) {
         const { siteId, versionName, releaseName, files } = payload.liveHosting;
@@ -277,6 +296,24 @@ const server = http.createServer(async (req, res) => {
     }
 
     // --- Firebase Rules REST API ---
+    const rulesetGetMatch = pathname.match(/^\/v1\/(projects\/[^/]+\/rulesets\/[^/]+)$/);
+    if (rulesetGetMatch && method === "GET") {
+      if (!checkAuth(req, res)) {
+        return;
+      }
+      const rulesetName = decodeURIComponent(rulesetGetMatch[1]);
+      if (shouldTriggerFault(state.faults.rulesetGetFail, { targetValue: rulesetName })) {
+        return sendJson(res, state.faults.rulesetGetFail.status || 503, {
+          error: { message: state.faults.rulesetGetFail.message || "Injected ruleset GET error" },
+        });
+      }
+      const rec = state.rulesets.get(rulesetName);
+      if (!rec) {
+        return sendJson(res, 404, { error: { message: `Ruleset not found: ${rulesetName}` } });
+      }
+      return sendJson(res, 200, rec);
+    }
+
     const rulesetCreateMatch = pathname.match(/^\/v1\/projects\/([^/]+)\/rulesets$/);
     if (rulesetCreateMatch && method === "POST") {
       if (!checkAuth(req, res)) {
@@ -455,12 +492,28 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
-    const finalizeMatch = pathname.match(/^\/v1beta1\/(sites\/[^/]+\/versions\/[^/]+)$/);
-    if (finalizeMatch && method === "PATCH") {
+    const hostingVersionMatch = pathname.match(/^\/v1beta1\/(sites\/[^/]+\/versions\/[^/]+)$/);
+    if (hostingVersionMatch && method === "GET") {
       if (!checkAuth(req, res)) {
         return;
       }
-      const versionName = decodeURIComponent(finalizeMatch[1]);
+      const versionName = decodeURIComponent(hostingVersionMatch[1]);
+      if (shouldTriggerFault(state.faults.hostingVersionGetFail, { targetValue: versionName })) {
+        return sendJson(res, state.faults.hostingVersionGetFail.status || 503, {
+          error: { message: state.faults.hostingVersionGetFail.message || "Injected hosting version GET error" },
+        });
+      }
+      const version = state.hostingVersions.get(versionName);
+      if (!version) {
+        return sendJson(res, 404, { error: { message: `Version not found: ${versionName}` } });
+      }
+      return sendJson(res, 200, { name: version.name, status: version.status });
+    }
+    if (hostingVersionMatch && method === "PATCH") {
+      if (!checkAuth(req, res)) {
+        return;
+      }
+      const versionName = decodeURIComponent(hostingVersionMatch[1]);
       const version = state.hostingVersions.get(versionName);
       if (!version) {
         return sendJson(res, 404, { error: { message: "Version not found" } });
