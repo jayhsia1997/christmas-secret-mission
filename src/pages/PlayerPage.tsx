@@ -243,7 +243,13 @@ export function PlayerPage() {
   return (
     <section className="page player-flow mx-auto w-full max-w-md">
       {state.status === "inReveal" ? (
-        <PlayerRevealView missions={revealMissions} players={state.players} gameCode={state.game.gameCode} />
+        <PlayerRevealView
+          gameId={state.game.id}
+          missions={revealMissions}
+          players={state.players}
+          gameCode={state.game.gameCode}
+          selfPlayerId={state.self.id}
+        />
       ) : null}
 
       {state.status === "inResults" ? (

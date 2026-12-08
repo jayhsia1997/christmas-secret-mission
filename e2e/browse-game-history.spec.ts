@@ -35,7 +35,25 @@ test("Host can browse Archived and Cancelled Game History read-only and return t
   await expect(main.getByText("Gingerbread House").first()).toBeVisible();
   await expect(main.getByText("Cinnamon Candle").first()).toBeVisible();
   await expect(main.getByRole("heading", { level: 2, name: /All Missions/ })).toBeVisible();
-  await expect(main.getByText("Voided", { exact: true })).toBeVisible();
+
+  // Host Archived Results defaults to first-ranked Player (Clara Lin) in leaderboard order.
+  const missionTabs = main.getByRole("tablist", { name: "Revealed Missions by Player" });
+  const tabs = missionTabs.getByRole("tab");
+  await expect(tabs).toHaveCount(3);
+  await expect(tabs.nth(0)).toHaveText("Clara Lin");
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.nth(1)).toHaveText("Leo Wu");
+  await expect(tabs.nth(2)).toHaveText("Zoe Chen");
+  const missionPanel = main.getByRole("tabpanel");
+  await expect(missionPanel).toContainText("hand you a drink or snack");
+  await expect(missionPanel).not.toContainText("spontaneous toast");
+
+  // Switching to Zoe Chen shows her voided Hard Mission and hides Clara's Missions.
+  await missionTabs.getByRole("tab", { name: "Zoe Chen" }).click();
+  await expect(missionTabs.getByRole("tab", { name: "Zoe Chen" })).toHaveAttribute("aria-selected", "true");
+  await expect(missionPanel.getByText("Voided", { exact: true })).toBeVisible();
+  await expect(missionPanel).not.toContainText("hand you a drink or snack");
+
   await expect(main.getByRole("heading", { level: 2, name: "Activity Log" })).toBeVisible();
 
   // No editable gameplay controls appear on archived records.

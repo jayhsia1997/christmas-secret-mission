@@ -947,6 +947,63 @@ export class FixtureBackend {
     });
   }
 
+  /** One-click 10-Player Reveal scenario (every Player has 3 Missions) to test scrollable Player tabs. */
+  jumpToTenPlayerReveal() {
+    const fresh = seedFixtureState();
+    const tenPlayers: Player[] = [
+      seatOf({ uid: "ten-ruby", nickname: "Ruby Lin", avatarId: "reindeer" }, 55),
+      seatOf({ uid: "ten-clara", nickname: "Clara Lin", avatarId: "mrs-claus" }, 45),
+      seatOf({ uid: "ten-noel", nickname: "Noel Wang", avatarId: "elf" }, 40),
+      seatOf({ uid: "ten-holly", nickname: "Holly Lee", avatarId: "penguin" }, 35),
+      seatOf({ uid: fresh.uid, nickname: "Kevin Wu", avatarId: "santa" }, 30),
+      seatOf({ uid: "ten-mia", nickname: "Mia Chen", avatarId: "star" }, 30),
+      seatOf({ uid: "ten-bartholomew", nickname: "Bartholomew Winterberry", avatarId: "polar-bear" }, 20),
+      seatOf({ uid: "ten-ivy", nickname: "Ivy Kuo", avatarId: "fox" }, 15),
+      seatOf({ uid: "ten-nick", nickname: "Nick Lin", avatarId: "gingerbread" }, 10),
+      seatOf({ uid: "ten-eric", nickname: "Eric Tsai", avatarId: "snowman" }, 0),
+    ];
+
+    const templateSets = [
+      SELF_MISSION_TEMPLATES,
+      OTHER_MISSION_TEMPLATES,
+      HOST_EXTRA_MISSION_TEMPLATES.slice(0, 3),
+      HOST_EXTRA_MISSION_TEMPLATES.slice(3, 6),
+    ];
+    const missions = tenPlayers.flatMap((player, index) =>
+      assignTemplates(player, templateSets[index % templateSets.length]).map((mission) =>
+        (player.uid === fresh.uid || player.uid === "ten-eric") && mission.difficulty === "Hard"
+          ? { ...mission, voided: true }
+          : mission
+      )
+    );
+
+    const prizes = [
+      { rank: 1 as const, name: "Winterberry Mug", description: "Limited holiday edition" },
+      { rank: 2 as const, name: "Evergreen Candle", description: "Pine & cedar scent" },
+      { rank: 3 as const, name: "Hot Cocoa Tin", description: "Dark chocolate blend" },
+    ];
+
+    this.held = [];
+    this.update({
+      ...fresh,
+      hostAuthState: "signedIn",
+      hostActiveGameId: FIXTURE_LOBBY_GAME_ID,
+      games: fresh.games.map((game) =>
+        game.id === FIXTURE_LOBBY_GAME_ID
+          ? {
+              ...game,
+              phase: "Reveal",
+              prizes,
+              startedAtMs: Date.now() - 20 * 60 * 1000,
+              closedAtMs: null,
+            }
+          : game
+      ),
+      players: { ...fresh.players, [FIXTURE_LOBBY_GAME_ID]: tenPlayers },
+      missions: { ...fresh.missions, [FIXTURE_LOBBY_GAME_ID]: missions },
+    });
+  }
+
   /** Point the signed-in Host at no active Game so they can create one from scratch. */
   jumpToHostCreate() {
     this.held = [];

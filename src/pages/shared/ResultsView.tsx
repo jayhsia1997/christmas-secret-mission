@@ -95,8 +95,10 @@ export function ResultsView({
 
         {missions ? (
           <RevealMissionList
+            gameId={game.id}
             missions={missions}
-            playersById={playersById}
+            players={players}
+            selfPlayerId={selfPlayerId}
             title={t("results.missionsTitle", { count: missions.length })}
             playersCountLabel={t("results.playersCount", { count: players.length })}
             loadingLabel={t("results.missionsLoading")}
