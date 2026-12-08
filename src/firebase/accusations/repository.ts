@@ -157,9 +157,20 @@ export async function createPlayerAccusation(
 
   try {
     return await finalizeSuccessfulAccusation(db, game, pending);
-  } catch {
+  } catch (error) {
+    if (!isAccusationCatchRejectedError(error)) {
+      throw error;
+    }
     return await finalizeFailedAccusation(db, game, pending);
   }
+}
+
+function isAccusationCatchRejectedError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return false;
+  }
+  const code = (error as { code?: unknown }).code;
+  return code === "permission-denied" || code === "not-found";
 }
 
 async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: Accusation): Promise<Accusation> {
@@ -179,6 +190,7 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
       throw new Error("Accuser does not exist");
     }
     const liveAccuser = fromPlayerDocument(accuserSnap.id, accuserSnap.data() as PlayerDocument);
+    const catalogSnap = await tx.get(catalogRef(db, game.id, existing.missionId));
 
     // Do not read the holder map. Assume a correct catch; rules reject if wrong.
     const assumedHeld: GameMission = {
@@ -219,7 +231,6 @@ async function finalizeSuccessfulAccusation(db: Firestore, game: Game, pending: 
       score: liveAccuser.score + liveGame.accusationSuccessPoints,
     });
     tx.update(playerMissionRef(db, game.id, existing.accusedPlayerId, existing.missionId), { voided: true });
-    const catalogSnap = await tx.get(catalogRef(db, game.id, existing.missionId));
     if (catalogSnap.exists() && (catalogSnap.data() as CatalogDocument).closed !== true) {
       tx.update(catalogRef(db, game.id, existing.missionId), { closed: true });
     }
