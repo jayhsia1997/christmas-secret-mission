@@ -2,9 +2,9 @@ import type { HostLiveGateway, PlayerJoinGateway, PlayerPlayGateway, Unsubscribe
 import { activityLogEntriesFor } from "../domain/game/activityLogEntriesFor";
 import { applyAccusationCommand } from "../domain/game/applyAccusationCommand";
 import { applyCommand } from "../domain/game/applyCommand";
-import { applyReassignCommand } from "../domain/game/applyReassignCommand";
 import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
+import { applyReassignCommand } from "../domain/game/applyReassignCommand";
 import { applyRevealResultsCommand } from "../domain/game/applyRevealResultsCommand";
 import { applySubmissionCommand } from "../domain/game/applySubmissionCommand";
 import { canDeleteHistoryGame, selectHistoryGames } from "../domain/game/historyGames";
