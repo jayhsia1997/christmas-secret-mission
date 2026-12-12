@@ -35,6 +35,7 @@ export function usePlayerPlay(gameId: string | null, player: Player | null, opti
   });
   const [submittingMissionId, setSubmittingMissionId] = useState<string | null>(null);
   const [accusationsBusy, setAccusationsBusy] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   useEffect(() => {
     if (!catalogEnabled || !gameId || !playerPlay) {
@@ -102,6 +103,36 @@ export function usePlayerPlay(gameId: string | null, player: Player | null, opti
     [playerPlay]
   );
 
+  const confirmMissions = useCallback(
+    async (game: Game, activePlayer: Player) => {
+      if (!playerPlay) {
+        throw new Error("Firebase is not configured");
+      }
+      setConfirmBusy(true);
+      try {
+        return await playerPlay.confirmMissions(game, activePlayer);
+      } finally {
+        setConfirmBusy(false);
+      }
+    },
+    [playerPlay]
+  );
+
+  const revokeConfirmMissions = useCallback(
+    async (game: Game, activePlayer: Player) => {
+      if (!playerPlay) {
+        throw new Error("Firebase is not configured");
+      }
+      setConfirmBusy(true);
+      try {
+        return await playerPlay.revokeConfirmMissions(game, activePlayer);
+      } finally {
+        setConfirmBusy(false);
+      }
+    },
+    [playerPlay]
+  );
+
   const active = Boolean(gameId && playerId);
   return {
     catalog: active && catalogState.scope === catalogScope ? catalogState.items : EMPTY_CATALOG,
@@ -111,7 +142,10 @@ export function usePlayerPlay(gameId: string | null, player: Player | null, opti
     submittingMissionId,
     submissionsBusy: submittingMissionId !== null,
     accusationsBusy,
+    confirmBusy,
     createSubmission,
     createAccusation,
+    confirmMissions,
+    revokeConfirmMissions,
   };
 }

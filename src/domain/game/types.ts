@@ -65,6 +65,8 @@ export type Player = {
   nickname: string;
   avatarId: string;
   score: number;
+  /** True after Confirm Missions during Mission Check; cleared by revoke. */
+  missionsConfirmed: boolean;
 };
 
 export type SubmissionStatus = "pending" | "approved" | "rejected";
@@ -179,7 +181,23 @@ export type ClaimPlayerSeatCommand = {
   uid: string;
 };
 
-export type PlayerCommand = JoinPlayerCommand | KickPlayerCommand | ReissuePlayerAccessCommand | ClaimPlayerSeatCommand;
+export type ConfirmMissionsCommand = {
+  type: "ConfirmMissions";
+  playerId: string;
+};
+
+export type RevokeConfirmMissionsCommand = {
+  type: "RevokeConfirmMissions";
+  playerId: string;
+};
+
+export type PlayerCommand =
+  | JoinPlayerCommand
+  | KickPlayerCommand
+  | ReissuePlayerAccessCommand
+  | ClaimPlayerSeatCommand
+  | ConfirmMissionsCommand
+  | RevokeConfirmMissionsCommand;
 
 export type CreateSubmissionCommand = {
   type: "CreateSubmission";
@@ -389,7 +407,9 @@ export type ActivityLogAction =
   | { type: "ResumeGame" }
   | { type: "EndInProgress" }
   | { type: "AssignMissions" }
-  | { type: "StartInProgress" }
+  | { type: "ConfirmMissions"; playerId: string; nickname: string }
+  | { type: "RevokeConfirmMissions"; playerId: string; nickname: string }
+  | { type: "StartInProgress"; unconfirmedNicknames: string[] }
   | { type: "ArchiveGame" }
   | { type: "CancelGame" };
 
@@ -399,6 +419,8 @@ export type ActivityLogKind =
   | "playerAccessReissued"
   | "playerSeatClaimed"
   | "missionsAssigned"
+  | "missionsConfirmed"
+  | "missionsConfirmRevoked"
   | "inProgressStarted"
   | "submissionCreated"
   | "submissionApproved"
@@ -427,4 +449,11 @@ export type ActivityLogEntry = {
   missionId?: string;
   scoreDelta?: number;
   scoreCause?: ActivityLogScoreCause;
+  /** Nicknames of Players who had not Confirm Missions when In Progress started; empty when all confirmed. */
+  unconfirmedNicknames?: string[];
 };
+
+/** Players who have not Confirm Missions (Host warning + start Activity Log detail). */
+export function unconfirmedPlayers(players: Player[]): Player[] {
+  return players.filter((player) => !player.missionsConfirmed);
+}

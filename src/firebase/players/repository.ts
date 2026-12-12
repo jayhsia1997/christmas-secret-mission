@@ -262,3 +262,47 @@ export async function reissuePlayerAccess(db: Firestore, game: Game, playerId: s
   await batch.commit();
   return result.players;
 }
+
+export async function confirmPlayerMissions(db: Firestore, game: Game, player: Player): Promise<Player> {
+  const players = await listPlayers(db, game.id);
+  const result = applyPlayerCommand({ game, players }, { type: "ConfirmMissions", playerId: player.id });
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  const updated = result.players.find((seat) => seat.id === player.id);
+  if (!updated) {
+    throw new Error("Player does not exist");
+  }
+
+  const batch = writeBatch(db);
+  batch.update(playerRef(db, game.id, player.id), { missionsConfirmed: true });
+  appendActivityLogAction(batch, db, game.id, {
+    type: "ConfirmMissions",
+    playerId: updated.id,
+    nickname: updated.nickname,
+  });
+  await batch.commit();
+  return updated;
+}
+
+export async function revokePlayerConfirmMissions(db: Firestore, game: Game, player: Player): Promise<Player> {
+  const players = await listPlayers(db, game.id);
+  const result = applyPlayerCommand({ game, players }, { type: "RevokeConfirmMissions", playerId: player.id });
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  const updated = result.players.find((seat) => seat.id === player.id);
+  if (!updated) {
+    throw new Error("Player does not exist");
+  }
+
+  const batch = writeBatch(db);
+  batch.update(playerRef(db, game.id, player.id), { missionsConfirmed: false });
+  appendActivityLogAction(batch, db, game.id, {
+    type: "RevokeConfirmMissions",
+    playerId: updated.id,
+    nickname: updated.nickname,
+  });
+  await batch.commit();
+  return updated;
+}

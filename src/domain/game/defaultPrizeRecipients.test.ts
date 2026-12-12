@@ -9,6 +9,7 @@ function player(id: string, score: number, nickname = id): Player {
     nickname,
     avatarId: "holly",
     score,
+    missionsConfirmed: false,
   };
 }
 

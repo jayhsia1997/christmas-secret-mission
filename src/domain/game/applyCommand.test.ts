@@ -40,6 +40,7 @@ function player(id: string): Player {
     nickname: id,
     avatarId: "holly",
     score: 0,
+    missionsConfirmed: false,
   };
 }
 
@@ -295,6 +296,7 @@ describe("applyCommand", () => {
           nickname: "Alice",
           avatarId: "holly",
           score: 0,
+          missionsConfirmed: false,
         },
       ],
       missionBank: [],

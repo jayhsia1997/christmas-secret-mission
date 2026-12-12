@@ -10,6 +10,7 @@ import {
   subscribePlayerMissionItems,
 } from "../missions/repository";
 import { createPlayerSubmission, subscribeSubmissions } from "../submissions/repository";
+import { confirmPlayerMissions, revokePlayerConfirmMissions } from "./repository";
 
 export function createFirebasePlayerPlayGateway({ db }: FirebaseClients): PlayerPlayGateway {
   return {
@@ -65,5 +66,7 @@ export function createFirebasePlayerPlayGateway({ db }: FirebaseClients): Player
       subscribeAccusations(db, gameId, onAccusations, playerUid),
     createAccusation: (game, accuser, accused, catalogMission) =>
       createPlayerAccusation(db, game, { accuser, accused, catalogMission }),
+    confirmMissions: (game, player) => confirmPlayerMissions(db, game, player),
+    revokeConfirmMissions: (game, player) => revokePlayerConfirmMissions(db, game, player),
   };
 }
