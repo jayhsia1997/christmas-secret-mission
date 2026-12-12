@@ -33,16 +33,28 @@ The global bilingual seed set of Mission templates (from `docs/secret_mission_ch
 _Avoid_: Catalog (that is per-Game), CSV (the file is the source, not the runtime term)
 
 **Mission**:
-A secret text objective assigned to exactly one Player, copied from the Mission Bank into a Game. Each Player receives exactly three Missions: one Easy, one Medium, and one Hard. The same Mission text is never assigned to more than one Player in a Game. A successful Accusation against a Mission voids it: the holder cannot score it; the text stays listed on the Mission Catalog but the holder mapping stays secret until Reveal. A Mission that already has a `pending` or `approved` Submission, or is already voided, cannot be a successful Accusation catch. If the Host rejects a pending Submission and the Mission is not voided, it becomes open for Accusation again. UI shows `description_zh` or `description_en` by active locale.
+A secret text objective assigned to exactly one Player, copied from the Mission Bank into a Game. Each Player receives exactly three Missions: one Easy, one Medium, and one Hard. The same Mission text is never assigned to more than one Player in a Game. A successful Accusation against a Mission voids it: the holder cannot score it; the text stays listed on the Mission Catalog but other Players do not learn the holder until Reveal. The Host can see holder mappings on the Live Dashboard once Missions are assigned. A Mission that already has a `pending` or `approved` Submission, or is already voided, cannot be a successful Accusation catch. If the Host rejects a pending Submission and the Mission is not voided, it becomes open for Accusation again. UI shows `description_zh` or `description_en` by active locale.
 _Avoid_: Task, quest, challenge, objective
 
 **Mission Catalog**:
-The public list of all Mission texts in the Game (drawn from the Mission Bank at start). Everyone can read the texts; only assignment of holder remains secret until Reveal. Catalog entries carry a public `closed` signal when a Submission is pending or Host-approved, or when the Mission is voided (Players may infer a text is closed without learning the holder). Host rejection of a non-voided Mission clears `closed`. An Accusation names a Player plus one still-open text from this catalog; the Accuse Mission picker omits closed texts. Host Mission Catalog and Reveal still list all texts.
+The per-Game list of Mission texts currently in play (drawn from the Mission Bank on Assign Missions; updated by Reassign during Mission Check). The Host can read the Catalog and holders once Missions are assigned. Players cannot read the Catalog during Mission Check (they see only their own three Missions); from In Progress onward Players can read all Catalog texts but do not learn holders until Reveal. Catalog entries carry a public `closed` signal when a Submission is pending or Host-approved, or when the Mission is voided (Players may infer a text is closed without learning the holder). Host rejection of a non-voided Mission clears `closed`. An Accusation names a Player plus one still-open text from this catalog; the Accuse Mission picker omits closed texts. Host Mission Catalog and Reveal still list all texts.
 _Avoid_: Mission Bank (global seed), task list
 
 **Difficulty**:
 The tier of a Mission: Easy, Medium, or Hard.
 _Avoid_: Level, weight (unless discussing scoring math casually)
+
+**Assign Missions**:
+The Host action that leaves Lobby, assigns Missions, builds the Mission Catalog, and enters Mission Check. Roster must already be final: join and Kick happen only in Lobby.
+_Avoid_: Start Game (prefer Assign Missions when meaning leave Lobby into Mission Check), Review Mission, Deal Missions, Enter Mission Check
+
+**Confirm Missions**:
+A Player action during Mission Check that marks their three assigned Missions as acceptable. The Player may revoke that confirmation before In Progress (back to unconfirmed). When every Player has confirmed, the Host can start In Progress without an extra warning; the Host may still start earlier with an explicit warning that lists who has not confirmed (one start action, not a separate Force Start command). Cleared if the Host Reassigns any of that Player's Missions.
+_Avoid_: Accept deal, ready up (prefer Confirm Missions), approve (Host verifies Submissions), Force Start (not a separate domain command)
+
+**Reassign**:
+A Host-only action during Mission Check that replaces exactly one of a Player's Missions with a new text of the same Difficulty that is not already in the Mission Catalog. The replacement is drawn from the Mission Bank, including texts previously removed by an earlier Reassign in this Game, as long as they are not currently in the Catalog. The replaced text leaves the Catalog. Reassign clears that Player's Confirm Missions. Each Player may be the target of at most three successful Reassigns during Mission Check (across their three Missions combined). Not available after the Game leaves Mission Check.
+_Avoid_: Redeal, redraw, replace mission (prefer Reassign), Reissue (that re-issues Player access)
 
 **Submission**:
 A Player's claim that one of their Missions is complete, awaiting Host verification before it affects Score.
@@ -57,11 +69,11 @@ A short code Players enter to join the Game. A QR code encodes the same join lin
 _Avoid_: PIN, room ID, invite token (unless discussing implementation)
 
 **Live Dashboard**:
-The Host-only real-time view of Game progress, Submissions, Scores, and the Activity Log. Players have no notification feed; they learn state from their own screens as the Game updates.
+The Host-only real-time view of Game progress, Submissions, Scores, holder mappings for assigned Missions, and the Activity Log. Players have no notification feed; they learn state from their own screens as the Game updates.
 _Avoid_: Admin panel, notification center, activity feed (for Players)
 
 **Activity Log**:
-A Host-only durable chronological record of Player and Host actions in the Game. Each action appends its own Log entry: joins and seat changes, Submissions and their Host resolutions, Accusations and their automatic outcomes (including failed catches), Score changes with cause, and Host control actions such as pause, resume, score adjust, and ending In Progress. Domain or infrastructure rejections are not Log entries. Players never see this Log.
+A Host-only durable chronological record of Player and Host actions in the Game. Each action appends its own Log entry: joins and seat changes (including Reissue), Assign Missions, Confirm Missions and revoking that confirmation, Reassign, start into In Progress (including whether anyone had not confirmed), Submissions and their Host resolutions, Accusations and their automatic outcomes (including failed catches), Score changes with cause, and Host control actions such as pause, resume, score adjust, and ending In Progress. Domain or infrastructure rejections are not Log entries. Players never see this Log.
 _Avoid_: notification feed, activity feed (for Players), audit trail (prefer Activity Log)
 
 **Prize**:
@@ -71,13 +83,17 @@ _Avoid_: Award (prefer Prize when meaning the configured reward), trophy, badge
 ## Lifecycle
 
 **Setup**:
-Host configures the Game before Players join, including Prizes, Accusation Rewards, and Accusation Limit. Missions come from the Mission Bank at start; Host does not edit the bank in-app in MVP.
+Host configures the Game before Players join, including Prizes, Accusation Rewards, and Accusation Limit. Missions are drawn from the Mission Bank on Assign Missions; Host does not edit the bank in-app in MVP.
 
 **Lobby**:
-Players join and wait; the Game has not started.
+Players join and wait; Missions are not assigned yet. Join and Kick happen here. The Host runs Assign Missions to enter Mission Check; the roster is then locked for join/Kick.
+
+**Mission Check**:
+Missions are assigned; play has not started. Players review their own three Missions, may Confirm Missions, and may revoke that confirmation; they cannot read the Mission Catalog yet. No Submissions or Accusations. Roster locked: no join, Kick, or return to Lobby. Reissue of an existing seat remains allowed if a device is lost. The Host may Reassign (at most three successful Reassigns per Player). The Host starts In Progress with a single start action (warning if anyone has not Confirm Missions).
+_Avoid_: Deal review, confirmation phase (prefer Mission Check), Lobby (join/wait only)
 
 **In Progress**:
-Missions have been assigned and play is active. Submissions and Accusations are resolved continuously during this phase. A suggested timer may be shown; only the Host can end the phase.
+Play is active after the Host leaves Mission Check. The Mission Catalog becomes readable to Players. Submissions and Accusations are resolved continuously during this phase. A suggested timer may be shown; only the Host can end the phase. Reassign is not available.
 
 **Reveal**:
 Triggered by the Host after ending In Progress (with a warning if unresolved Submissions remain). All Missions are shown at once.

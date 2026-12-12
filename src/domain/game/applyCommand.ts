@@ -229,20 +229,20 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
       };
     }
 
-    case "StartGame": {
+    case "AssignMissions": {
       if (!game) {
         return { ok: false, reason: "Game does not exist" };
       }
       if (game.phase !== "Lobby") {
         return {
           ok: false,
-          reason: "Game can only be started from Lobby",
+          reason: "Missions can only be assigned from Lobby",
         };
       }
       if (command.players.length === 0) {
         return {
           ok: false,
-          reason: "At least one Player is required to start",
+          reason: "At least one Player is required to assign Missions",
         };
       }
 
@@ -262,11 +262,31 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
         ok: true,
         game: {
           ...game,
+          phase: "MissionCheck",
+        },
+        missions,
+      };
+    }
+
+    case "StartInProgress": {
+      if (!game) {
+        return { ok: false, reason: "Game does not exist" };
+      }
+      if (game.phase !== "MissionCheck") {
+        return {
+          ok: false,
+          reason: "In Progress can only be started from Mission Check",
+        };
+      }
+
+      return {
+        ok: true,
+        game: {
+          ...game,
           phase: "InProgress",
           startedAtMs: command.nowMs ?? Date.now(),
           suggestedDurationMinutes: game.suggestedDurationMinutes || DEFAULT_SUGGESTED_DURATION_MINUTES,
         },
-        missions,
       };
     }
 

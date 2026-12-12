@@ -29,6 +29,10 @@ service cloud.firestore {
       return data.phase == 'Lobby';
     }
 
+    function isMissionCheckPhase(data) {
+      return data.phase == 'MissionCheck';
+    }
+
     function isInProgressPhase(data) {
       return data.phase == 'InProgress';
     }
@@ -58,6 +62,7 @@ service cloud.firestore {
 
     function isOpenGamePhase(data) {
       return data.phase == 'Lobby'
+        || data.phase == 'MissionCheck'
         || data.phase == 'InProgress'
         || data.phase == 'Reveal'
         || data.phase == 'Results';
@@ -239,8 +244,19 @@ service cloud.firestore {
         && validAccusationConfig(request.resource.data);
     }
 
-    function validHostStartUpdate() {
+    function validHostAssignMissionsUpdate() {
       return isLobbyPhase(resource.data)
+        && isMissionCheckPhase(request.resource.data)
+        && request.resource.data.prizes == resource.data.prizes
+        && samePrizeRecipients(resource.data)
+        && samePaused(resource.data)
+        && sameAccusationConfig(resource.data)
+        && sameClosedAtMs(resource.data)
+        && sameTimerFields(resource.data);
+    }
+
+    function validHostStartInProgressUpdate() {
+      return isMissionCheckPhase(resource.data)
         && isInProgressPhase(request.resource.data)
         && request.resource.data.prizes == resource.data.prizes
         && samePrizeRecipients(resource.data)
@@ -684,6 +700,8 @@ service cloud.firestore {
         'playerKicked',
         'playerAccessReissued',
         'playerSeatClaimed',
+        'missionsAssigned',
+        'inProgressStarted',
         'submissionCreated',
         'submissionApproved',
         'submissionRejected',
@@ -792,7 +810,8 @@ service cloud.firestore {
         && existsAfter(hostCurrentGamePath(request.auth.uid))
         && getAfter(hostCurrentGamePath(request.auth.uid)).data.gameId == gameId;
       allow update: if isEmailLinkHost() && sameGameIdentity() && validHostSetupUpdate();
-      allow update: if isEmailLinkHost() && sameGameIdentity() && validHostStartUpdate();
+      allow update: if isEmailLinkHost() && sameGameIdentity() && validHostAssignMissionsUpdate();
+      allow update: if isEmailLinkHost() && sameGameIdentity() && validHostStartInProgressUpdate();
       allow update: if isEmailLinkHost() && sameGameIdentity() && (validHostPauseUpdate() || validHostEndUpdate());
       allow update: if isEmailLinkHost()
         && sameGameIdentity()

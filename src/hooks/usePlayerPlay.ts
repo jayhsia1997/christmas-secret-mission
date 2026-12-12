@@ -13,12 +13,13 @@ const EMPTY_MISSIONS: GameMission[] = [];
 const EMPTY_SUBMISSIONS: Submission[] = [];
 const EMPTY_ACCUSATIONS: Accusation[] = [];
 
-export function usePlayerPlay(gameId: string | null, player: Player | null) {
+export function usePlayerPlay(gameId: string | null, player: Player | null, options?: { catalogEnabled?: boolean }) {
   const { playerPlay } = useAppServices();
   const playerId = player?.id ?? null;
   const playerUid = player?.uid ?? null;
+  const catalogEnabled = options?.catalogEnabled ?? false;
 
-  const catalogScope = gameId ?? "";
+  const catalogScope = catalogEnabled && gameId ? gameId : "";
   const missionsScope = gameId && playerId ? `${gameId}:${playerId}` : "";
   const uidScope = gameId && playerUid ? `${gameId}:${playerUid}` : "";
 
@@ -36,11 +37,13 @@ export function usePlayerPlay(gameId: string | null, player: Player | null) {
   const [accusationsBusy, setAccusationsBusy] = useState(false);
 
   useEffect(() => {
-    if (!gameId || !playerPlay) {
+    if (!catalogEnabled || !gameId || !playerPlay) {
+      setCatalogState({ scope: "", items: EMPTY_CATALOG });
       return;
     }
+    // Players may read Catalog only from In Progress onward.
     return playerPlay.subscribeCatalog(gameId, (items) => setCatalogState({ scope: catalogScope, items }));
-  }, [gameId, catalogScope, playerPlay]);
+  }, [catalogEnabled, gameId, catalogScope, playerPlay]);
 
   useEffect(() => {
     if (!gameId || !playerId || !playerPlay) {

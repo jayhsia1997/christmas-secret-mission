@@ -45,8 +45,8 @@ test("Host Setup preserves Accusation Rewards, Limit, and Prizes, then opens Lob
   await expect(main.getByRole("img", { name: /QR code for Game Code SETUP1/i })).toBeVisible();
   await expect(main.getByText(/\+6 \/ −9 \(limit 4\)/)).toBeVisible();
   await expect(main.getByRole("button", { name: /Mission Bank|Broadcast/i })).toHaveCount(0);
-  await expect(main.getByRole("button", { name: "Assign Missions and start" })).toBeDisabled();
-  await expect(main).toContainText("Need at least one Player before starting.");
+  await expect(main.getByRole("button", { name: "Assign Missions" })).toBeDisabled();
+  await expect(main).toContainText("Need at least one Player before assigning Missions.");
 });
 
 test("Host Lobby shows joined Players, roster controls, and starts the Game into In Progress", async ({ page }) => {
@@ -72,18 +72,26 @@ test("Host Lobby shows joined Players, roster controls, and starts the Game into
   await controls.click("Remove other Players");
   await expect(main.getByRole("heading", { level: 2, name: /Joined Players \(0\)/ })).toBeVisible();
   await expect(main).toContainText("Lobby is empty or waiting for Players.");
-  await expect(main.getByRole("button", { name: "Assign Missions and start" })).toBeDisabled();
+  await expect(main.getByRole("button", { name: "Assign Missions" })).toBeDisabled();
 
   await controls.click("Add Player");
   await expect(main.getByRole("heading", { level: 2, name: /Joined Players \(1\)/ })).toBeVisible();
-  await expect(main.getByRole("button", { name: "Assign Missions and start" })).toBeEnabled();
+  await expect(main.getByRole("button", { name: "Assign Missions" })).toBeEnabled();
 
   await controls.setOutcome("Host dashboard command", "hold");
-  await main.getByRole("button", { name: "Assign Missions and start" }).click();
-  await expect(main.getByRole("button", { name: "Starting Game…" })).toBeDisabled();
+  await main.getByRole("button", { name: "Assign Missions" }).click();
+  await expect(main.getByRole("button", { name: "Assigning Missions…" })).toBeDisabled();
   await controls.releaseHeld();
 
+  await expect(main.getByRole("heading", { level: 1, name: "Review assigned Missions" })).toBeVisible();
+  await expect(main.getByRole("heading", { level: 2, name: /Mission holders/ })).toBeVisible();
+
+  await controls.setOutcome("Host dashboard command", "succeed");
+  await main.getByRole("button", { name: "Start In Progress" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
+  await main.getByRole("tab", { name: /Log/ }).click();
+  await expect(main.getByText("Host assigned Missions")).toBeVisible();
+  await expect(main.getByText("Host started In Progress")).toBeVisible();
 });
 
 test("Host Setup and Lobby render in Traditional Chinese without horizontal overflow on mobile and desktop", async ({
@@ -197,7 +205,9 @@ test("Host creates a Game from scratch through Setup, Lobby, In Progress, Reveal
   await controls.click("Add Player");
   await expect(main.getByRole("heading", { level: 2, name: /Joined Players \(2\)/ })).toBeVisible();
 
-  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await main.getByRole("button", { name: "Assign Missions" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Review assigned Missions" })).toBeVisible();
+  await main.getByRole("button", { name: "Start In Progress" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
 
   const bottomBar = page.getByRole("region", { name: "Host Game controls" });
@@ -238,11 +248,13 @@ test("Host Create Game and Start Game recover cleanly from command failures", as
 
   await controls.click("Jump to Host Lobby");
   await controls.setOutcome("Host dashboard command", "fail");
-  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await main.getByRole("button", { name: "Assign Missions" }).click();
   await expect(main.getByRole("alert")).toContainText("Fixture: simulated network failure");
   await expect(main.getByRole("heading", { level: 1, name: "Invite Players" })).toBeVisible();
 
   await controls.setOutcome("Host dashboard command", "succeed");
-  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await main.getByRole("button", { name: "Assign Missions" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Review assigned Missions" })).toBeVisible();
+  await main.getByRole("button", { name: "Start In Progress" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
 });

@@ -34,6 +34,8 @@ const KIND_KEYS: Record<ActivityLogKind, string> = {
   playerKicked: "host.activityLog.kinds.playerKicked",
   playerAccessReissued: "host.activityLog.kinds.playerAccessReissued",
   playerSeatClaimed: "host.activityLog.kinds.playerSeatClaimed",
+  missionsAssigned: "host.activityLog.kinds.missionsAssigned",
+  inProgressStarted: "host.activityLog.kinds.inProgressStarted",
   submissionCreated: "host.activityLog.kinds.submissionCreated",
   submissionApproved: "host.activityLog.kinds.submissionApproved",
   submissionRejected: "host.activityLog.kinds.submissionRejected",
@@ -52,6 +54,8 @@ const KIND_STYLE: Record<ActivityLogKind, { icon: string; tone: string }> = {
   playerKicked: { icon: "block", tone: "bg-[var(--error-container)] text-[var(--on-error-container)]" },
   playerAccessReissued: { icon: "replay", tone: "bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]" },
   playerSeatClaimed: { icon: "person_add", tone: "bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]" },
+  missionsAssigned: { icon: "assignment", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
+  inProgressStarted: { icon: "play_arrow", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
   submissionCreated: {
     icon: "assignment",
     tone: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",

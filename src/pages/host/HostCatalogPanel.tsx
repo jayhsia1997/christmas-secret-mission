@@ -9,6 +9,8 @@ import type { AppLocale } from "../../i18n/resolveLocale";
 type Props = {
   missions: CatalogMission[];
   locale: AppLocale;
+  /** Host-only holder nicknames keyed by Mission id (Mission Check and In Progress). */
+  holdersByMissionId?: Map<string, string>;
 };
 
 type DifficultyFilter = "All" | Difficulty;
@@ -19,9 +21,10 @@ const DIFFICULTY_BADGE: Record<Difficulty, string> = {
   Hard: "bg-[var(--tertiary-container)] text-[var(--on-tertiary-container)]",
 };
 
-export function HostCatalogPanel({ missions, locale }: Props) {
+export function HostCatalogPanel({ missions, locale, holdersByMissionId }: Props) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<DifficultyFilter>("All");
+  const showHolders = Boolean(holdersByMissionId && holdersByMissionId.size > 0);
 
   const counts = useMemo(() => {
     const map = { All: missions.length, Easy: 0, Medium: 0, Hard: 0 };
@@ -47,7 +50,9 @@ export function HostCatalogPanel({ missions, locale }: Props) {
             <Icon name="menu_book" className="text-[18px] text-[var(--primary)]" />
             <span>{t("host.play.catalogTitleCount", { count: missions.length })}</span>
           </h2>
-          <p className="player-entry__text text-xs text-[var(--on-surface-variant)]">{t("host.play.catalogHint")}</p>
+          <p className="player-entry__text text-xs text-[var(--on-surface-variant)]">
+            {showHolders ? t("host.play.catalogHintWithHolders") : t("host.play.catalogHint")}
+          </p>
         </div>
         <span className="shrink-0 rounded-full bg-[var(--surface-container-low)] px-2 py-0.5 text-[11px] font-semibold text-[var(--on-surface-variant)]">
           {t("host.play.readOnlyBadge")}
@@ -106,6 +111,11 @@ export function HostCatalogPanel({ missions, locale }: Props) {
                   {t("host.play.pointsValue", { points: mission.points })}
                 </span>
               </div>
+              {showHolders ? (
+                <p className="text-xs font-semibold text-[var(--primary)]">
+                  {holdersByMissionId?.get(mission.id) ?? t("host.play.holderMissing")}
+                </p>
+              ) : null}
               <p className="player-entry__text text-sm leading-relaxed text-[var(--on-surface)]">
                 {missionDescription(mission, locale)}
               </p>

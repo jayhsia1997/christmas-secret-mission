@@ -117,9 +117,23 @@
       "kick": "移除",
       "copyLink": "複製加入連結",
       "copied": "已複製加入連結",
-      "start": "分配 Mission 並開始",
-      "starting": "開始中…",
-      "startHint": "至少要有一位 Player 才能開始。"
+      "start": "分配 Missions",
+      "starting": "分配中…",
+      "startHint": "至少要有一位 Player 才能分配 Missions。"
+    },
+    "missionCheck": {
+      "phaseEyebrow": "Mission Check",
+      "heading": "確認已分配的 Missions",
+      "badge": "名單已鎖定",
+      "intro": "Player 只能看到自己的三個 Missions。準備好後再開始 In Progress——在此之前 Catalog 對 Player 仍隱藏。",
+      "gameCode": "Game Code {{code}}",
+      "playersTitle": "Players（{{count}}）",
+      "holdersTitle": "Mission 持有者（{{count}}）",
+      "holdersHint": "僅 Host 可見。Player 要到 Reveal 才會知道持有者。",
+      "holdersLoading": "載入 Mission 持有者…",
+      "holderMissing": "持有者不明",
+      "start": "開始 In Progress",
+      "starting": "開始中…"
     },
     "play": {
       "intro": "Live Dashboard — 在 In Progress 期間審核 Submissions 與 Scores。",
@@ -154,6 +168,8 @@
       "catalogTitle": "Mission Catalog",
       "catalogTitleCount": "Mission Catalog（{{count}}）",
       "catalogHint": "本場 Game 的公開 Mission 文字。唯讀 — 持有者到 Reveal 才揭曉。",
+      "catalogHintWithHolders": "Host 可見 Catalog 文字與持有者對應。Player 要到 Reveal 才知道持有者。",
+      "holderMissing": "持有者不明",
       "readOnlyBadge": "唯讀",
       "catalogFilterAria": "依難度篩選 Mission Catalog",
       "catalogFilterAll": "全部（{{count}}）",
@@ -208,6 +224,8 @@
         "playerKicked": "{{name}} 已被移除",
         "playerAccessReissued": "已為 {{name}} 重新發放存取權",
         "playerSeatClaimed": "{{name}} 已重新認領座位",
+        "missionsAssigned": "Host 已分配 Missions",
+        "inProgressStarted": "Host 已開始 In Progress",
         "submissionCreated": "{{name}} 提交了一項 Mission",
         "submissionApproved": "{{name}} 的 Mission 已核准（{{score}}）",
         "submissionRejected": "{{name}} 的 Mission 已拒絕",
@@ -358,7 +376,16 @@
         "reclaimOpen": "座位開放認領",
         "empty": "還沒有其他人。請朋友掃描 Host 的 QR Code 加入。",
         "switchPlayer": "不是你？以其他 Player 加入",
-        "unlock": "Host 開始 Game 後，你的秘密 Mission 就會出現。"
+        "unlock": "Host 分配 Missions 後，你的秘密 Mission 就會出現。"
+      },
+      "missionCheck": {
+        "phaseEyebrow": "Mission Check",
+        "heading": "你的 Missions 已就緒",
+        "intro": "嗨 {{name}} — 先確認你的三個 Missions。Host 開始 In Progress 後才正式開玩。",
+        "gameCode": "Game Code {{code}}",
+        "waiting": "等待 Host 開始 In Progress。Catalog Accusation 到那時才開放。",
+        "missionsTitle": "你的 Missions",
+        "missionsLoading": "載入你的 Missions…"
       },
       "rules": {
         "title": "計分與秘密規則",

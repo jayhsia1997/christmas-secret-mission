@@ -285,9 +285,9 @@ describe("applyCommand", () => {
     });
   });
 
-  it("rejects StartGame when phase is not Lobby", () => {
+  it("rejects AssignMissions when phase is not Lobby", () => {
     const result = applyCommand(createdGame({ phase: "Setup", prizes }), {
-      type: "StartGame",
+      type: "AssignMissions",
       players: [
         {
           id: "alice",
@@ -302,26 +302,26 @@ describe("applyCommand", () => {
 
     expect(result).toEqual({
       ok: false,
-      reason: "Game can only be started from Lobby",
+      reason: "Missions can only be assigned from Lobby",
     });
   });
 
-  it("rejects StartGame when there are no Players", () => {
+  it("rejects AssignMissions when there are no Players", () => {
     const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
-      type: "StartGame",
+      type: "AssignMissions",
       players: [],
       missionBank: [],
     });
 
     expect(result).toEqual({
       ok: false,
-      reason: "At least one Player is required to start",
+      reason: "At least one Player is required to assign Missions",
     });
   });
 
-  it("rejects StartGame when Mission Bank cannot cover one E/M/H per Player", () => {
+  it("rejects AssignMissions when Mission Bank cannot cover one E/M/H per Player", () => {
     const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
-      type: "StartGame",
+      type: "AssignMissions",
       players: [player("alice"), player("bob")],
       missionBank: [
         bankEntry("E0", "Easy", 10),
@@ -338,7 +338,7 @@ describe("applyCommand", () => {
     });
   });
 
-  it("starts In Progress with one Easy, Medium, and Hard Mission per Player and no reused texts", () => {
+  it("assigns Missions into Mission Check with one Easy, Medium, and Hard Mission per Player and no reused texts", () => {
     const players = [player("alice"), player("bob")];
     const missionBank = bankForPlayers(2);
     let tick = 0;
@@ -348,11 +348,10 @@ describe("applyCommand", () => {
     };
 
     const result = applyCommand(createdGame({ phase: "Lobby", prizes }), {
-      type: "StartGame",
+      type: "AssignMissions",
       players,
       missionBank,
       random,
-      nowMs: 1_700_000_000_000,
     });
 
     expect(result.ok).toBe(true);
@@ -360,9 +359,8 @@ describe("applyCommand", () => {
       return;
     }
 
-    expect(result.game.phase).toBe("InProgress");
-    expect(result.game.startedAtMs).toBe(1_700_000_000_000);
-    expect(result.game.suggestedDurationMinutes).toBe(60);
+    expect(result.game.phase).toBe("MissionCheck");
+    expect(result.game.startedAtMs).toBeNull();
     expect(result.missions).toHaveLength(6);
 
     const bankIds = result.missions!.map((mission) => mission.bankId);
@@ -386,6 +384,45 @@ describe("applyCommand", () => {
         voided: false,
       });
     }
+  });
+
+  it("starts In Progress from Mission Check", () => {
+    const missionCheck = createdGame({ phase: "MissionCheck", prizes });
+    const result = applyCommand(missionCheck, {
+      type: "StartInProgress",
+      nowMs: 1_700_000_000_000,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      game: {
+        ...missionCheck,
+        phase: "InProgress",
+        startedAtMs: 1_700_000_000_000,
+        suggestedDurationMinutes: 60,
+      },
+    });
+  });
+
+  it("rejects StartInProgress outside Mission Check and rejects returning to Lobby", () => {
+    expect(
+      applyCommand(createdGame({ phase: "Lobby", prizes }), {
+        type: "StartInProgress",
+        nowMs: 1_700_000_000_000,
+      })
+    ).toEqual({
+      ok: false,
+      reason: "In Progress can only be started from Mission Check",
+    });
+
+    expect(
+      applyCommand(createdGame({ phase: "MissionCheck", prizes }), {
+        type: "OpenLobby",
+      })
+    ).toEqual({
+      ok: false,
+      reason: "Lobby can only be opened from Setup",
+    });
   });
 
   it("archives a Game from Results and records closedAtMs", () => {
@@ -460,7 +497,7 @@ describe("applyCommand", () => {
     });
   });
 
-  it.each(["InProgress", "Reveal", "Results", "Archived", "Cancelled"] as const)(
+  it.each(["MissionCheck", "InProgress", "Reveal", "Results", "Archived", "Cancelled"] as const)(
     "rejects CancelGame from %s",
     (phase) => {
       const result = applyCommand(createdGame({ phase, prizes }), {
@@ -492,6 +529,7 @@ describe("applyCommand", () => {
     const cancelled = createdGame({ phase: "Cancelled", prizes, closedAtMs: 1_700_003_600_000 });
     expect(isUnfinishedPhase("Setup")).toBe(true);
     expect(isUnfinishedPhase("Lobby")).toBe(true);
+    expect(isUnfinishedPhase("MissionCheck")).toBe(true);
     expect(isUnfinishedPhase("InProgress")).toBe(true);
     expect(isUnfinishedPhase("Reveal")).toBe(true);
     expect(isUnfinishedPhase("Results")).toBe(true);
@@ -511,11 +549,12 @@ describe("applyCommand", () => {
       ).toBe(false);
       expect(
         applyCommand(terminal, {
-          type: "StartGame",
+          type: "AssignMissions",
           players: [player("alice")],
           missionBank: bankForPlayers(1),
         }).ok
       ).toBe(false);
+      expect(applyCommand(terminal, { type: "StartInProgress", nowMs: 1_700_004_000_000 }).ok).toBe(false);
       expect(applyCommand(terminal, { type: "ArchiveGame", nowMs: 1_700_004_000_000 }).ok).toBe(false);
       expect(applyCommand(terminal, { type: "CancelGame", nowMs: 1_700_004_000_000 }).ok).toBe(false);
     }

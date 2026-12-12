@@ -225,6 +225,22 @@ describe("activityLogEntriesFor", () => {
       },
     ]);
 
+    expect(activityLogEntriesFor({ type: "AssignMissions" }, { nowMs: 8.5, entryId: "log-8b" })).toEqual([
+      {
+        id: "log-8b",
+        atMs: 8.5,
+        kind: "missionsAssigned",
+      },
+    ]);
+
+    expect(activityLogEntriesFor({ type: "StartInProgress" }, { nowMs: 8.75, entryId: "log-8c" })).toEqual([
+      {
+        id: "log-8c",
+        atMs: 8.75,
+        kind: "inProgressStarted",
+      },
+    ]);
+
     expect(activityLogEntriesFor({ type: "ArchiveGame" }, { nowMs: 9, entryId: "log-9" })).toEqual([
       {
         id: "log-9",

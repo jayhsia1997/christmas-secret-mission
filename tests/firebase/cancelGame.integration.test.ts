@@ -28,7 +28,8 @@ import {
   findGameForHost,
   openHostLobby,
   showHostResults,
-  startHostGame,
+  assignHostMissions,
+  startHostInProgress,
 } from "../../src/firebase/games/repository";
 import { getOpenGame, joinOrClaimPlayer, kickPlayer, reissuePlayerAccess } from "../../src/firebase/players/repository";
 
@@ -233,7 +234,9 @@ describe("Firestore rules & repositories: Cancel Game before play begins", () =>
     const lobby = await openHostLobby(hostA.db, configured);
     await joinOrClaimPlayer(player1.db, lobby, { uid: player1Uid, nickname: "Alice", avatarId: "santa" });
 
-    const started = await startHostGame(hostA.db, lobby, { missionBank: MISSION_BANK });
+    const assigned = await assignHostMissions(hostA.db, lobby, { missionBank: MISSION_BANK });
+
+    const started = { game: await startHostInProgress(hostA.db, assigned.game), missions: assigned.missions };
     await expect(cancelHostGame(hostA.db, started.game)).rejects.toThrow(/Setup or Lobby/);
     await expect(
       updateDoc(doc(hostA.db, "games", started.game.id), { phase: "Cancelled", closedAtMs: Date.now() })

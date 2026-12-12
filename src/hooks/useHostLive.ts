@@ -141,6 +141,7 @@ export function useHostLive() {
     gameState.status === "ready" &&
     gameState.game &&
     (gameState.game.phase === "Lobby" ||
+      gameState.game.phase === "MissionCheck" ||
       gameState.game.phase === "InProgress" ||
       gameState.game.phase === "Reveal" ||
       gameState.game.phase === "Results")
@@ -149,15 +150,26 @@ export function useHostLive() {
 
   const playGameId = gameState.status === "ready" && gameState.game?.phase === "InProgress" ? gameState.game.id : null;
 
+  const catalogGameId =
+    gameState.status === "ready" &&
+    gameState.game &&
+    (gameState.game.phase === "MissionCheck" || gameState.game.phase === "InProgress")
+      ? gameState.game.id
+      : null;
+
   const activityLogGameId =
     gameState.status === "ready" &&
     gameState.game &&
-    (gameState.game.phase === "InProgress" || gameState.game.phase === "Reveal" || gameState.game.phase === "Results")
+    (gameState.game.phase === "MissionCheck" ||
+      gameState.game.phase === "InProgress" ||
+      gameState.game.phase === "Reveal" ||
+      gameState.game.phase === "Results")
       ? gameState.game.id
       : null;
 
   const trackedScope = trackedGameId ?? "";
   const playScope = playGameId ?? "";
+  const catalogScope = catalogGameId ?? "";
   const activityLogScope = activityLogGameId ?? "";
 
   useEffect(() => {
@@ -168,11 +180,11 @@ export function useHostLive() {
   }, [hostLive, trackedGameId, trackedScope]);
 
   useEffect(() => {
-    if (!playGameId || !hostLive) {
+    if (!catalogGameId || !hostLive) {
       return;
     }
-    return hostLive.subscribeCatalog(playGameId, (items) => setCatalogState({ scope: playScope, items }));
-  }, [hostLive, playGameId, playScope]);
+    return hostLive.subscribeCatalog(catalogGameId, (items) => setCatalogState({ scope: catalogScope, items }));
+  }, [hostLive, catalogGameId, catalogScope]);
 
   useEffect(() => {
     if (!playGameId || !hostLive) {
@@ -326,8 +338,13 @@ export function useHostLive() {
     [hostLive, runLiveCommand]
   );
 
-  const startGame = useCallback(
-    (currentGame: Game) => runLiveCommand("start", () => hostLive!.startGame(currentGame)),
+  const assignMissions = useCallback(
+    (currentGame: Game) => runLiveCommand("assign", () => hostLive!.assignMissions(currentGame)),
+    [hostLive, runLiveCommand]
+  );
+
+  const startInProgress = useCallback(
+    (currentGame: Game) => runLiveCommand("start", () => hostLive!.startInProgress(currentGame)),
     [hostLive, runLiveCommand]
   );
 
@@ -347,7 +364,7 @@ export function useHostLive() {
     auth,
     gameState,
     players: trackedGameId && playersState.scope === trackedScope ? playersState.items : EMPTY_PLAYERS,
-    catalog: playGameId && catalogState.scope === playScope ? catalogState.items : EMPTY_CATALOG,
+    catalog: catalogGameId && catalogState.scope === catalogScope ? catalogState.items : EMPTY_CATALOG,
     submissions: playGameId && submissionsState.scope === playScope ? submissionsState.items : EMPTY_SUBMISSIONS,
     accusations: playGameId && accusationsState.scope === playScope ? accusationsState.items : EMPTY_ACCUSATIONS,
     activityLog:
@@ -358,7 +375,8 @@ export function useHostLive() {
     signOut,
     createGame,
     saveAndOpenLobby,
-    startGame,
+    assignMissions,
+    startInProgress,
     kickPlayer,
     reissuePlayer,
     approveSubmission,

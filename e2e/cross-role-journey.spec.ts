@@ -54,7 +54,9 @@ test("cross-role journey: Home → Host Setup/Lobby → Player join → play →
   await expect(main.getByText("Journey Host-seat")).toBeVisible();
   await fixture.click("Add Player");
   await expect(main.getByRole("heading", { level: 2, name: /Joined Players \(2\)/ })).toBeVisible();
-  await main.getByRole("button", { name: "Assign Missions and start" }).click();
+  await main.getByRole("button", { name: "Assign Missions" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Review assigned Missions" })).toBeVisible();
+  await main.getByRole("button", { name: "Start In Progress" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Game In Progress" })).toBeVisible();
 
   // Player missions: reveal Easy and submit; Accuse automatically resolves.

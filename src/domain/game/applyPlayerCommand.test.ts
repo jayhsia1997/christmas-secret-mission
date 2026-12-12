@@ -88,10 +88,22 @@ describe("applyPlayerCommand JoinPlayer", () => {
     });
   });
 
-  it("rejects JoinPlayer outside Lobby", () => {
+  it("rejects JoinPlayer outside Lobby including Mission Check", () => {
     expect(
       applyPlayerCommand(
         { game: lobbyGame({ phase: "Setup" }), players: [] },
+        {
+          type: "JoinPlayer",
+          uid: "anon-1",
+          nickname: "Alice",
+          avatarId: "santa",
+        }
+      )
+    ).toEqual({ ok: false, reason: "Players can only join during Lobby" });
+
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "MissionCheck" }), players: [] },
         {
           type: "JoinPlayer",
           uid: "anon-1",
@@ -196,9 +208,37 @@ describe("applyPlayerCommand KickPlayer", () => {
       applyPlayerCommand({ game: lobbyGame(), players: [player()] }, { type: "KickPlayer", playerId: "missing" })
     ).toEqual({ ok: false, reason: "Player does not exist" });
   });
+
+  it("rejects KickPlayer outside Lobby including Mission Check", () => {
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "MissionCheck" }), players: [player()] },
+        { type: "KickPlayer", playerId: "alice" }
+      )
+    ).toEqual({ ok: false, reason: "Players can only be kicked during Lobby" });
+
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "InProgress" }), players: [player()] },
+        { type: "KickPlayer", playerId: "alice" }
+      )
+    ).toEqual({ ok: false, reason: "Players can only be kicked during Lobby" });
+  });
 });
 
 describe("applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat", () => {
+  it("allows ReissuePlayerAccess during Mission Check", () => {
+    const reissued = applyPlayerCommand(
+      { game: lobbyGame({ phase: "MissionCheck" }), players: [player()] },
+      { type: "ReissuePlayerAccess", playerId: "alice" }
+    );
+
+    expect(reissued).toEqual({
+      ok: true,
+      players: [player({ uid: null })],
+    });
+  });
+
   it("clears the bound uid so a new Anonymous session can claim the seat", () => {
     const reissued = applyPlayerCommand(
       { game: lobbyGame(), players: [player()] },
@@ -291,7 +331,7 @@ describe("applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat", () => {
 
       expect(
         applyPlayerCommand({ game: closed, players: [player()] }, { type: "KickPlayer", playerId: "alice" })
-      ).toEqual({ ok: false, reason: `${phase} Game cannot be modified` });
+      ).toEqual({ ok: false, reason: "Players can only be kicked during Lobby" });
     }
   );
 });

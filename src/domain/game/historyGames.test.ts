@@ -70,7 +70,7 @@ describe("canDeleteHistoryGame", () => {
   });
 
   it("rejects deleting unfinished Games in every non-terminal phase", () => {
-    const unfinishedPhases: GamePhase[] = ["Setup", "Lobby", "InProgress", "Reveal", "Results"];
+    const unfinishedPhases: GamePhase[] = ["Setup", "Lobby", "MissionCheck", "InProgress", "Reveal", "Results"];
     for (const phase of unfinishedPhases) {
       const result = canDeleteHistoryGame(makeGame({ id: `g-${phase}`, gameCode: "UNF001", phase }), "host-a");
       expect(result.ok).toBe(false);
