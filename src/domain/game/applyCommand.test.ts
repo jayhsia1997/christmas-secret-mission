@@ -41,6 +41,7 @@ function player(id: string): Player {
     avatarId: "holly",
     score: 0,
     missionsConfirmed: false,
+    missionReassignCount: 0,
   };
 }
 
@@ -297,6 +298,7 @@ describe("applyCommand", () => {
           avatarId: "holly",
           score: 0,
           missionsConfirmed: false,
+          missionReassignCount: 0,
         },
       ],
       missionBank: [],

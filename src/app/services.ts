@@ -89,6 +89,8 @@ export type HostLiveGateway = {
   ): Promise<Game>;
   assignMissions(game: Game): Promise<Game>;
   startInProgress(game: Game): Promise<Game>;
+  /** Replace one Mission during Mission Check; clears Confirm Missions for that Player. */
+  reassignMission(game: Game, playerId: string, missionId: string): Promise<void>;
   kickPlayer(game: Game, playerId: string): Promise<void>;
   reissuePlayer(game: Game, playerId: string): Promise<void>;
   subscribeGame(gameId: string, onGame: (game: Game | null) => void): Unsubscribe;

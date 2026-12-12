@@ -348,7 +348,9 @@ service cloud.firestore {
     }
 
     function validPlayerCreate(gameId) {
-      return request.resource.data.keys().hasOnly(['uid', 'nickname', 'avatarId', 'score', 'missionsConfirmed'])
+      return request.resource.data.keys().hasOnly([
+          'uid', 'nickname', 'avatarId', 'score', 'missionsConfirmed', 'missionReassignCount'
+        ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string
         && request.resource.data.nickname.size() > 0
@@ -357,6 +359,7 @@ service cloud.firestore {
         && validPresetAvatar(request.resource.data.avatarId)
         && request.resource.data.score == 0
         && request.resource.data.missionsConfirmed == false
+        && request.resource.data.missionReassignCount == 0
         && !exists(uidLockPath(gameId, request.auth.uid));
     }
 
@@ -368,6 +371,8 @@ service cloud.firestore {
         && request.resource.data.get('score', 0) == resource.data.get('score', 0)
         && request.resource.data.get('missionsConfirmed', false)
           == resource.data.get('missionsConfirmed', false)
+        && request.resource.data.get('missionReassignCount', 0)
+          == resource.data.get('missionReassignCount', 0)
         && !exists(uidLockPath(gameId, request.auth.uid));
     }
 
@@ -377,7 +382,9 @@ service cloud.firestore {
         && request.resource.data.avatarId == resource.data.avatarId
         && request.resource.data.get('score', 0) == resource.data.get('score', 0)
         && request.resource.data.get('missionsConfirmed', false)
-          == resource.data.get('missionsConfirmed', false);
+          == resource.data.get('missionsConfirmed', false)
+        && request.resource.data.get('missionReassignCount', 0)
+          == resource.data.get('missionReassignCount', 0);
     }
 
     function validHostScoreUpdate() {
@@ -386,7 +393,9 @@ service cloud.firestore {
         && request.resource.data.avatarId == resource.data.avatarId
         && request.resource.data.score is int
         && request.resource.data.get('missionsConfirmed', false)
-          == resource.data.get('missionsConfirmed', false);
+          == resource.data.get('missionsConfirmed', false)
+        && request.resource.data.get('missionReassignCount', 0)
+          == resource.data.get('missionReassignCount', 0);
     }
 
     function validPlayerConfirmMissions() {
@@ -395,8 +404,24 @@ service cloud.firestore {
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.avatarId == resource.data.avatarId
         && request.resource.data.get('score', 0) == resource.data.get('score', 0)
+        && request.resource.data.get('missionReassignCount', 0)
+          == resource.data.get('missionReassignCount', 0)
         && request.resource.data.missionsConfirmed is bool
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['missionsConfirmed']);
+    }
+
+    function validHostReassign() {
+      return request.resource.data.uid == resource.data.uid
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.get('score', 0) == resource.data.get('score', 0)
+        && request.resource.data.missionsConfirmed == false
+        && request.resource.data.missionReassignCount is int
+        && request.resource.data.missionReassignCount
+          == resource.data.get('missionReassignCount', 0) + 1
+        && request.resource.data.missionReassignCount <= 3
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['missionsConfirmed', 'missionReassignCount']);
     }
 
     function playerMissionPath(gameId, playerId, missionId) {
@@ -635,6 +660,8 @@ service cloud.firestore {
         && request.resource.data.score is int
         && request.resource.data.get('missionsConfirmed', false)
           == resource.data.get('missionsConfirmed', false)
+        && request.resource.data.get('missionReassignCount', 0)
+          == resource.data.get('missionReassignCount', 0)
         && (
           (
             request.resource.data.score
@@ -729,6 +756,7 @@ service cloud.firestore {
         'missionsAssigned',
         'missionsConfirmed',
         'missionsConfirmRevoked',
+        'missionReassigned',
         'inProgressStarted',
         'submissionCreated',
         'submissionApproved',
@@ -755,6 +783,7 @@ service cloud.firestore {
           'accuserPlayerId',
           'accusedPlayerId',
           'missionId',
+          'previousMissionId',
           'scoreDelta',
           'scoreCause',
           'unconfirmedNicknames'
@@ -793,6 +822,10 @@ service cloud.firestore {
           || (request.resource.data.missionId is string
             && request.resource.data.missionId.size() > 0
             && request.resource.data.missionId.size() <= 64))
+        && (!('previousMissionId' in request.resource.data)
+          || (request.resource.data.previousMissionId is string
+            && request.resource.data.previousMissionId.size() > 0
+            && request.resource.data.previousMissionId.size() <= 64))
         && (!('scoreDelta' in request.resource.data)
           || request.resource.data.scoreDelta is int)
         && (!('scoreCause' in request.resource.data)
@@ -882,6 +915,10 @@ service cloud.firestore {
             && (
               validHostReissue()
               || (
+                isMissionCheckPhase(gameDoc(gameId))
+                && validHostReassign()
+              )
+              || (
                 isInProgressPhase(gameDoc(gameId))
                 && validHostScoreUpdate()
               )
@@ -936,7 +973,10 @@ service cloud.firestore {
           );
         allow create: if isEmailLinkHost()
           && isHost(gameDoc(gameId))
-          && isLobbyPhase(gameDoc(gameId))
+          && (
+            isLobbyPhase(gameDoc(gameId))
+            || isMissionCheckPhase(gameDoc(gameId))
+          )
           && validCatalogCreate();
         allow update: if isInProgressPhase(gameDoc(gameId))
           && (
@@ -963,14 +1003,22 @@ service cloud.firestore {
               && isHost(gameDoc(gameId))
             )
           );
-        allow delete: if canHostDeleteClosedGame(gameId);
+        allow delete: if canHostDeleteClosedGame(gameId)
+          || (
+            isEmailLinkHost()
+            && isHost(gameDoc(gameId))
+            && isMissionCheckPhase(gameDoc(gameId))
+          );
       }
 
       match /playerMissions/{playerId}/items/{missionId} {
         allow read: if isSignedIn() && canReadPlayerMissions(gameId, playerId);
         allow create: if isEmailLinkHost()
           && isHost(gameDoc(gameId))
-          && isLobbyPhase(gameDoc(gameId))
+          && (
+            isLobbyPhase(gameDoc(gameId))
+            || isMissionCheckPhase(gameDoc(gameId))
+          )
           && validPlayerMissionCreate();
         allow update: if isInProgressPhase(gameDoc(gameId))
           && validMissionVoid()
@@ -985,7 +1033,12 @@ service cloud.firestore {
               && playerHasUpheldCatchAfter(gameId, playerId, missionId)
             )
           );
-        allow delete: if canHostDeleteClosedGame(gameId);
+        allow delete: if canHostDeleteClosedGame(gameId)
+          || (
+            isEmailLinkHost()
+            && isHost(gameDoc(gameId))
+            && isMissionCheckPhase(gameDoc(gameId))
+          );
       }
 
       match /accusations/{accusationId} {

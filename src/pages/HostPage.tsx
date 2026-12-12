@@ -36,6 +36,7 @@ export function HostPage() {
     saveAndOpenLobby,
     assignMissions,
     startInProgress,
+    reassignMission,
     kickPlayer,
     reissuePlayer,
     approveSubmission,
@@ -383,6 +384,9 @@ export function HostPage() {
                     }}
                     onReissue={async (playerId) => {
                       await reissuePlayer(checkGame, playerId);
+                    }}
+                    onReassign={async (playerId, missionId) => {
+                      await reassignMission(checkGame, playerId, missionId);
                     }}
                     onStartInProgress={async () => {
                       setActionError(null);

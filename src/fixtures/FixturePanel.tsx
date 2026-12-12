@@ -94,6 +94,14 @@ export function FixturePanel({ backend }: Props) {
               />
               Paused
             </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={snapshot.exactMissionBank}
+                onChange={(event) => backend.setExactMissionBank(event.target.checked)}
+              />
+              Exact Mission Bank (no Reassign pool)
+            </label>
           </fieldset>
 
           <fieldset>

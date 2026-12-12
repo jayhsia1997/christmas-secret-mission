@@ -40,6 +40,7 @@ function player(overrides: Partial<Player> = {}): Player {
     avatarId: "holly",
     score: 0,
     missionsConfirmed: false,
+    missionReassignCount: 0,
     ...overrides,
   };
 }

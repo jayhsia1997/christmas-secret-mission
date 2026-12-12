@@ -37,6 +37,7 @@ const KIND_KEYS: Record<ActivityLogKind, string> = {
   missionsAssigned: "host.activityLog.kinds.missionsAssigned",
   missionsConfirmed: "host.activityLog.kinds.missionsConfirmed",
   missionsConfirmRevoked: "host.activityLog.kinds.missionsConfirmRevoked",
+  missionReassigned: "host.activityLog.kinds.missionReassigned",
   inProgressStarted: "host.activityLog.kinds.inProgressStarted",
   submissionCreated: "host.activityLog.kinds.submissionCreated",
   submissionApproved: "host.activityLog.kinds.submissionApproved",
@@ -60,6 +61,10 @@ const KIND_STYLE: Record<ActivityLogKind, { icon: string; tone: string }> = {
   missionsConfirmed: { icon: "task_alt", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
   missionsConfirmRevoked: {
     icon: "undo",
+    tone: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
+  },
+  missionReassigned: {
+    icon: "swap_horiz",
     tone: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
   },
   inProgressStarted: { icon: "play_arrow", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },

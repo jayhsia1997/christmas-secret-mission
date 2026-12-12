@@ -41,6 +41,7 @@ function player(overrides: Partial<Player> = {}): Player {
     avatarId: "holly",
     score: 0,
     missionsConfirmed: false,
+    missionReassignCount: 0,
     ...overrides,
   };
 }
@@ -85,6 +86,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
           avatarId: "santa",
           score: 0,
           missionsConfirmed: false,
+          missionReassignCount: 0,
         },
       ],
     });

@@ -24,6 +24,7 @@ import {
   listHostHistoryGames,
   openHostLobby,
   pauseHostGame,
+  reassignHostMission,
   resumeHostGame,
   showHostResults,
   startHostInProgress,
@@ -63,6 +64,9 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
       return result.game;
     },
     startInProgress: async (game) => startHostInProgress(db, game),
+    reassignMission: async (game, playerId, missionId) => {
+      await reassignHostMission(db, game, { playerId, missionId });
+    },
     kickPlayer: async (game, playerId) => {
       await kickPlayer(db, game, playerId);
     },

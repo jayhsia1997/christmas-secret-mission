@@ -115,6 +115,17 @@ export function activityLogEntriesFor(action: ActivityLogAction, meta: ActivityL
           nickname: action.nickname,
         },
       ];
+    case "ReassignMission":
+      return [
+        {
+          ...base,
+          kind: "missionReassigned",
+          playerId: action.playerId,
+          nickname: action.nickname,
+          previousMissionId: action.previousMissionId,
+          missionId: action.missionId,
+        },
+      ];
     case "StartInProgress":
       return [
         {

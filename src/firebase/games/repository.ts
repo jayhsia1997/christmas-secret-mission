@@ -16,6 +16,7 @@ import {
 } from "firebase/firestore";
 import { applyCommand } from "../../domain/game/applyCommand";
 import { applyHostLiveCommand } from "../../domain/game/applyHostLiveCommand";
+import { applyReassignCommand } from "../../domain/game/applyReassignCommand";
 import { applyRevealResultsCommand } from "../../domain/game/applyRevealResultsCommand";
 import { createGameCode } from "../../domain/game/gameCode";
 import { canDeleteHistoryGame, selectHistoryGames } from "../../domain/game/historyGames";
@@ -38,7 +39,7 @@ import { appendActivityLogAction, listActivityLog } from "../activityLog/reposit
 import { listMissionBank } from "../missionBank/repository";
 import { toCatalogDocument, toPlayerMissionDocument } from "../missions/mapMission";
 import { listAllPlayerMissions } from "../missions/repository";
-import { fromPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
+import { fromPlayerDocument, toPlayerDocument, type PlayerDocument } from "../players/mapPlayer";
 import { listPlayers } from "../players/repository";
 import { fromSubmissionDocument, type SubmissionDocument } from "../submissions/mapSubmission";
 import { fromGameDocument, toGameDocument, type GameDocument } from "./mapGame";
@@ -201,6 +202,61 @@ export async function startHostInProgress(db: Firestore, game: Game): Promise<Ga
   await batch.commit();
 
   return result.game;
+}
+
+export async function reassignHostMission(
+  db: Firestore,
+  game: Game,
+  input: { playerId: string; missionId: string }
+): Promise<{ players: Player[]; missions: GameMission[] }> {
+  const players = await listPlayers(db, game.id);
+  const missions = await listAllPlayerMissions(
+    db,
+    game.id,
+    players.map((player) => player.id)
+  );
+  const missionBank = await listMissionBank(db);
+  const result = applyReassignCommand(
+    { game, players, missions },
+    {
+      type: "ReassignMission",
+      playerId: input.playerId,
+      missionId: input.missionId,
+      missionBank,
+    }
+  );
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+
+  const nextPlayer = result.players.find((player) => player.id === input.playerId);
+  if (!nextPlayer) {
+    throw new Error("Player does not exist");
+  }
+  const nextMission = result.missions.find((mission) => mission.id === result.missionId);
+  if (!nextMission) {
+    throw new Error("Replacement Mission missing");
+  }
+
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "games", game.id, "catalog", result.previousMissionId));
+  batch.delete(doc(db, "games", game.id, "playerMissions", input.playerId, "items", result.previousMissionId));
+  batch.set(doc(db, "games", game.id, "catalog", nextMission.id), toCatalogDocument(nextMission));
+  batch.set(
+    doc(db, "games", game.id, "playerMissions", input.playerId, "items", nextMission.id),
+    toPlayerMissionDocument(nextMission)
+  );
+  batch.set(doc(db, "games", game.id, "players", input.playerId), toPlayerDocument(nextPlayer), { merge: true });
+  appendActivityLogAction(batch, db, game.id, {
+    type: "ReassignMission",
+    playerId: nextPlayer.id,
+    nickname: nextPlayer.nickname,
+    previousMissionId: result.previousMissionId,
+    missionId: result.missionId,
+  });
+  await batch.commit();
+
+  return { players: result.players, missions: result.missions };
 }
 
 export async function getHostGame(db: Firestore, gameId: string): Promise<Game | null> {

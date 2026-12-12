@@ -38,6 +38,7 @@ function player(id: string, score = 0): Player {
     avatarId: "holly",
     score,
     missionsConfirmed: false,
+    missionReassignCount: 0,
   };
 }
 
