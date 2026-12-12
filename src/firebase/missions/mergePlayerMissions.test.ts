@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mergePlayerMissions } from "./repository";
 import type { CatalogMission, PlayerMissionDocument } from "./mapMission";
+import { mergePlayerMissions } from "./repository";
 
 const catalog: CatalogMission[] = [
   {

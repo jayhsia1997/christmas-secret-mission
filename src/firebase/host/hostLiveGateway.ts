@@ -12,6 +12,7 @@ import type { FirebaseClients } from "../client";
 import {
   adjustHostPlayerScore,
   archiveHostGame,
+  assignHostMissions,
   cancelHostGame,
   configureHostAccusationRewards,
   configureHostPrizes,
@@ -25,7 +26,6 @@ import {
   pauseHostGame,
   resumeHostGame,
   showHostResults,
-  assignHostMissions,
   startHostInProgress,
   subscribeHostGame,
 } from "../games/repository";
