@@ -85,13 +85,14 @@ export type HostLiveGateway = {
       prizes: Prize[];
     }
   ): Promise<Game>;
-  startGame(game: Game): Promise<Game>;
+  assignMissions(game: Game): Promise<Game>;
+  startInProgress(game: Game): Promise<Game>;
   kickPlayer(game: Game, playerId: string): Promise<void>;
   reissuePlayer(game: Game, playerId: string): Promise<void>;
   subscribeGame(gameId: string, onGame: (game: Game | null) => void): Unsubscribe;
   subscribePlayers(gameId: string, onPlayers: (players: Player[]) => void): Unsubscribe;
   subscribeCatalog(gameId: string, onCatalog: (missions: CatalogMission[]) => void): Unsubscribe;
-  /** All holders' Missions for Reveal / Results. */
+  /** All holders' Missions for Mission Check, In Progress (Host), Reveal / Results. */
   subscribeAllPlayerMissions(
     gameId: string,
     playerIds: string[],

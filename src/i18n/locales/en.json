@@ -117,9 +117,23 @@
       "kick": "Remove",
       "copyLink": "Copy join link",
       "copied": "Join link copied",
-      "start": "Assign Missions and start",
-      "starting": "Starting Game…",
-      "startHint": "Need at least one Player before starting."
+      "start": "Assign Missions",
+      "starting": "Assigning Missions…",
+      "startHint": "Need at least one Player before assigning Missions."
+    },
+    "missionCheck": {
+      "phaseEyebrow": "Mission Check",
+      "heading": "Review assigned Missions",
+      "badge": "Roster locked",
+      "intro": "Players can see their own three Missions. Start In Progress when the party is ready—Catalog stays Player-hidden until then.",
+      "gameCode": "Game Code {{code}}",
+      "playersTitle": "Players ({{count}})",
+      "holdersTitle": "Mission holders ({{count}})",
+      "holdersHint": "Host-only mapping. Players do not see holders until Reveal.",
+      "holdersLoading": "Loading Mission holders…",
+      "holderMissing": "Holder unknown",
+      "start": "Start In Progress",
+      "starting": "Starting In Progress…"
     },
     "play": {
       "intro": "Live Dashboard — review Submissions and Scores while the Game is In Progress.",
@@ -154,6 +168,8 @@
       "catalogTitle": "Mission Catalog",
       "catalogTitleCount": "Mission Catalog ({{count}})",
       "catalogHint": "Public Mission texts for this Game. Read-only — holders stay secret until Reveal.",
+      "catalogHintWithHolders": "Host view of Catalog texts with holder mappings. Players learn holders at Reveal.",
+      "holderMissing": "Holder unknown",
       "readOnlyBadge": "Read-only",
       "catalogFilterAria": "Filter Mission Catalog by Difficulty",
       "catalogFilterAll": "All ({{count}})",
@@ -208,6 +224,8 @@
         "playerKicked": "{{name}} was removed",
         "playerAccessReissued": "Access re-issued for {{name}}",
         "playerSeatClaimed": "{{name}} reclaimed their seat",
+        "missionsAssigned": "Host assigned Missions",
+        "inProgressStarted": "Host started In Progress",
         "submissionCreated": "{{name}} submitted a Mission",
         "submissionApproved": "{{name}} Mission approved ({{score}})",
         "submissionRejected": "{{name}} Mission rejected",
@@ -358,7 +376,16 @@
         "reclaimOpen": "Seat open to reclaim",
         "empty": "No one else yet. Ask friends to scan the Host's QR code.",
         "switchPlayer": "Not you? Join as another Player",
-        "unlock": "Your secret Missions appear when the Host starts the Game."
+        "unlock": "Your secret Missions appear when the Host assigns them."
+      },
+      "missionCheck": {
+        "phaseEyebrow": "Mission Check",
+        "heading": "Your Missions are ready",
+        "intro": "Hi {{name}} — review your three Missions. Play starts when the Host opens In Progress.",
+        "gameCode": "Game Code {{code}}",
+        "waiting": "Waiting for the Host to start In Progress. Catalog Accusations unlock then.",
+        "missionsTitle": "Your Missions",
+        "missionsLoading": "Loading your Missions…"
       },
       "rules": {
         "title": "Scoring & secrecy",

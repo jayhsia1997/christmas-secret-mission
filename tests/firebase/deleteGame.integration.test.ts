@@ -32,7 +32,8 @@ import {
   listHostHistoryGames,
   openHostLobby,
   showHostResults,
-  startHostGame,
+  assignHostMissions,
+  startHostInProgress,
 } from "../../src/firebase/games/repository";
 import { joinOrClaimPlayer, lookupGameByCode, subscribeJoinableGame } from "../../src/firebase/players/repository";
 import { approveHostSubmission, createPlayerSubmission } from "../../src/firebase/submissions/repository";
@@ -175,7 +176,8 @@ describe("Firestore rules & repositories: Permanent history Game deletion", () =
       nickname: "Bob",
       avatarId: "elf",
     });
-    const started = await startHostGame(hostA.db, lobby, { missionBank: MISSION_BANK });
+    const assigned = await assignHostMissions(hostA.db, lobby, { missionBank: MISSION_BANK });
+    const started = { game: await startHostInProgress(hostA.db, assigned.game), missions: assigned.missions };
     const p1Mission = started.missions.find((m) => m.holderPlayerId === p1.id)!;
     const p2Mission = started.missions.find((m) => m.holderPlayerId === p2.id)!;
 

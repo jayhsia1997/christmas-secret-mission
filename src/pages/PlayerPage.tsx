@@ -11,6 +11,7 @@ import { PlayerCodeForm } from "./player/PlayerCodeForm";
 import { EntryAlert } from "./player/EntryAlert";
 import { PlayerEntryLayout } from "./player/PlayerEntryLayout";
 import { PlayerLobbyView } from "./player/PlayerLobbyView";
+import { PlayerMissionCheckView } from "./player/PlayerMissionCheckView";
 import { PlayerMissionsView } from "./player/PlayerMissionsView";
 import { PlayerProfileForm } from "./player/PlayerProfileForm";
 import { PlayerRevealView } from "./player/PlayerRevealView";
@@ -23,9 +24,9 @@ export function PlayerPage() {
   const initialCode = useMemo(() => params.get("code"), [params]);
   const { state, codeInput, setCodeInput, submitCode, clearCode, joinWithProfile, switchPlayer, busy } =
     usePlayerJoin(initialCode);
-  const inProgressSelf = state.status === "inProgress" ? state.self : null;
-  const inProgressGame = state.status === "inProgress" ? state.game : null;
-  const inProgressGameId = inProgressGame?.id ?? null;
+  const playSelf = state.status === "inProgress" || state.status === "inMissionCheck" ? state.self : null;
+  const playGame = state.status === "inProgress" || state.status === "inMissionCheck" ? state.game : null;
+  const playGameId = playGame?.id ?? null;
   const {
     missions,
     catalog,
@@ -36,7 +37,7 @@ export function PlayerPage() {
     accusationsBusy,
     createSubmission,
     createAccusation,
-  } = usePlayerPlay(inProgressGameId, inProgressSelf);
+  } = usePlayerPlay(playGameId, playSelf, { catalogEnabled: state.status === "inProgress" });
   const revealResultsGameId = state.status === "inReveal" || state.status === "inResults" ? state.game.id : null;
   const revealResultsPlayers = state.status === "inReveal" || state.status === "inResults" ? state.players : null;
   const revealResultsPlayerIds = useMemo(
@@ -136,13 +137,26 @@ export function PlayerPage() {
     );
   }
 
-  if (state.status === "inProgress" && inProgressGame && inProgressSelf) {
+  if (state.status === "inMissionCheck" && playGame && playSelf) {
+    return (
+      <section className="mx-auto w-full max-w-md">
+        <PlayerMissionCheckView
+          key={`${playGame.id}:${playSelf.id}:check`}
+          game={playGame}
+          self={playSelf}
+          missions={missions}
+        />
+      </section>
+    );
+  }
+
+  if (state.status === "inProgress" && playGame && playSelf) {
     return (
       <section className="mx-auto w-full max-w-md">
         <PlayerMissionsView
-          key={`${inProgressGame.id}:${inProgressSelf.id}`}
-          game={inProgressGame}
-          self={inProgressSelf}
+          key={`${playGame.id}:${playSelf.id}`}
+          game={playGame}
+          self={playSelf}
           missions={missions}
           catalog={catalog}
           submissions={submissions}
@@ -152,10 +166,10 @@ export function PlayerPage() {
           submittingMissionId={submittingMissionId}
           accusing={accusationsBusy}
           onSubmit={async (mission: GameMission) => {
-            await createSubmission(inProgressGame, inProgressSelf, mission);
+            await createSubmission(playGame, playSelf, mission);
           }}
           onAccuse={async (accused: Player, catalogMission: CatalogMission) => {
-            return createAccusation(inProgressGame, inProgressSelf, accused, catalogMission);
+            return createAccusation(playGame, playSelf, accused, catalogMission);
           }}
         />
       </section>

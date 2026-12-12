@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { formatSuggestedRemaining, suggestedRemainingMs } from "../../domain/game/suggestedTimer";
-import type { Accusation, ActivityLogEntry, Game, Player, Submission } from "../../domain/game/types";
+import type { Accusation, ActivityLogEntry, Game, GameMission, Player, Submission } from "../../domain/game/types";
 import type { CatalogMission } from "../../firebase/missions/mapMission";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
@@ -16,6 +16,8 @@ type Props = {
   game: Game;
   players: Player[];
   catalog: CatalogMission[];
+  /** Holder Missions for Host Catalog mapping during In Progress. */
+  assignedMissions?: GameMission[];
   submissions: Submission[];
   accusations: Accusation[];
   activityLog: ActivityLogEntry[];
@@ -46,6 +48,7 @@ export function HostLiveDashboard({
   game,
   players,
   catalog,
+  assignedMissions = [],
   submissions,
   accusations,
   activityLog,
@@ -66,6 +69,16 @@ export function HostLiveDashboard({
   const locale: AppLocale = isAppLocale(i18n.language) ? i18n.language : "en";
   const catalogById = useMemo(() => new Map(catalog.map((mission) => [mission.id, mission])), [catalog]);
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
+  const holdersByMissionId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const mission of assignedMissions) {
+      const holder = playersById.get(mission.holderPlayerId);
+      if (holder) {
+        map.set(mission.id, holder.nickname);
+      }
+    }
+    return map;
+  }, [assignedMissions, playersById]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [mainTab, setMainTab] = useState<MainTab>("queue");
@@ -366,7 +379,7 @@ export function HostLiveDashboard({
           id={`${mainTablistId}-panel-catalog`}
           className={mainTab === "catalog" ? "min-w-0 lg:col-span-4" : "min-w-0 max-lg:hidden lg:col-span-4"}
         >
-          <HostCatalogPanel missions={orderedCatalog} locale={locale} />
+          <HostCatalogPanel missions={orderedCatalog} locale={locale} holdersByMissionId={holdersByMissionId} />
         </div>
 
         <div

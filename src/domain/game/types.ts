@@ -1,4 +1,5 @@
-export type GamePhase = "Setup" | "Lobby" | "InProgress" | "Reveal" | "Results" | "Archived" | "Cancelled";
+export type GamePhase =
+  "Setup" | "Lobby" | "MissionCheck" | "InProgress" | "Reveal" | "Results" | "Archived" | "Cancelled";
 
 /** True while a Game occupies the Host's single unfinished-Game slot. */
 export function isUnfinishedPhase(phase: GamePhase): boolean {
@@ -44,7 +45,7 @@ export type Game = {
   prizeRecipients: PrizeRecipient[] | null;
   /** Host pause flag; Player actions like Submissions are blocked while true. */
   paused: boolean;
-  /** Epoch ms when In Progress began; null before StartGame. */
+  /** Epoch ms when In Progress began; null before the Host starts In Progress. */
   startedAtMs: number | null;
   /** Display-only suggested duration; never auto-ends the Game. */
   suggestedDurationMinutes: number;
@@ -119,12 +120,16 @@ export type GameMission = {
   voided: boolean;
 };
 
-export type StartGameCommand = {
-  type: "StartGame";
+export type AssignMissionsCommand = {
+  type: "AssignMissions";
   players: Player[];
   missionBank: MissionBankEntry[];
   /** Injected RNG in [0, 1); defaults to Math.random. */
   random?: () => number;
+};
+
+export type StartInProgressCommand = {
+  type: "StartInProgress";
   /** Injected clock for startedAtMs; defaults to Date.now(). */
   nowMs?: number;
 };
@@ -146,7 +151,8 @@ export type GameCommand =
   | ConfigurePrizesCommand
   | ConfigureAccusationRewardsCommand
   | OpenLobbyCommand
-  | StartGameCommand
+  | AssignMissionsCommand
+  | StartInProgressCommand
   | ArchiveGameCommand
   | CancelGameCommand;
 
@@ -382,6 +388,8 @@ export type ActivityLogAction =
   | { type: "PauseGame" }
   | { type: "ResumeGame" }
   | { type: "EndInProgress" }
+  | { type: "AssignMissions" }
+  | { type: "StartInProgress" }
   | { type: "ArchiveGame" }
   | { type: "CancelGame" };
 
@@ -390,6 +398,8 @@ export type ActivityLogKind =
   | "playerKicked"
   | "playerAccessReissued"
   | "playerSeatClaimed"
+  | "missionsAssigned"
+  | "inProgressStarted"
   | "submissionCreated"
   | "submissionApproved"
   | "submissionRejected"

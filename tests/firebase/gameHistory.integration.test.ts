@@ -20,7 +20,8 @@ import {
   listHostHistoryGames,
   openHostLobby,
   showHostResults,
-  startHostGame,
+  assignHostMissions,
+  startHostInProgress,
 } from "../../src/firebase/games/repository";
 import { joinOrClaimPlayer } from "../../src/firebase/players/repository";
 
@@ -113,7 +114,8 @@ describe("Firestore rules & repositories: Owner-scoped Game History", () => {
       nickname: "Alice",
       avatarId: "santa",
     });
-    const startedA1 = await startHostGame(hostA.db, lobbyA1, { missionBank: MISSION_BANK });
+    const assigned = await assignHostMissions(hostA.db, lobbyA1, { missionBank: MISSION_BANK });
+    const startedA1 = { game: await startHostInProgress(hostA.db, assigned.game), missions: assigned.missions };
     const revealedA1 = await endHostInProgress(hostA.db, startedA1.game, { bulkDismissPending: true });
     const resultsA1 = await showHostResults(hostA.db, revealedA1.game);
     const archivedA1 = await archiveHostGame(hostA.db, resultsA1, { nowMs: 1_700_010_000_000 });

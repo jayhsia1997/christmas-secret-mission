@@ -10,7 +10,13 @@ import { connectFirestoreEmulator, doc, getDoc, getFirestore, type Firestore } f
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MissionBankEntry, Prize } from "../../src/domain/game/types";
 import { createPlayerAccusation } from "../../src/firebase/accusations/repository";
-import { configureHostPrizes, createHostGame, openHostLobby, startHostGame } from "../../src/firebase/games/repository";
+import {
+  assignHostMissions,
+  configureHostPrizes,
+  createHostGame,
+  openHostLobby,
+  startHostInProgress,
+} from "../../src/firebase/games/repository";
 import { joinOrClaimPlayer } from "../../src/firebase/players/repository";
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT ?? "demo-christmas-secret-mission";
@@ -105,7 +111,8 @@ describe("Firestore rules & repositories: Accusation auto-resolution", () => {
       nickname: "Esther",
       avatarId: "elf",
     });
-    const started = await startHostGame(host.db, lobby, { missionBank: MISSION_BANK });
+    const assigned = await assignHostMissions(host.db, lobby, { missionBank: MISSION_BANK });
+    const started = { game: await startHostInProgress(host.db, assigned.game), missions: assigned.missions };
     const estherMission = started.missions.find((m) => m.holderPlayerId === esther.id)!;
     const jayMission = started.missions.find((m) => m.holderPlayerId === jay.id)!;
 

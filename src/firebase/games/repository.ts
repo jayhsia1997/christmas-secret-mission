@@ -145,7 +145,7 @@ export async function openHostLobby(db: Firestore, game: Game): Promise<Game> {
   return persistCommandResult(db, game.id, applyCommand(game, { type: "OpenLobby" }));
 }
 
-export async function startHostGame(
+export async function assignHostMissions(
   db: Firestore,
   game: Game,
   input?: {
@@ -156,7 +156,7 @@ export async function startHostGame(
   const players = input?.players ?? (await listPlayers(db, game.id));
   const missionBank = input?.missionBank ?? (await listMissionBank(db));
   const result = applyCommand(game, {
-    type: "StartGame",
+    type: "AssignMissions",
     players,
     missionBank,
   });
@@ -165,7 +165,7 @@ export async function startHostGame(
     throw new Error(result.reason);
   }
   if (!result.missions) {
-    throw new Error("StartGame did not produce Missions");
+    throw new Error("AssignMissions did not produce Missions");
   }
 
   // Write Catalog + holder Missions while rules still see Lobby on get(), then flip phase.
@@ -178,9 +178,24 @@ export async function startHostGame(
     );
   }
   batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  appendActivityLogAction(batch, db, game.id, { type: "AssignMissions" });
   await batch.commit();
 
   return { game: result.game, missions: result.missions };
+}
+
+export async function startHostInProgress(db: Firestore, game: Game): Promise<Game> {
+  const result = applyCommand(game, { type: "StartInProgress" });
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
+  appendActivityLogAction(batch, db, game.id, { type: "StartInProgress" });
+  await batch.commit();
+
+  return result.game;
 }
 
 export async function getHostGame(db: Firestore, gameId: string): Promise<Game | null> {

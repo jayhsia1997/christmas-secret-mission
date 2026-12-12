@@ -65,6 +65,7 @@ export async function getOpenGame(db: Firestore, gameId: string): Promise<Game |
   const game = fromGameDocument(snapshot.id, snapshot.data() as GameDocument);
   if (
     game.phase !== "Lobby" &&
+    game.phase !== "MissionCheck" &&
     game.phase !== "InProgress" &&
     game.phase !== "Reveal" &&
     game.phase !== "Results" &&

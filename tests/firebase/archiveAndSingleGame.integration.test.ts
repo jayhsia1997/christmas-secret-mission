@@ -28,7 +28,8 @@ import {
   findGameForHost,
   openHostLobby,
   showHostResults,
-  startHostGame,
+  assignHostMissions,
+  startHostInProgress,
 } from "../../src/firebase/games/repository";
 import { getOpenGame, joinOrClaimPlayer, kickPlayer, reissuePlayerAccess } from "../../src/firebase/players/repository";
 
@@ -173,7 +174,9 @@ describe("Firestore rules & repositories: archive and single-unfinished-Game enf
     expect(seat2.id).toBe("bob");
     await reissuePlayerAccess(hostA.db, lobby, "bob");
 
-    const started = await startHostGame(hostA.db, lobby, { missionBank: MISSION_BANK });
+    const assigned = await assignHostMissions(hostA.db, lobby, { missionBank: MISSION_BANK });
+
+    const started = { game: await startHostInProgress(hostA.db, assigned.game), missions: assigned.missions };
     const ended = await endHostInProgress(hostA.db, started.game, { bulkDismissPending: true });
     const resultsGame = await showHostResults(hostA.db, ended.game);
     expect(resultsGame.phase).toBe("Results");

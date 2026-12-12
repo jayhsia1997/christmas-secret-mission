@@ -19,6 +19,13 @@ export type PlayerJoinState =
       players: Player[];
     }
   | {
+      status: "inMissionCheck";
+      game: Game;
+      uid: string;
+      self: Player;
+      players: Player[];
+    }
+  | {
       status: "inProgress";
       game: Game;
       uid: string;
@@ -300,13 +307,15 @@ export function usePlayerJoin(initialCode: string | null) {
                 : game && self
                   ? game.phase === "Lobby"
                     ? { status: "inLobby", game, uid, self, players }
-                    : game.phase === "InProgress"
-                      ? { status: "inProgress", game, uid, self, players }
-                      : game.phase === "Reveal"
-                        ? { status: "inReveal", game, uid, self, players }
-                        : game.phase === "Results" || game.phase === "Archived"
-                          ? { status: "inResults", game, uid, self, players }
-                          : { status: "notJoinable", code: "lobbyClosed" }
+                    : game.phase === "MissionCheck"
+                      ? { status: "inMissionCheck", game, uid, self, players }
+                      : game.phase === "InProgress"
+                        ? { status: "inProgress", game, uid, self, players }
+                        : game.phase === "Reveal"
+                          ? { status: "inReveal", game, uid, self, players }
+                          : game.phase === "Results" || game.phase === "Archived"
+                            ? { status: "inResults", game, uid, self, players }
+                            : { status: "notJoinable", code: "lobbyClosed" }
                   : game
                     ? game.phase === "Lobby"
                       ? { status: "needProfile", game, uid }

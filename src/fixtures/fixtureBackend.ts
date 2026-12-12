@@ -799,7 +799,7 @@ export class FixtureBackend {
 
   setPhase(gameId: string, phase: GamePhase) {
     const existingMissions = this.missionsOf(gameId);
-    const shouldSeedMissions = phase === "InProgress" && existingMissions.length === 0;
+    const shouldSeedMissions = (phase === "MissionCheck" || phase === "InProgress") && existingMissions.length === 0;
     const nextMissions = shouldSeedMissions
       ? buildMissionsForGame(this.playersOf(gameId), this.state.uid)
       : existingMissions;
@@ -812,7 +812,7 @@ export class FixtureBackend {
               ...game,
               phase,
               startedAtMs:
-                phase === "Setup" || phase === "Lobby" || phase === "Cancelled"
+                phase === "Setup" || phase === "Lobby" || phase === "MissionCheck" || phase === "Cancelled"
                   ? null
                   : (game.startedAtMs ?? Date.now()),
               closedAtMs: !isUnfinishedPhase(phase) ? (game.closedAtMs ?? Date.now()) : null,
@@ -1229,7 +1229,14 @@ export class FixtureBackend {
 
   readonly playGateway: PlayerPlayGateway = {
     subscribeCatalog: (gameId, onCatalog) =>
-      this.watch(() => onCatalog(toCatalog(this.missionsOf(gameId), this.submissionsOf(gameId)))),
+      this.watch(() => {
+        const game = this.game(gameId);
+        if (!game || game.phase === "Lobby" || game.phase === "MissionCheck" || game.phase === "Setup") {
+          onCatalog([]);
+          return;
+        }
+        onCatalog(toCatalog(this.missionsOf(gameId), this.submissionsOf(gameId)));
+      }),
     subscribePlayerMissions: (gameId, playerId, onMissions) =>
       this.watch(() => onMissions(this.missionsOf(gameId).filter((mission) => mission.holderPlayerId === playerId))),
     subscribeAllPlayerMissions: (gameId, playerIds, onMissions) =>
@@ -1503,7 +1510,7 @@ export class FixtureBackend {
       });
       return opened.game;
     },
-    startGame: async (game) => {
+    assignMissions: async (game) => {
       await this.gate("hostAction");
       const liveGame = this.game(game.id);
       if (!liveGame) {
@@ -1511,17 +1518,37 @@ export class FixtureBackend {
       }
       const players = this.playersOf(game.id);
       const result = applyCommand(liveGame, {
-        type: "StartGame",
+        type: "AssignMissions",
         players,
         missionBank: fixtureMissionBank(players.length),
       });
       if (!result.ok) {
         throw new Error(result.reason);
       }
+      const logUpdate = this.withActivityLog(game.id, { type: "AssignMissions" });
       this.update({
         ...this.state,
         games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
         missions: { ...this.state.missions, [game.id]: result.missions ?? [] },
+        ...logUpdate,
+      });
+      return result.game;
+    },
+    startInProgress: async (game) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyCommand(liveGame, { type: "StartInProgress" });
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const logUpdate = this.withActivityLog(game.id, { type: "StartInProgress" });
+      this.update({
+        ...this.state,
+        games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),
+        ...logUpdate,
       });
       return result.game;
     },

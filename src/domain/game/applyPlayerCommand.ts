@@ -79,8 +79,8 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
     }
 
     case "KickPlayer": {
-      if (!isUnfinishedPhase(game.phase)) {
-        return { ok: false, reason: `${game.phase} Game cannot be modified` };
+      if (game.phase !== "Lobby") {
+        return { ok: false, reason: "Players can only be kicked during Lobby" };
       }
       const existing = findById(players, command.playerId);
       if (!existing) {

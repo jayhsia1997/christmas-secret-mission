@@ -25,7 +25,8 @@ import {
   pauseHostGame,
   resumeHostGame,
   showHostResults,
-  startHostGame,
+  assignHostMissions,
+  startHostInProgress,
   subscribeHostGame,
 } from "../games/repository";
 import type { CatalogMission, PlayerMissionDocument } from "../missions/mapMission";
@@ -58,10 +59,11 @@ export function createFirebaseHostLiveGateway({ auth, db }: FirebaseClients): Ho
       const withPrizes = await configureHostPrizes(db, withRewards, input.prizes);
       return openHostLobby(db, withPrizes);
     },
-    startGame: async (game) => {
-      const result = await startHostGame(db, game);
+    assignMissions: async (game) => {
+      const result = await assignHostMissions(db, game);
       return result.game;
     },
+    startInProgress: async (game) => startHostInProgress(db, game),
     kickPlayer: async (game, playerId) => {
       await kickPlayer(db, game, playerId);
     },

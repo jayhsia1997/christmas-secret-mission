@@ -12,6 +12,7 @@ import { HostEmailLinkForm } from "./host/HostEmailLinkForm";
 import { HostHistoryPanel } from "./host/HostHistoryPanel";
 import { HostLiveDashboard } from "./host/HostLiveDashboard";
 import { HostLobbyPanel } from "./host/HostLobbyPanel";
+import { HostMissionCheckPanel } from "./host/HostMissionCheckPanel";
 import { HostRevealPanel } from "./host/HostRevealPanel";
 import { HostSetupForm, type AccusationRewardsDraft } from "./host/HostSetupForm";
 import { entryCard, entryLabelSm, entryPrimaryButton } from "./player/entryStyles";
@@ -33,7 +34,8 @@ export function HostPage() {
     signOut: hostSignOut,
     createGame,
     saveAndOpenLobby,
-    startGame,
+    assignMissions,
+    startInProgress,
     kickPlayer,
     reissuePlayer,
     approveSubmission,
@@ -70,11 +72,18 @@ export function HostPage() {
     state.status === "ready" && (state.game?.phase === "Reveal" || state.game?.phase === "Results")
       ? state.game.id
       : null;
-  const revealResultsPlayerIds = useMemo(
-    () => (revealResultsGameId ? players.map((player) => player.id) : []),
-    [players, revealResultsGameId]
+  const assignedMissionsGameId =
+    state.status === "ready" && (state.game?.phase === "MissionCheck" || state.game?.phase === "InProgress")
+      ? state.game.id
+      : null;
+  const holderMissionsGameId = revealResultsGameId ?? assignedMissionsGameId;
+  const holderMissionsPlayerIds = useMemo(
+    () => (holderMissionsGameId ? players.map((player) => player.id) : []),
+    [players, holderMissionsGameId]
   );
-  const { missions: revealResultsMissions } = useRevealMissions(revealResultsGameId, revealResultsPlayerIds, "host");
+  const { missions: holderMissions } = useRevealMissions(holderMissionsGameId, holderMissionsPlayerIds, "host");
+  const revealResultsMissions = revealResultsGameId ? holderMissions : [];
+  const assignedMissions = assignedMissionsGameId ? holderMissions : [];
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -82,7 +91,7 @@ export function HostPage() {
   const phase = currentGame?.phase;
   const isViewingHistory = auth.status === "signedIn" && viewingHistory;
   const hideHostChrome = isViewingHistory || (phase !== undefined && isUnfinishedPhase(phase));
-  const wideHostLayout = !isViewingHistory && (phase === "Lobby" || phase === "InProgress");
+  const wideHostLayout = !isViewingHistory && (phase === "Lobby" || phase === "MissionCheck" || phase === "InProgress");
 
   useEffect(() => {
     if (auth.status !== "signedIn") {
@@ -350,7 +359,30 @@ export function HostPage() {
                     }}
                     onStart={async () => {
                       setActionError(null);
-                      await startGame(lobbyGame);
+                      await assignMissions(lobbyGame);
+                    }}
+                  />
+                );
+              })()
+            : null}
+
+          {state.status === "ready" && state.game?.phase === "MissionCheck"
+            ? (() => {
+                const checkGame = state.game;
+                return (
+                  <HostMissionCheckPanel
+                    game={checkGame}
+                    players={players}
+                    missions={assignedMissions}
+                    busy={busy}
+                    onSignOut={() => void onSignOut()}
+                    onOpenHistory={onOpenHistory}
+                    onReissue={async (playerId) => {
+                      await reissuePlayer(checkGame, playerId);
+                    }}
+                    onStartInProgress={async () => {
+                      setActionError(null);
+                      await startInProgress(checkGame);
                     }}
                   />
                 );
@@ -399,6 +431,7 @@ export function HostPage() {
                     game={playGame}
                     players={players}
                     catalog={catalog}
+                    assignedMissions={assignedMissions}
                     submissions={submissions}
                     accusations={accusations}
                     activityLog={activityLog}
