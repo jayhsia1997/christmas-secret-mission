@@ -62,7 +62,7 @@ test("Results stays current until confirmed archive, then enables an isolated ne
   await expect(main.getByText(/\+5 \/ −10 \(limit 3\)/)).toBeVisible();
   await expect(main.getByText("LATE42", { exact: true })).toHaveCount(0);
   await expect(main.getByText("Ruby Lin")).toHaveCount(0);
-  await expect(main).toContainText("Need at least one Player before starting.");
+  await expect(main).toContainText("Need at least one Player before assigning Missions.");
 
   // Reload selects the new unfinished Game instead of the archived one.
   await page.reload();
