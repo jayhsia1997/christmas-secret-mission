@@ -377,6 +377,10 @@ export function HostPage() {
                     busy={busy}
                     onSignOut={() => void onSignOut()}
                     onOpenHistory={onOpenHistory}
+                    onRequestCancel={() => {
+                      setActionError(null);
+                      setConfirmCancel(true);
+                    }}
                     onReissue={async (playerId) => {
                       await reissuePlayer(checkGame, playerId);
                     }}
@@ -392,7 +396,7 @@ export function HostPage() {
           {confirmCancel &&
           state.status === "ready" &&
           state.game &&
-          (state.game.phase === "Setup" || state.game.phase === "Lobby")
+          (state.game.phase === "Setup" || state.game.phase === "Lobby" || state.game.phase === "MissionCheck")
             ? (() => {
                 const cancellableGame = state.game;
                 return (

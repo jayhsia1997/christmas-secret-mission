@@ -16,6 +16,7 @@ type Props = {
   busy?: boolean;
   onSignOut?: () => void;
   onOpenHistory?: () => void;
+  onRequestCancel?: () => void;
   onReissue: (playerId: string) => Promise<void>;
   onStartInProgress: () => Promise<void>;
 };
@@ -29,6 +30,7 @@ export function HostMissionCheckPanel({
   busy,
   onSignOut,
   onOpenHistory,
+  onRequestCancel,
   onReissue,
   onStartInProgress,
 }: Props) {
@@ -246,6 +248,17 @@ export function HostMissionCheckPanel({
             <span>{busy ? t("host.missionCheck.starting") : t("host.missionCheck.start")}</span>
           </button>
         )}
+        {onRequestCancel && !(confirmStart && unconfirmed.length > 0) ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRequestCancel}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-4 py-2 text-[14px] leading-[18px] font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)]/40 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Icon name="cancel" className="text-[16px]" />
+            <span>{t("host.cancelGame")}</span>
+          </button>
+        ) : null}
       </div>
     </section>
   );

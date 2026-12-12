@@ -323,10 +323,10 @@ export function applyCommand(game: Game | null, command: GameCommand): GameComma
       if (!game) {
         return { ok: false, reason: "Game does not exist" };
       }
-      if (game.phase !== "Setup" && game.phase !== "Lobby") {
+      if (game.phase !== "Setup" && game.phase !== "Lobby" && game.phase !== "MissionCheck") {
         return {
           ok: false,
-          reason: "Game can only be cancelled from Setup or Lobby",
+          reason: "Game can only be cancelled from Setup, Lobby, or Mission Check",
         };
       }
 

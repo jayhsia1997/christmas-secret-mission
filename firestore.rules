@@ -327,7 +327,7 @@ service cloud.firestore {
     }
 
     function validHostCancelUpdate() {
-      return (isSetupPhase(resource.data) || isLobbyPhase(resource.data))
+      return (isSetupPhase(resource.data) || isLobbyPhase(resource.data) || isMissionCheckPhase(resource.data))
         && request.resource.data.phase == 'Cancelled'
         && request.resource.data.closedAtMs is int
         && request.resource.data.closedAtMs >= 0

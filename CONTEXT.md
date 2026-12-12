@@ -89,7 +89,7 @@ Host configures the Game before Players join, including Prizes, Accusation Rewar
 Players join and wait; Missions are not assigned yet. Join and Kick happen here. The Host runs Assign Missions to enter Mission Check; the roster is then locked for join/Kick.
 
 **Mission Check**:
-Missions are assigned; play has not started. Players review their own three Missions, may Confirm Missions, and may revoke that confirmation; they cannot read the Mission Catalog yet. No Submissions or Accusations. Roster locked: no join, Kick, or return to Lobby. Reissue of an existing seat remains allowed if a device is lost. The Host may Reassign (at most three successful Reassigns per Player). The Host starts In Progress with a single start action (warning if anyone has not Confirm Missions).
+Missions are assigned; play has not started. Players review their own three Missions, may Confirm Missions, and may revoke that confirmation; they cannot read the Mission Catalog yet. No Submissions or Accusations. Roster locked: no join, Kick, or return to Lobby. Reissue of an existing seat remains allowed if a device is lost. The Host may Reassign (at most three successful Reassigns per Player). The Host may Cancel the Game here (same as Setup/Lobby) before play begins. The Host starts In Progress with a single start action (warning if anyone has not Confirm Missions).
 _Avoid_: Deal review, confirmation phase (prefer Mission Check), Lobby (join/wait only)
 
 **In Progress**:

@@ -477,7 +477,7 @@ describe("applyCommand", () => {
     });
   });
 
-  it("cancels a Game from Setup or Lobby and records closedAtMs", () => {
+  it("cancels a Game from Setup, Lobby, or Mission Check and records closedAtMs", () => {
     const setupGame = createdGame({ phase: "Setup" });
     expect(applyCommand(setupGame, { type: "CancelGame", nowMs: 1_700_001_000_000 })).toEqual({
       ok: true,
@@ -497,9 +497,19 @@ describe("applyCommand", () => {
         closedAtMs: 1_700_002_000_000,
       },
     });
+
+    const missionCheckGame = createdGame({ phase: "MissionCheck", prizes });
+    expect(applyCommand(missionCheckGame, { type: "CancelGame", nowMs: 1_700_002_500_000 })).toEqual({
+      ok: true,
+      game: {
+        ...missionCheckGame,
+        phase: "Cancelled",
+        closedAtMs: 1_700_002_500_000,
+      },
+    });
   });
 
-  it.each(["MissionCheck", "InProgress", "Reveal", "Results", "Archived", "Cancelled"] as const)(
+  it.each(["InProgress", "Reveal", "Results", "Archived", "Cancelled"] as const)(
     "rejects CancelGame from %s",
     (phase) => {
       const result = applyCommand(createdGame({ phase, prizes }), {
@@ -509,7 +519,7 @@ describe("applyCommand", () => {
 
       expect(result).toEqual({
         ok: false,
-        reason: "Game can only be cancelled from Setup or Lobby",
+        reason: "Game can only be cancelled from Setup, Lobby, or Mission Check",
       });
     }
   );
