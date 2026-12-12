@@ -3,6 +3,7 @@ import type { GameMission } from "../../domain/game/types";
 import {
   fromCatalogAndPlayerMission,
   fromCatalogDocument,
+  fromPlayerMissionDocument,
   type CatalogDocument,
   type CatalogMission,
   type PlayerMissionDocument,
@@ -51,6 +52,13 @@ export function mergePlayerMissions(
   const missions: GameMission[] = [];
 
   for (const item of items) {
+    const fromHolder = fromPlayerMissionDocument(item.id, playerId, item.data);
+    if (fromHolder) {
+      missions.push(fromHolder);
+      continue;
+    }
+
+    // Legacy holder docs stored only `voided`; fall back to Catalog text when readable.
     const catalogMission = catalogById.get(item.id);
     if (!catalogMission) {
       continue;

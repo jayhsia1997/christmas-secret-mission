@@ -1,7 +1,6 @@
 import type { PlayerPlayGateway } from "../../app/services";
 import { createPlayerAccusation, subscribeAccusations } from "../accusations/repository";
 import type { FirebaseClients } from "../client";
-import type { CatalogMission, PlayerMissionDocument } from "../missions/mapMission";
 import {
   mergeAllPlayerMissions,
   mergePlayerMissions,
@@ -16,48 +15,16 @@ export function createFirebasePlayerPlayGateway({ db }: FirebaseClients): Player
   return {
     subscribeCatalog: (gameId, onCatalog) => subscribeCatalog(db, gameId, onCatalog),
     subscribePlayerMissions: (gameId, playerId, onMissions) => {
-      let latestCatalog: CatalogMission[] = [];
-      let latestItems: Array<{ id: string; data: PlayerMissionDocument }> = [];
-
-      const emit = () => {
-        onMissions(mergePlayerMissions(latestCatalog, latestItems, playerId));
-      };
-
-      const unsubCatalog = subscribeCatalog(db, gameId, (catalog) => {
-        latestCatalog = catalog;
-        emit();
+      // Holder docs carry Mission text, so Players can read their own deal in Mission Check
+      // without listing the Catalog (rules keep Catalog Player-hidden until In Progress).
+      return subscribePlayerMissionItems(db, gameId, playerId, (items) => {
+        onMissions(mergePlayerMissions([], items, playerId));
       });
-      const unsubItems = subscribePlayerMissionItems(db, gameId, playerId, (items) => {
-        latestItems = items;
-        emit();
-      });
-
-      return () => {
-        unsubCatalog();
-        unsubItems();
-      };
     },
     subscribeAllPlayerMissions: (gameId, playerIds, onMissions) => {
-      let latestCatalog: CatalogMission[] = [];
-      let latestItemsByPlayer: Record<string, Array<{ id: string; data: PlayerMissionDocument }>> = {};
-
-      const emit = () => {
-        onMissions(mergeAllPlayerMissions(latestCatalog, latestItemsByPlayer));
-      };
-
-      const unsubCatalog = subscribeCatalog(db, gameId, (catalog) => {
-        latestCatalog = catalog;
-        emit();
+      return subscribeAllPlayerMissionItems(db, gameId, playerIds, (itemsByPlayer) => {
+        onMissions(mergeAllPlayerMissions([], itemsByPlayer));
       });
-      const unsubItems = subscribeAllPlayerMissionItems(db, gameId, playerIds, (itemsByPlayer) => {
-        latestItemsByPlayer = itemsByPlayer;
-        emit();
-      });
-
-      return () => {
-        unsubCatalog();
-        unsubItems();
-      };
     },
     subscribeSubmissions: (gameId, playerUid, onSubmissions) =>
       subscribeSubmissions(db, gameId, onSubmissions, playerUid),

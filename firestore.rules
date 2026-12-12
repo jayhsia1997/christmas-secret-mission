@@ -650,7 +650,7 @@ service cloud.firestore {
     }
 
     function validMissionVoid() {
-      return request.resource.data.keys().hasOnly(['voided'])
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided'])
         && resource.data.voided == false
         && request.resource.data.voided == true;
     }
@@ -695,7 +695,14 @@ service cloud.firestore {
     }
 
     function validPlayerMissionCreate() {
-      return request.resource.data.keys().hasOnly(['voided'])
+      return request.resource.data.keys().hasOnly([
+          'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh', 'voided'
+        ])
+        && request.resource.data.bankId is string
+        && request.resource.data.difficulty in ['Easy', 'Medium', 'Hard']
+        && request.resource.data.points is int
+        && request.resource.data.descriptionEn is string
+        && request.resource.data.descriptionZh is string
         && request.resource.data.voided == false;
     }
 
