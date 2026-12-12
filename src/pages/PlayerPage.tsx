@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
+import { Icon } from "../components/Icon";
 import type { GameMission, Player } from "../domain/game/types";
 import type { CatalogMission } from "../firebase/missions/mapMission";
 import { usePlayerJoin } from "../hooks/usePlayerJoin";
 import { usePlayerPlay } from "../hooks/usePlayerPlay";
 import { useRevealMissions } from "../hooks/useRevealMissions";
-import { Icon } from "../components/Icon";
-import { PlayerCodeForm } from "./player/PlayerCodeForm";
 import { EntryAlert } from "./player/EntryAlert";
+import { entryCard, entryLabelSm, entryPrimaryButton } from "./player/entryStyles";
+import { PlayerCodeForm } from "./player/PlayerCodeForm";
 import { PlayerEntryLayout } from "./player/PlayerEntryLayout";
 import { PlayerLobbyView } from "./player/PlayerLobbyView";
 import { PlayerMissionCheckView } from "./player/PlayerMissionCheckView";
@@ -16,7 +17,6 @@ import { PlayerMissionsView } from "./player/PlayerMissionsView";
 import { PlayerProfileForm } from "./player/PlayerProfileForm";
 import { PlayerRevealView } from "./player/PlayerRevealView";
 import { ResultsView } from "./shared/ResultsView";
-import { entryCard, entryLabelSm, entryPrimaryButton } from "./player/entryStyles";
 
 export function PlayerPage() {
   const { t } = useTranslation();
