@@ -360,6 +360,14 @@ export function useHostLive() {
     [hostLive, runLiveCommand]
   );
 
+  const reassignMission = useCallback(
+    (currentGame: Game, playerId: string, missionId: string) =>
+      runLiveCommand(`reassign:${playerId}:${missionId}`, () =>
+        hostLive!.reassignMission(currentGame, playerId, missionId)
+      ),
+    [hostLive, runLiveCommand]
+  );
+
   return {
     auth,
     gameState,
@@ -377,6 +385,7 @@ export function useHostLive() {
     saveAndOpenLobby,
     assignMissions,
     startInProgress,
+    reassignMission,
     kickPlayer,
     reissuePlayer,
     approveSubmission,

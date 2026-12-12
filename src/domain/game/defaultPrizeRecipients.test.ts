@@ -10,6 +10,7 @@ function player(id: string, score: number, nickname = id): Player {
     avatarId: "holly",
     score,
     missionsConfirmed: false,
+    missionReassignCount: 0,
   };
 }
 

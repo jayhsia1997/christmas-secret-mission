@@ -10,6 +10,7 @@ export type ActivityLogDocument = {
   accuserPlayerId?: string;
   accusedPlayerId?: string;
   missionId?: string;
+  previousMissionId?: string;
   scoreDelta?: number;
   scoreCause?: ActivityLogScoreCause;
   unconfirmedNicknames?: string[];
@@ -27,6 +28,7 @@ export function toActivityLogDocument(entry: ActivityLogEntry): ActivityLogDocum
   if (entry.accuserPlayerId !== undefined) doc.accuserPlayerId = entry.accuserPlayerId;
   if (entry.accusedPlayerId !== undefined) doc.accusedPlayerId = entry.accusedPlayerId;
   if (entry.missionId !== undefined) doc.missionId = entry.missionId;
+  if (entry.previousMissionId !== undefined) doc.previousMissionId = entry.previousMissionId;
   if (entry.scoreDelta !== undefined) doc.scoreDelta = entry.scoreDelta;
   if (entry.scoreCause !== undefined) doc.scoreCause = entry.scoreCause;
   if (entry.unconfirmedNicknames !== undefined) doc.unconfirmedNicknames = entry.unconfirmedNicknames;
@@ -45,6 +47,7 @@ export function fromActivityLogDocument(id: string, data: ActivityLogDocument): 
     ...(data.accuserPlayerId !== undefined ? { accuserPlayerId: data.accuserPlayerId } : {}),
     ...(data.accusedPlayerId !== undefined ? { accusedPlayerId: data.accusedPlayerId } : {}),
     ...(data.missionId !== undefined ? { missionId: data.missionId } : {}),
+    ...(data.previousMissionId !== undefined ? { previousMissionId: data.previousMissionId } : {}),
     ...(data.scoreDelta !== undefined ? { scoreDelta: data.scoreDelta } : {}),
     ...(data.scoreCause !== undefined ? { scoreCause: data.scoreCause } : {}),
     ...(data.unconfirmedNicknames !== undefined ? { unconfirmedNicknames: data.unconfirmedNicknames } : {}),

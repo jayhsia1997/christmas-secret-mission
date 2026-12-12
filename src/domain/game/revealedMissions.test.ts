@@ -8,7 +8,15 @@ import {
 import type { GameMission, Player } from "./types";
 
 function player(id: string, nickname: string, score: number): Player {
-  return { id, uid: `uid-${id}`, nickname, avatarId: "santa", score, missionsConfirmed: false };
+  return {
+    id,
+    uid: `uid-${id}`,
+    nickname,
+    avatarId: "santa",
+    score,
+    missionsConfirmed: false,
+    missionReassignCount: 0,
+  };
 }
 
 function mission(

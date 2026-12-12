@@ -287,6 +287,29 @@ describe("activityLogEntriesFor", () => {
       },
     ]);
 
+    expect(
+      activityLogEntriesFor(
+        {
+          type: "ReassignMission",
+          playerId: "alice",
+          nickname: "Alice",
+          previousMissionId: "E0",
+          missionId: "E1",
+        },
+        { nowMs: 8.97, entryId: "log-8g" }
+      )
+    ).toEqual([
+      {
+        id: "log-8g",
+        atMs: 8.97,
+        kind: "missionReassigned",
+        playerId: "alice",
+        nickname: "Alice",
+        previousMissionId: "E0",
+        missionId: "E1",
+      },
+    ]);
+
     expect(activityLogEntriesFor({ type: "ArchiveGame" }, { nowMs: 9, entryId: "log-9" })).toEqual([
       {
         id: "log-9",

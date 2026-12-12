@@ -2,6 +2,7 @@ import type { HostLiveGateway, PlayerJoinGateway, PlayerPlayGateway, Unsubscribe
 import { activityLogEntriesFor } from "../domain/game/activityLogEntriesFor";
 import { applyAccusationCommand } from "../domain/game/applyAccusationCommand";
 import { applyCommand } from "../domain/game/applyCommand";
+import { applyReassignCommand } from "../domain/game/applyReassignCommand";
 import { applyHostLiveCommand } from "../domain/game/applyHostLiveCommand";
 import { applyPlayerCommand, nicknameKey } from "../domain/game/applyPlayerCommand";
 import { applyRevealResultsCommand } from "../domain/game/applyRevealResultsCommand";
@@ -48,6 +49,8 @@ export type FixtureState = {
   accusations: Record<string, Accusation[]>;
   activityLog: Record<string, ActivityLogEntry[]>;
   outcomes: Record<FixtureRequestKind, FixtureOutcome>;
+  /** When true, Mission Bank has exactly one Easy/Medium/Hard per Player (no Reassign pool). */
+  exactMissionBank: boolean;
   nextGuestIndex: number;
   submissionCounter: number;
   accusationCounter: number;
@@ -72,11 +75,17 @@ const STORAGE_KEY = "csm.fixture";
 export const FIXTURE_FAILURE_MESSAGE = "Fixture: simulated network failure";
 
 const GUEST_POOL: readonly Omit<Player, "id" | "score">[] = [
-  { uid: "guest-noel", nickname: "Noel Wang", avatarId: "bell", missionsConfirmed: false },
-  { uid: "guest-holly", nickname: "Holly Lee", avatarId: "holly", missionsConfirmed: false },
-  { uid: "guest-long", nickname: "Bartholomew Winterberry", avatarId: "sled", missionsConfirmed: false },
-  { uid: "guest-ivy", nickname: "Ivy Kuo", avatarId: "candle", missionsConfirmed: false },
-  { uid: "guest-nick", nickname: "Nick Lin", avatarId: "mitten", missionsConfirmed: false },
+  { uid: "guest-noel", nickname: "Noel Wang", avatarId: "bell", missionsConfirmed: false, missionReassignCount: 0 },
+  { uid: "guest-holly", nickname: "Holly Lee", avatarId: "holly", missionsConfirmed: false, missionReassignCount: 0 },
+  {
+    uid: "guest-long",
+    nickname: "Bartholomew Winterberry",
+    avatarId: "sled",
+    missionsConfirmed: false,
+    missionReassignCount: 0,
+  },
+  { uid: "guest-ivy", nickname: "Ivy Kuo", avatarId: "candle", missionsConfirmed: false, missionReassignCount: 0 },
+  { uid: "guest-nick", nickname: "Nick Lin", avatarId: "mitten", missionsConfirmed: false, missionReassignCount: 0 },
 ];
 
 type SeedMissionTemplate = {
@@ -185,11 +194,13 @@ const HOST_EXTRA_MISSION_TEMPLATES: readonly SeedMissionTemplate[] = [
 ];
 
 function seatOf(
-  player: Omit<Player, "id" | "score" | "missionsConfirmed"> & Partial<Pick<Player, "missionsConfirmed">>,
+  player: Omit<Player, "id" | "score" | "missionsConfirmed" | "missionReassignCount"> &
+    Partial<Pick<Player, "missionsConfirmed" | "missionReassignCount">>,
   score = 0
 ): Player {
   return {
     missionsConfirmed: false,
+    missionReassignCount: 0,
     ...player,
     id: nicknameKey(player.nickname),
     score,
@@ -398,8 +409,10 @@ function seedHostInProgressData() {
   return { players, missions, submissions, accusations, activityLog };
 }
 
-function fixtureMissionBank(playerCount: number): MissionBankEntry[] {
-  const templates = [...SELF_MISSION_TEMPLATES, ...OTHER_MISSION_TEMPLATES, ...HOST_EXTRA_MISSION_TEMPLATES];
+function fixtureMissionBank(playerCount: number, exact = false): MissionBankEntry[] {
+  const templates = exact
+    ? SELF_MISSION_TEMPLATES
+    : [...SELF_MISSION_TEMPLATES, ...OTHER_MISSION_TEMPLATES, ...HOST_EXTRA_MISSION_TEMPLATES];
   const entries: MissionBankEntry[] = [];
   for (let copy = 0; copy < Math.max(1, playerCount); copy += 1) {
     for (const template of templates) {
@@ -613,6 +626,7 @@ export function seedFixtureState(): FixtureState {
     },
     hostAuthState: "signedIn",
     storedHostEmail: null,
+    exactMissionBank: false,
     nextGuestIndex: 0,
     submissionCounter: 10,
     accusationCounter: 2,
@@ -646,6 +660,7 @@ function readStoredState(storage: Storage | null): FixtureState | null {
     return {
       ...(parsed as FixtureState),
       hostActiveGameId: parsed.hostActiveGameId === undefined ? FIXTURE_IN_PROGRESS_GAME_ID : parsed.hostActiveGameId,
+      exactMissionBank: parsed.exactMissionBank === true,
       createdGameCounter: parsed.createdGameCounter ?? 1,
     };
   } catch {
@@ -804,6 +819,10 @@ export class FixtureBackend {
 
   private selfSeatOf(gameId: string): Player | undefined {
     return this.playersOf(gameId).find((player) => player.uid === this.state.uid);
+  }
+
+  setExactMissionBank(exact: boolean) {
+    this.update({ ...this.state, exactMissionBank: exact });
   }
 
   setPhase(gameId: string, phase: GamePhase) {
@@ -1587,7 +1606,7 @@ export class FixtureBackend {
       const result = applyCommand(liveGame, {
         type: "AssignMissions",
         players,
-        missionBank: fixtureMissionBank(players.length),
+        missionBank: fixtureMissionBank(players.length, this.state.exactMissionBank),
       });
       if (!result.ok) {
         throw new Error(result.reason);
@@ -1622,6 +1641,50 @@ export class FixtureBackend {
         ...logUpdate,
       });
       return result.game;
+    },
+    reassignMission: async (game, playerId, missionId) => {
+      await this.gate("hostAction");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const players = this.playersOf(game.id);
+      const missions = this.state.missions[game.id] ?? [];
+      const result = applyReassignCommand(
+        { game: liveGame, players, missions },
+        {
+          type: "ReassignMission",
+          playerId,
+          missionId,
+          missionBank: fixtureMissionBank(players.length, this.state.exactMissionBank),
+        }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const target = result.players.find((player) => player.id === playerId);
+      if (!target) {
+        throw new Error("Player does not exist");
+      }
+      const logUpdate = this.withActivityLog(game.id, {
+        type: "ReassignMission",
+        playerId: target.id,
+        nickname: target.nickname,
+        previousMissionId: result.previousMissionId,
+        missionId: result.missionId,
+      });
+      this.update({
+        ...this.state,
+        players: {
+          ...this.state.players,
+          [game.id]: result.players,
+        },
+        missions: {
+          ...this.state.missions,
+          [game.id]: result.missions,
+        },
+        ...logUpdate,
+      });
     },
     kickPlayer: async (game, playerId) => {
       await this.gate("hostAction");

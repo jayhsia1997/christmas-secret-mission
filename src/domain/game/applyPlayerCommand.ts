@@ -74,6 +74,7 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
             avatarId,
             score: 0,
             missionsConfirmed: false,
+            missionReassignCount: 0,
           },
         ],
       };

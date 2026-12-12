@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { PresetAvatar } from "../../components/PresetAvatar";
 import type { Game, GameMission, Player } from "../../domain/game/types";
-import { unconfirmedPlayers } from "../../domain/game/types";
+import {
+  MAX_MISSION_REASSIGNS_PER_PLAYER,
+  remainingMissionReassigns,
+  unconfirmedPlayers,
+} from "../../domain/game/types";
 import { missionDescription } from "../../domain/missionBank/missionDescription";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
@@ -18,6 +22,7 @@ type Props = {
   onOpenHistory?: () => void;
   onRequestCancel?: () => void;
   onReissue: (playerId: string) => Promise<void>;
+  onReassign: (playerId: string, missionId: string) => Promise<void>;
   onStartInProgress: () => Promise<void>;
 };
 
@@ -32,6 +37,7 @@ export function HostMissionCheckPanel({
   onOpenHistory,
   onRequestCancel,
   onReissue,
+  onReassign,
   onStartInProgress,
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -136,6 +142,12 @@ export function HostMissionCheckPanel({
                   >
                     {player.missionsConfirmed ? t("host.missionCheck.confirmed") : t("host.missionCheck.notConfirmed")}
                   </p>
+                  <p className="text-xs text-[var(--on-surface-variant)]">
+                    {t("host.missionCheck.reassignBudget", {
+                      remaining: remainingMissionReassigns(player),
+                      max: MAX_MISSION_REASSIGNS_PER_PLAYER,
+                    })}
+                  </p>
                 </div>
               </div>
               <button
@@ -169,6 +181,7 @@ export function HostMissionCheckPanel({
           <ul aria-labelledby={holdersHeadingId} className="m-0 flex list-none flex-col gap-2 p-0">
             {orderedMissions.map((mission) => {
               const holder = playersById.get(mission.holderPlayerId);
+              const remaining = holder ? remainingMissionReassigns(holder) : 0;
               return (
                 <li
                   key={mission.id}
@@ -183,6 +196,23 @@ export function HostMissionCheckPanel({
                     </span>
                   </div>
                   <p className="leading-relaxed text-[var(--on-surface)]">{missionDescription(mission, locale)}</p>
+                  <button
+                    type="button"
+                    disabled={busy || !holder || remaining === 0}
+                    aria-label={t("host.missionCheck.reassignAria", {
+                      name: holder?.nickname ?? t("host.missionCheck.holderMissing"),
+                      difficulty: t(`host.play.difficulty.${mission.difficulty}`),
+                    })}
+                    onClick={() => {
+                      setActionError(null);
+                      void onReassign(mission.holderPlayerId, mission.id).catch((error: unknown) => {
+                        setActionError(error instanceof Error ? error.message : String(error));
+                      });
+                    }}
+                    className="self-start rounded border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-1.5 text-xs font-semibold text-[var(--on-surface)] disabled:opacity-50"
+                  >
+                    {t("host.missionCheck.reassign")}
+                  </button>
                 </li>
               );
             })}

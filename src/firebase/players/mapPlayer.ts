@@ -6,6 +6,7 @@ export type PlayerDocument = {
   avatarId: string;
   score: number;
   missionsConfirmed?: boolean;
+  missionReassignCount?: number;
 };
 
 export function toPlayerDocument(player: Player): PlayerDocument {
@@ -15,6 +16,7 @@ export function toPlayerDocument(player: Player): PlayerDocument {
     avatarId: player.avatarId,
     score: player.score,
     missionsConfirmed: player.missionsConfirmed,
+    missionReassignCount: player.missionReassignCount,
   };
 }
 
@@ -26,5 +28,9 @@ export function fromPlayerDocument(id: string, data: PlayerDocument): Player {
     avatarId: data.avatarId,
     score: typeof data.score === "number" ? data.score : 0,
     missionsConfirmed: data.missionsConfirmed === true,
+    missionReassignCount:
+      typeof data.missionReassignCount === "number" && Number.isInteger(data.missionReassignCount)
+        ? data.missionReassignCount
+        : 0,
   };
 }

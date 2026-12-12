@@ -34,6 +34,8 @@ export const DEFAULT_ACCUSATION_FAILURE_POINTS = 10;
 export const DEFAULT_ACCUSATION_LIMIT = 3;
 /** Upper bound for Accusation Limit (Firestore slot checks need a fixed max). */
 export const MAX_ACCUSATION_LIMIT = 10;
+/** Max successful Host Reassigns targeting one Player during Mission Check. */
+export const MAX_MISSION_REASSIGNS_PER_PLAYER = 3;
 
 export type Game = {
   id: string;
@@ -65,8 +67,10 @@ export type Player = {
   nickname: string;
   avatarId: string;
   score: number;
-  /** True after Confirm Missions during Mission Check; cleared by revoke. */
+  /** True after Confirm Missions during Mission Check; cleared by revoke or Reassign. */
   missionsConfirmed: boolean;
+  /** Successful Host Reassigns targeting this Player during Mission Check (cap MAX_MISSION_REASSIGNS_PER_PLAYER). */
+  missionReassignCount: number;
 };
 
 export type SubmissionStatus = "pending" | "approved" | "rejected";
@@ -409,6 +413,13 @@ export type ActivityLogAction =
   | { type: "AssignMissions" }
   | { type: "ConfirmMissions"; playerId: string; nickname: string }
   | { type: "RevokeConfirmMissions"; playerId: string; nickname: string }
+  | {
+      type: "ReassignMission";
+      playerId: string;
+      nickname: string;
+      previousMissionId: string;
+      missionId: string;
+    }
   | { type: "StartInProgress"; unconfirmedNicknames: string[] }
   | { type: "ArchiveGame" }
   | { type: "CancelGame" };
@@ -421,6 +432,7 @@ export type ActivityLogKind =
   | "missionsAssigned"
   | "missionsConfirmed"
   | "missionsConfirmRevoked"
+  | "missionReassigned"
   | "inProgressStarted"
   | "submissionCreated"
   | "submissionApproved"
@@ -447,6 +459,8 @@ export type ActivityLogEntry = {
   accuserPlayerId?: string;
   accusedPlayerId?: string;
   missionId?: string;
+  /** Catalog Mission id removed by Reassign (old text leaves the Catalog). */
+  previousMissionId?: string;
   scoreDelta?: number;
   scoreCause?: ActivityLogScoreCause;
   /** Nicknames of Players who had not Confirm Missions when In Progress started; empty when all confirmed. */
@@ -456,4 +470,9 @@ export type ActivityLogEntry = {
 /** Players who have not Confirm Missions (Host warning + start Activity Log detail). */
 export function unconfirmedPlayers(players: Player[]): Player[] {
   return players.filter((player) => !player.missionsConfirmed);
+}
+
+/** Remaining Host Reassigns available for a Player during Mission Check. */
+export function remainingMissionReassigns(player: Player): number {
+  return Math.max(0, MAX_MISSION_REASSIGNS_PER_PLAYER - player.missionReassignCount);
 }

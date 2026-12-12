@@ -40,6 +40,15 @@ export function fixtureControls(page: Page) {
           await box.uncheck();
         }
       }),
+    setExactMissionBank: (exact: boolean) =>
+      withPanel(async () => {
+        const box = panel.getByLabel("Exact Mission Bank (no Reassign pool)", { exact: true });
+        if (exact) {
+          await box.check();
+        } else {
+          await box.uncheck();
+        }
+      }),
     setHostAuth: (mode: "signedIn" | "signedOut" | "loading" | "unconfigured") =>
       withPanel(() => panel.getByRole("group", { name: "Host auth state" }).getByLabel(mode, { exact: true }).check()),
     setOutcome: (
