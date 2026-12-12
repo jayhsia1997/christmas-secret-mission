@@ -1,0 +1,3 @@
+# Mission Check before In Progress
+
+Assignment used to happen in the same Host action that entered In Progress, with no way to replace an inappropriate Mission. We insert **Mission Check** after Lobby: **Assign Missions** deals the Catalog and holders, Players **Confirm Missions** (and may revoke), and the Host may **Reassign** before a single start action enters In Progress. Player-facing Catalog access waits until In Progress so Check is about reviewing your own deal, not studying the public list for Accusations. We rejected an In Progress grace window because mid-play Catalog/holder changes collide with Submissions, `closed`, and Accusations.
