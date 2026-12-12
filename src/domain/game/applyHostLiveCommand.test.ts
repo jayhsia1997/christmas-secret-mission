@@ -37,6 +37,7 @@ function player(id: string, score = 0): Player {
     nickname: id,
     avatarId: "holly",
     score,
+    missionsConfirmed: false,
   };
 }
 

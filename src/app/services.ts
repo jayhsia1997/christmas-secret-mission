@@ -60,6 +60,8 @@ export type PlayerPlayGateway = {
     onAccusations: (accusations: Accusation[]) => void
   ): Unsubscribe;
   createAccusation(game: Game, accuser: Player, accused: Player, catalogMission: CatalogMission): Promise<Accusation>;
+  confirmMissions(game: Game, player: Player): Promise<Player>;
+  revokeConfirmMissions(game: Game, player: Player): Promise<Player>;
 };
 
 /** Auth + data + command operations behind the Host Live Dashboard. */

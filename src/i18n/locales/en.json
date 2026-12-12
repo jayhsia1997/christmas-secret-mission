@@ -125,13 +125,18 @@
       "phaseEyebrow": "Mission Check",
       "heading": "Review assigned Missions",
       "badge": "Roster locked",
-      "intro": "Players can see their own three Missions. Start In Progress when the party is ready—Catalog stays Player-hidden until then.",
+      "intro": "Players can see their own three Missions and Confirm Missions. Start In Progress when the party is ready—Catalog stays Player-hidden until then.",
       "gameCode": "Game Code {{code}}",
       "playersTitle": "Players ({{count}})",
+      "confirmed": "Confirmed Missions",
+      "notConfirmed": "Not confirmed yet",
       "holdersTitle": "Mission holders ({{count}})",
       "holdersHint": "Host-only mapping. Players do not see holders until Reveal.",
       "holdersLoading": "Loading Mission holders…",
       "holderMissing": "Holder unknown",
+      "unconfirmedWarning": "{{count, plural, one {# Player has} other {# Players have}} not Confirm Missions: {{names}}. You can still start In Progress.",
+      "startAnyway": "Start anyway",
+      "startCancel": "Cancel",
       "start": "Start In Progress",
       "starting": "Starting In Progress…"
     },
@@ -225,7 +230,10 @@
         "playerAccessReissued": "Access re-issued for {{name}}",
         "playerSeatClaimed": "{{name}} reclaimed their seat",
         "missionsAssigned": "Host assigned Missions",
+        "missionsConfirmed": "{{name}} confirmed Missions",
+        "missionsConfirmRevoked": "{{name}} revoked Mission confirmation",
         "inProgressStarted": "Host started In Progress",
+        "inProgressStartedUnconfirmed": "Host started In Progress; not confirmed: {{names}}",
         "submissionCreated": "{{name}} submitted a Mission",
         "submissionApproved": "{{name}} Mission approved ({{score}})",
         "submissionRejected": "{{name}} Mission rejected",
@@ -378,15 +386,6 @@
         "switchPlayer": "Not you? Join as another Player",
         "unlock": "Your secret Missions appear when the Host assigns them."
       },
-      "missionCheck": {
-        "phaseEyebrow": "Mission Check",
-        "heading": "Your Missions are ready",
-        "intro": "Hi {{name}} — review your three Missions. Play starts when the Host opens In Progress.",
-        "gameCode": "Game Code {{code}}",
-        "waiting": "Waiting for the Host to start In Progress. Catalog Accusations unlock then.",
-        "missionsTitle": "Your Missions",
-        "missionsLoading": "Loading your Missions…"
-      },
       "rules": {
         "title": "Scoring & secrecy",
         "close": "Close",
@@ -399,6 +398,20 @@
       "footer": {
         "rejoin": "Reloading on this device returns you to your seat."
       }
+    },
+    "missionCheck": {
+      "phaseEyebrow": "Mission Check",
+      "heading": "Your Missions are ready",
+      "intro": "Hi {{name}} — review your three Missions, then Confirm Missions when you are ready.",
+      "gameCode": "Game Code {{code}}",
+      "waiting": "Confirm Missions when you are ready. Catalog Accusations unlock after the Host starts In Progress.",
+      "confirmedWaiting": "Missions confirmed. Waiting for the Host to start In Progress.",
+      "missionsTitle": "Your Missions",
+      "missionsLoading": "Loading your Missions…",
+      "confirm": "Confirm Missions",
+      "confirming": "Confirming…",
+      "revoke": "Revoke confirmation",
+      "revoking": "Revoking…"
     },
     "play": {
       "phaseEyebrow": "In Progress",

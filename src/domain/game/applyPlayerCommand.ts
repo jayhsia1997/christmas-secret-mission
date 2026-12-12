@@ -73,6 +73,7 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
             nickname,
             avatarId,
             score: 0,
+            missionsConfirmed: false,
           },
         ],
       };
@@ -143,6 +144,46 @@ export function applyPlayerCommand(context: PlayerCommandContext, command: Playe
       return {
         ok: true,
         players: players.map((player) => (player.id === command.playerId ? { ...player, uid } : player)),
+      };
+    }
+
+    case "ConfirmMissions": {
+      if (game.phase !== "MissionCheck") {
+        return { ok: false, reason: "Missions can only be confirmed during Mission Check" };
+      }
+      const existing = findById(players, command.playerId);
+      if (!existing) {
+        return { ok: false, reason: "Player does not exist" };
+      }
+      if (existing.missionsConfirmed) {
+        return { ok: false, reason: "Missions are already confirmed" };
+      }
+
+      return {
+        ok: true,
+        players: players.map((player) =>
+          player.id === command.playerId ? { ...player, missionsConfirmed: true } : player
+        ),
+      };
+    }
+
+    case "RevokeConfirmMissions": {
+      if (game.phase !== "MissionCheck") {
+        return { ok: false, reason: "Mission confirmation can only be revoked during Mission Check" };
+      }
+      const existing = findById(players, command.playerId);
+      if (!existing) {
+        return { ok: false, reason: "Player does not exist" };
+      }
+      if (!existing.missionsConfirmed) {
+        return { ok: false, reason: "Missions are not confirmed" };
+      }
+
+      return {
+        ok: true,
+        players: players.map((player) =>
+          player.id === command.playerId ? { ...player, missionsConfirmed: false } : player
+        ),
       };
     }
   }

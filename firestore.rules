@@ -327,7 +327,7 @@ service cloud.firestore {
     }
 
     function validHostCancelUpdate() {
-      return (isSetupPhase(resource.data) || isLobbyPhase(resource.data))
+      return (isSetupPhase(resource.data) || isLobbyPhase(resource.data) || isMissionCheckPhase(resource.data))
         && request.resource.data.phase == 'Cancelled'
         && request.resource.data.closedAtMs is int
         && request.resource.data.closedAtMs >= 0
@@ -348,7 +348,7 @@ service cloud.firestore {
     }
 
     function validPlayerCreate(gameId) {
-      return request.resource.data.keys().hasOnly(['uid', 'nickname', 'avatarId', 'score'])
+      return request.resource.data.keys().hasOnly(['uid', 'nickname', 'avatarId', 'score', 'missionsConfirmed'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string
         && request.resource.data.nickname.size() > 0
@@ -356,6 +356,7 @@ service cloud.firestore {
         && request.resource.data.avatarId is string
         && validPresetAvatar(request.resource.data.avatarId)
         && request.resource.data.score == 0
+        && request.resource.data.missionsConfirmed == false
         && !exists(uidLockPath(gameId, request.auth.uid));
     }
 
@@ -365,6 +366,8 @@ service cloud.firestore {
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.avatarId == resource.data.avatarId
         && request.resource.data.get('score', 0) == resource.data.get('score', 0)
+        && request.resource.data.get('missionsConfirmed', false)
+          == resource.data.get('missionsConfirmed', false)
         && !exists(uidLockPath(gameId, request.auth.uid));
     }
 
@@ -372,14 +375,28 @@ service cloud.firestore {
       return request.resource.data.uid == null
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.avatarId == resource.data.avatarId
-        && request.resource.data.get('score', 0) == resource.data.get('score', 0);
+        && request.resource.data.get('score', 0) == resource.data.get('score', 0)
+        && request.resource.data.get('missionsConfirmed', false)
+          == resource.data.get('missionsConfirmed', false);
     }
 
     function validHostScoreUpdate() {
       return request.resource.data.uid == resource.data.uid
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.avatarId == resource.data.avatarId
-        && request.resource.data.score is int;
+        && request.resource.data.score is int
+        && request.resource.data.get('missionsConfirmed', false)
+          == resource.data.get('missionsConfirmed', false);
+    }
+
+    function validPlayerConfirmMissions() {
+      return resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.nickname == resource.data.nickname
+        && request.resource.data.avatarId == resource.data.avatarId
+        && request.resource.data.get('score', 0) == resource.data.get('score', 0)
+        && request.resource.data.missionsConfirmed is bool
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['missionsConfirmed']);
     }
 
     function playerMissionPath(gameId, playerId, missionId) {
@@ -616,6 +633,8 @@ service cloud.firestore {
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.avatarId == resource.data.avatarId
         && request.resource.data.score is int
+        && request.resource.data.get('missionsConfirmed', false)
+          == resource.data.get('missionsConfirmed', false)
         && (
           (
             request.resource.data.score
@@ -631,7 +650,7 @@ service cloud.firestore {
     }
 
     function validMissionVoid() {
-      return request.resource.data.keys().hasOnly(['voided'])
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided'])
         && resource.data.voided == false
         && request.resource.data.voided == true;
     }
@@ -676,7 +695,14 @@ service cloud.firestore {
     }
 
     function validPlayerMissionCreate() {
-      return request.resource.data.keys().hasOnly(['voided'])
+      return request.resource.data.keys().hasOnly([
+          'bankId', 'difficulty', 'points', 'descriptionEn', 'descriptionZh', 'voided'
+        ])
+        && request.resource.data.bankId is string
+        && request.resource.data.difficulty in ['Easy', 'Medium', 'Hard']
+        && request.resource.data.points is int
+        && request.resource.data.descriptionEn is string
+        && request.resource.data.descriptionZh is string
         && request.resource.data.voided == false;
     }
 
@@ -701,6 +727,8 @@ service cloud.firestore {
         'playerAccessReissued',
         'playerSeatClaimed',
         'missionsAssigned',
+        'missionsConfirmed',
+        'missionsConfirmRevoked',
         'inProgressStarted',
         'submissionCreated',
         'submissionApproved',
@@ -728,11 +756,15 @@ service cloud.firestore {
           'accusedPlayerId',
           'missionId',
           'scoreDelta',
-          'scoreCause'
+          'scoreCause',
+          'unconfirmedNicknames'
         ])
         && request.resource.data.keys().hasAll(['atMs', 'kind'])
         && request.resource.data.atMs is int
         && validActivityLogKind(request.resource.data.kind)
+        && (!('unconfirmedNicknames' in request.resource.data)
+          || (request.resource.data.unconfirmedNicknames is list
+            && request.resource.data.unconfirmedNicknames.size() <= 40))
         && (!('playerId' in request.resource.data)
           || (request.resource.data.playerId is string
             && request.resource.data.playerId.size() > 0
@@ -831,6 +863,11 @@ service cloud.firestore {
             isAnonymousPlayer()
             && isOpenGamePhase(gameDoc(gameId))
             && validPlayerClaim(gameId)
+          )
+          || (
+            isAnonymousPlayer()
+            && isMissionCheckPhase(gameDoc(gameId))
+            && validPlayerConfirmMissions()
           )
           || (
             isAnonymousPlayer()

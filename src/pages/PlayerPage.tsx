@@ -35,8 +35,11 @@ export function PlayerPage() {
     submittingMissionId,
     submissionsBusy,
     accusationsBusy,
+    confirmBusy,
     createSubmission,
     createAccusation,
+    confirmMissions,
+    revokeConfirmMissions,
   } = usePlayerPlay(playGameId, playSelf, { catalogEnabled: state.status === "inProgress" });
   const revealResultsGameId = state.status === "inReveal" || state.status === "inResults" ? state.game.id : null;
   const revealResultsPlayers = state.status === "inReveal" || state.status === "inResults" ? state.players : null;
@@ -145,6 +148,13 @@ export function PlayerPage() {
           game={playGame}
           self={playSelf}
           missions={missions}
+          busy={confirmBusy}
+          onConfirm={async () => {
+            await confirmMissions(playGame, playSelf);
+          }}
+          onRevoke={async () => {
+            await revokeConfirmMissions(playGame, playSelf);
+          }}
         />
       </section>
     );

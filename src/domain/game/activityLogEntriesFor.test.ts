@@ -233,11 +233,57 @@ describe("activityLogEntriesFor", () => {
       },
     ]);
 
-    expect(activityLogEntriesFor({ type: "StartInProgress" }, { nowMs: 8.75, entryId: "log-8c" })).toEqual([
+    expect(
+      activityLogEntriesFor({ type: "StartInProgress", unconfirmedNicknames: [] }, { nowMs: 8.75, entryId: "log-8c" })
+    ).toEqual([
       {
         id: "log-8c",
         atMs: 8.75,
         kind: "inProgressStarted",
+      },
+    ]);
+
+    expect(
+      activityLogEntriesFor(
+        { type: "StartInProgress", unconfirmedNicknames: ["Alice", "Bob"] },
+        { nowMs: 8.8, entryId: "log-8d" }
+      )
+    ).toEqual([
+      {
+        id: "log-8d",
+        atMs: 8.8,
+        kind: "inProgressStarted",
+        unconfirmedNicknames: ["Alice", "Bob"],
+      },
+    ]);
+
+    expect(
+      activityLogEntriesFor(
+        { type: "ConfirmMissions", playerId: "alice", nickname: "Alice" },
+        { nowMs: 8.9, entryId: "log-8e" }
+      )
+    ).toEqual([
+      {
+        id: "log-8e",
+        atMs: 8.9,
+        kind: "missionsConfirmed",
+        playerId: "alice",
+        nickname: "Alice",
+      },
+    ]);
+
+    expect(
+      activityLogEntriesFor(
+        { type: "RevokeConfirmMissions", playerId: "alice", nickname: "Alice" },
+        { nowMs: 8.95, entryId: "log-8f" }
+      )
+    ).toEqual([
+      {
+        id: "log-8f",
+        atMs: 8.95,
+        kind: "missionsConfirmRevoked",
+        playerId: "alice",
+        nickname: "Alice",
       },
     ]);
 

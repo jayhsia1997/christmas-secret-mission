@@ -237,28 +237,28 @@ describe("Firestore rules & repositories: Cancel Game before play begins", () =>
     const assigned = await assignHostMissions(hostA.db, lobby, { missionBank: MISSION_BANK });
 
     const started = { game: await startHostInProgress(hostA.db, assigned.game), missions: assigned.missions };
-    await expect(cancelHostGame(hostA.db, started.game)).rejects.toThrow(/Setup or Lobby/);
+    await expect(cancelHostGame(hostA.db, started.game)).rejects.toThrow(/Setup, Lobby, or Mission Check/);
     await expect(
       updateDoc(doc(hostA.db, "games", started.game.id), { phase: "Cancelled", closedAtMs: Date.now() })
     ).rejects.toThrow();
 
     const ended = await endHostInProgress(hostA.db, started.game, { bulkDismissPending: true });
     expect(ended.game.phase).toBe("Reveal");
-    await expect(cancelHostGame(hostA.db, ended.game)).rejects.toThrow(/Setup or Lobby/);
+    await expect(cancelHostGame(hostA.db, ended.game)).rejects.toThrow(/Setup, Lobby, or Mission Check/);
     await expect(
       updateDoc(doc(hostA.db, "games", ended.game.id), { phase: "Cancelled", closedAtMs: Date.now() })
     ).rejects.toThrow();
 
     const resultsGame = await showHostResults(hostA.db, ended.game);
     expect(resultsGame.phase).toBe("Results");
-    await expect(cancelHostGame(hostA.db, resultsGame)).rejects.toThrow(/Setup or Lobby/);
+    await expect(cancelHostGame(hostA.db, resultsGame)).rejects.toThrow(/Setup, Lobby, or Mission Check/);
     await expect(
       updateDoc(doc(hostA.db, "games", resultsGame.id), { phase: "Cancelled", closedAtMs: Date.now() })
     ).rejects.toThrow();
 
     const archived = await archiveHostGame(hostA.db, resultsGame, { nowMs: 1_700_003_600_000 });
     expect(archived.phase).toBe("Archived");
-    await expect(cancelHostGame(hostA.db, archived)).rejects.toThrow(/Setup or Lobby/);
+    await expect(cancelHostGame(hostA.db, archived)).rejects.toThrow(/Setup, Lobby, or Mission Check/);
     await expect(
       updateDoc(doc(hostA.db, "games", archived.id), { phase: "Cancelled", closedAtMs: Date.now() })
     ).rejects.toThrow();

@@ -73,6 +73,15 @@ test("Host can dismiss or confirm Cancel Game from Setup and Lobby, then create 
   await expect(main.getByText("NEXT03", { exact: true })).toBeVisible();
   await expect(main.getByText("NEXT02", { exact: true })).toHaveCount(0);
   await expect(main.getByText("Noel Wang")).toHaveCount(0);
+
+  // Cancel remains available after Assign Missions enters Mission Check.
+  await fixture.click("Add Player");
+  await main.getByRole("button", { name: "Assign Missions" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Review assigned Missions" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel Game" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Confirm Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Create Game" })).toBeVisible();
 });
 
 test("Cancel Game supports failure recovery and busy hold in 繁體中文 on mobile", async ({ page }) => {

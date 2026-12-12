@@ -22,6 +22,7 @@ import { canDeleteHistoryGame, selectHistoryGames } from "../../domain/game/hist
 import {
   isClosedPhase,
   isUnfinishedPhase,
+  unconfirmedPlayers,
   type Accusation,
   type Game,
   type GameMission,
@@ -185,6 +186,7 @@ export async function assignHostMissions(
 }
 
 export async function startHostInProgress(db: Firestore, game: Game): Promise<Game> {
+  const players = await listPlayers(db, game.id);
   const result = applyCommand(game, { type: "StartInProgress" });
   if (!result.ok) {
     throw new Error(result.reason);
@@ -192,7 +194,10 @@ export async function startHostInProgress(db: Firestore, game: Game): Promise<Ga
 
   const batch = writeBatch(db);
   batch.set(gameRef(db, game.id), toGameDocument(result.game), { merge: true });
-  appendActivityLogAction(batch, db, game.id, { type: "StartInProgress" });
+  appendActivityLogAction(batch, db, game.id, {
+    type: "StartInProgress",
+    unconfirmedNicknames: unconfirmedPlayers(players).map((player) => player.nickname),
+  });
   await batch.commit();
 
   return result.game;

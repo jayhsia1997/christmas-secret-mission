@@ -10,6 +10,7 @@ import { canDeleteHistoryGame, selectHistoryGames } from "../domain/game/history
 import {
   isClosedPhase,
   isUnfinishedPhase,
+  unconfirmedPlayers,
   type Accusation,
   type ActivityLogAction,
   type ActivityLogEntry,
@@ -71,11 +72,11 @@ const STORAGE_KEY = "csm.fixture";
 export const FIXTURE_FAILURE_MESSAGE = "Fixture: simulated network failure";
 
 const GUEST_POOL: readonly Omit<Player, "id" | "score">[] = [
-  { uid: "guest-noel", nickname: "Noel Wang", avatarId: "bell" },
-  { uid: "guest-holly", nickname: "Holly Lee", avatarId: "holly" },
-  { uid: "guest-long", nickname: "Bartholomew Winterberry", avatarId: "sled" },
-  { uid: "guest-ivy", nickname: "Ivy Kuo", avatarId: "candle" },
-  { uid: "guest-nick", nickname: "Nick Lin", avatarId: "mitten" },
+  { uid: "guest-noel", nickname: "Noel Wang", avatarId: "bell", missionsConfirmed: false },
+  { uid: "guest-holly", nickname: "Holly Lee", avatarId: "holly", missionsConfirmed: false },
+  { uid: "guest-long", nickname: "Bartholomew Winterberry", avatarId: "sled", missionsConfirmed: false },
+  { uid: "guest-ivy", nickname: "Ivy Kuo", avatarId: "candle", missionsConfirmed: false },
+  { uid: "guest-nick", nickname: "Nick Lin", avatarId: "mitten", missionsConfirmed: false },
 ];
 
 type SeedMissionTemplate = {
@@ -183,8 +184,16 @@ const HOST_EXTRA_MISSION_TEMPLATES: readonly SeedMissionTemplate[] = [
   },
 ];
 
-function seatOf(player: Omit<Player, "id" | "score">, score = 0): Player {
-  return { ...player, id: nicknameKey(player.nickname), score };
+function seatOf(
+  player: Omit<Player, "id" | "score" | "missionsConfirmed"> & Partial<Pick<Player, "missionsConfirmed">>,
+  score = 0
+): Player {
+  return {
+    missionsConfirmed: false,
+    ...player,
+    id: nicknameKey(player.nickname),
+    score,
+  };
 }
 
 function fixtureGame(id: string, gameCode: string, phase: GamePhase): Game {
@@ -1379,6 +1388,64 @@ export class FixtureBackend {
       });
       return accusation;
     },
+    confirmMissions: async (game, player) => {
+      await this.gate("join");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyPlayerCommand(
+        { game: liveGame, players: this.playersOf(game.id) },
+        { type: "ConfirmMissions", playerId: player.id }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const updated = result.players.find((seat) => seat.id === player.id);
+      if (!updated) {
+        throw new Error("Player does not exist");
+      }
+      const logUpdate = this.withActivityLog(game.id, {
+        type: "ConfirmMissions",
+        playerId: updated.id,
+        nickname: updated.nickname,
+      });
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+        ...logUpdate,
+      });
+      return updated;
+    },
+    revokeConfirmMissions: async (game, player) => {
+      await this.gate("join");
+      const liveGame = this.game(game.id);
+      if (!liveGame) {
+        throw new Error("Game does not exist");
+      }
+      const result = applyPlayerCommand(
+        { game: liveGame, players: this.playersOf(game.id) },
+        { type: "RevokeConfirmMissions", playerId: player.id }
+      );
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      const updated = result.players.find((seat) => seat.id === player.id);
+      if (!updated) {
+        throw new Error("Player does not exist");
+      }
+      const logUpdate = this.withActivityLog(game.id, {
+        type: "RevokeConfirmMissions",
+        playerId: updated.id,
+        nickname: updated.nickname,
+      });
+      this.update({
+        ...this.state,
+        players: { ...this.state.players, [game.id]: result.players },
+        ...logUpdate,
+      });
+      return updated;
+    },
   };
 
   readonly hostLiveGateway: HostLiveGateway = {
@@ -1544,7 +1611,11 @@ export class FixtureBackend {
       if (!result.ok) {
         throw new Error(result.reason);
       }
-      const logUpdate = this.withActivityLog(game.id, { type: "StartInProgress" });
+      const unconfirmedNicknames = unconfirmedPlayers(this.playersOf(game.id)).map((player) => player.nickname);
+      const logUpdate = this.withActivityLog(game.id, {
+        type: "StartInProgress",
+        unconfirmedNicknames,
+      });
       this.update({
         ...this.state,
         games: this.state.games.map((item) => (item.id === game.id ? result.game : item)),

@@ -125,13 +125,18 @@
       "phaseEyebrow": "Mission Check",
       "heading": "確認已分配的 Missions",
       "badge": "名單已鎖定",
-      "intro": "Player 只能看到自己的三個 Missions。準備好後再開始 In Progress——在此之前 Catalog 對 Player 仍隱藏。",
+      "intro": "Player 可查看並 Confirm Missions。準備好後再開始 In Progress——在此之前 Catalog 對 Player 仍隱藏。",
       "gameCode": "Game Code {{code}}",
       "playersTitle": "Players（{{count}}）",
+      "confirmed": "已 Confirm Missions",
+      "notConfirmed": "尚未確認",
       "holdersTitle": "Mission 持有者（{{count}}）",
       "holdersHint": "僅 Host 可見。Player 要到 Reveal 才會知道持有者。",
       "holdersLoading": "載入 Mission 持有者…",
       "holderMissing": "持有者不明",
+      "unconfirmedWarning": "尚有 {{count}} 位 Player 未 Confirm Missions：{{names}}。你仍可開始 In Progress。",
+      "startAnyway": "仍要開始",
+      "startCancel": "取消",
       "start": "開始 In Progress",
       "starting": "開始中…"
     },
@@ -225,7 +230,10 @@
         "playerAccessReissued": "已為 {{name}} 重新發放存取權",
         "playerSeatClaimed": "{{name}} 已重新認領座位",
         "missionsAssigned": "Host 已分配 Missions",
+        "missionsConfirmed": "{{name}} 已 Confirm Missions",
+        "missionsConfirmRevoked": "{{name}} 已撤銷 Mission 確認",
         "inProgressStarted": "Host 已開始 In Progress",
+        "inProgressStartedUnconfirmed": "Host 已開始 In Progress；尚未確認：{{names}}",
         "submissionCreated": "{{name}} 提交了一項 Mission",
         "submissionApproved": "{{name}} 的 Mission 已核准（{{score}}）",
         "submissionRejected": "{{name}} 的 Mission 已拒絕",
@@ -378,15 +386,6 @@
         "switchPlayer": "不是你？以其他 Player 加入",
         "unlock": "Host 分配 Missions 後，你的秘密 Mission 就會出現。"
       },
-      "missionCheck": {
-        "phaseEyebrow": "Mission Check",
-        "heading": "你的 Missions 已就緒",
-        "intro": "嗨 {{name}} — 先確認你的三個 Missions。Host 開始 In Progress 後才正式開玩。",
-        "gameCode": "Game Code {{code}}",
-        "waiting": "等待 Host 開始 In Progress。Catalog Accusation 到那時才開放。",
-        "missionsTitle": "你的 Missions",
-        "missionsLoading": "載入你的 Missions…"
-      },
       "rules": {
         "title": "計分與秘密規則",
         "close": "收起",
@@ -399,6 +398,20 @@
       "footer": {
         "rejoin": "在同一台裝置重新整理，會自動回到你的座位。"
       }
+    },
+    "missionCheck": {
+      "phaseEyebrow": "Mission Check",
+      "heading": "你的 Missions 已就緒",
+      "intro": "嗨 {{name}} — 先查看你的三個 Missions，準備好後請 Confirm Missions。",
+      "gameCode": "Game Code {{code}}",
+      "waiting": "準備好後請 Confirm Missions。Host 開始 In Progress 後，Catalog Accusation 才會開放。",
+      "confirmedWaiting": "已 Confirm Missions。等待 Host 開始 In Progress。",
+      "missionsTitle": "你的 Missions",
+      "missionsLoading": "載入你的 Missions…",
+      "confirm": "Confirm Missions",
+      "confirming": "確認中…",
+      "revoke": "撤銷確認",
+      "revoking": "撤銷中…"
     },
     "play": {
       "phaseEyebrow": "In Progress",

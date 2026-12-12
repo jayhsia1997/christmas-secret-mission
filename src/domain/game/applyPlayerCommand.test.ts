@@ -40,6 +40,7 @@ function player(overrides: Partial<Player> = {}): Player {
     nickname: "Alice",
     avatarId: "holly",
     score: 0,
+    missionsConfirmed: false,
     ...overrides,
   };
 }
@@ -83,6 +84,7 @@ describe("applyPlayerCommand JoinPlayer", () => {
           nickname: "Alice",
           avatarId: "santa",
           score: 0,
+          missionsConfirmed: false,
         },
       ],
     });
@@ -334,4 +336,81 @@ describe("applyPlayerCommand ReissuePlayerAccess and ClaimPlayerSeat", () => {
       ).toEqual({ ok: false, reason: "Players can only be kicked during Lobby" });
     }
   );
+});
+
+describe("applyPlayerCommand ConfirmMissions and RevokeConfirmMissions", () => {
+  it("confirms Missions during Mission Check", () => {
+    const result = applyPlayerCommand(
+      { game: lobbyGame({ phase: "MissionCheck" }), players: [player()] },
+      { type: "ConfirmMissions", playerId: "alice" }
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      players: [player({ missionsConfirmed: true })],
+    });
+  });
+
+  it("revokes Confirm Missions during Mission Check", () => {
+    const result = applyPlayerCommand(
+      { game: lobbyGame({ phase: "MissionCheck" }), players: [player({ missionsConfirmed: true })] },
+      { type: "RevokeConfirmMissions", playerId: "alice" }
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      players: [player({ missionsConfirmed: false })],
+    });
+  });
+
+  it("rejects Confirm and revoke outside Mission Check", () => {
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "Lobby" }), players: [player()] },
+        { type: "ConfirmMissions", playerId: "alice" }
+      )
+    ).toEqual({ ok: false, reason: "Missions can only be confirmed during Mission Check" });
+
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "InProgress" }), players: [player({ missionsConfirmed: true })] },
+        { type: "RevokeConfirmMissions", playerId: "alice" }
+      )
+    ).toEqual({
+      ok: false,
+      reason: "Mission confirmation can only be revoked during Mission Check",
+    });
+  });
+
+  it("rejects Confirm when already confirmed and revoke when not confirmed", () => {
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "MissionCheck" }), players: [player({ missionsConfirmed: true })] },
+        { type: "ConfirmMissions", playerId: "alice" }
+      )
+    ).toEqual({ ok: false, reason: "Missions are already confirmed" });
+
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "MissionCheck" }), players: [player()] },
+        { type: "RevokeConfirmMissions", playerId: "alice" }
+      )
+    ).toEqual({ ok: false, reason: "Missions are not confirmed" });
+  });
+
+  it("rejects Confirm and revoke when the Player does not exist", () => {
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "MissionCheck" }), players: [player()] },
+        { type: "ConfirmMissions", playerId: "missing" }
+      )
+    ).toEqual({ ok: false, reason: "Player does not exist" });
+
+    expect(
+      applyPlayerCommand(
+        { game: lobbyGame({ phase: "MissionCheck" }), players: [player()] },
+        { type: "RevokeConfirmMissions", playerId: "missing" }
+      )
+    ).toEqual({ ok: false, reason: "Player does not exist" });
+  });
 });

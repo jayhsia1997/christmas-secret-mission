@@ -97,8 +97,32 @@ export function activityLogEntriesFor(action: ActivityLogAction, meta: ActivityL
       return [{ ...base, kind: "inProgressEnded" }];
     case "AssignMissions":
       return [{ ...base, kind: "missionsAssigned" }];
+    case "ConfirmMissions":
+      return [
+        {
+          ...base,
+          kind: "missionsConfirmed",
+          playerId: action.playerId,
+          nickname: action.nickname,
+        },
+      ];
+    case "RevokeConfirmMissions":
+      return [
+        {
+          ...base,
+          kind: "missionsConfirmRevoked",
+          playerId: action.playerId,
+          nickname: action.nickname,
+        },
+      ];
     case "StartInProgress":
-      return [{ ...base, kind: "inProgressStarted" }];
+      return [
+        {
+          ...base,
+          kind: "inProgressStarted",
+          ...(action.unconfirmedNicknames.length > 0 ? { unconfirmedNicknames: action.unconfirmedNicknames } : {}),
+        },
+      ];
     case "ArchiveGame":
       return [{ ...base, kind: "gameArchived" }];
     case "CancelGame":

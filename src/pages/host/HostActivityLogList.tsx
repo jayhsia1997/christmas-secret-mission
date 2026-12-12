@@ -35,6 +35,8 @@ const KIND_KEYS: Record<ActivityLogKind, string> = {
   playerAccessReissued: "host.activityLog.kinds.playerAccessReissued",
   playerSeatClaimed: "host.activityLog.kinds.playerSeatClaimed",
   missionsAssigned: "host.activityLog.kinds.missionsAssigned",
+  missionsConfirmed: "host.activityLog.kinds.missionsConfirmed",
+  missionsConfirmRevoked: "host.activityLog.kinds.missionsConfirmRevoked",
   inProgressStarted: "host.activityLog.kinds.inProgressStarted",
   submissionCreated: "host.activityLog.kinds.submissionCreated",
   submissionApproved: "host.activityLog.kinds.submissionApproved",
@@ -55,6 +57,11 @@ const KIND_STYLE: Record<ActivityLogKind, { icon: string; tone: string }> = {
   playerAccessReissued: { icon: "replay", tone: "bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]" },
   playerSeatClaimed: { icon: "person_add", tone: "bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]" },
   missionsAssigned: { icon: "assignment", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
+  missionsConfirmed: { icon: "task_alt", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
+  missionsConfirmRevoked: {
+    icon: "undo",
+    tone: "bg-[var(--secondary-container)] text-[var(--on-secondary-container)]",
+  },
   inProgressStarted: { icon: "play_arrow", tone: "bg-[var(--primary-container)] text-[var(--on-primary-container)]" },
   submissionCreated: {
     icon: "assignment",
@@ -132,12 +139,18 @@ export function HostActivityLogList({ entries, playersById }: Props) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="player-entry__text min-w-0 text-sm leading-snug text-[var(--on-surface)]">
-                        {t(KIND_KEYS[entry.kind], {
-                          name: playerName,
-                          accuser: accuserName,
-                          accused: accusedName,
-                          score: scoreLabel,
-                        })}
+                        {entry.kind === "inProgressStarted" &&
+                        entry.unconfirmedNicknames &&
+                        entry.unconfirmedNicknames.length > 0
+                          ? t("host.activityLog.kinds.inProgressStartedUnconfirmed", {
+                              names: entry.unconfirmedNicknames.join(", "),
+                            })
+                          : t(KIND_KEYS[entry.kind], {
+                              name: playerName,
+                              accuser: accuserName,
+                              accused: accusedName,
+                              score: scoreLabel,
+                            })}
                       </p>
                       {isAccusation ? (
                         <span

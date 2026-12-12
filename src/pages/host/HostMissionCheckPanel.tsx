@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { PresetAvatar } from "../../components/PresetAvatar";
 import type { Game, GameMission, Player } from "../../domain/game/types";
+import { unconfirmedPlayers } from "../../domain/game/types";
 import { missionDescription } from "../../domain/missionBank/missionDescription";
 import type { AppLocale } from "../../i18n/resolveLocale";
 import { isAppLocale } from "../../i18n/resolveLocale";
@@ -15,6 +16,7 @@ type Props = {
   busy?: boolean;
   onSignOut?: () => void;
   onOpenHistory?: () => void;
+  onRequestCancel?: () => void;
   onReissue: (playerId: string) => Promise<void>;
   onStartInProgress: () => Promise<void>;
 };
@@ -28,6 +30,7 @@ export function HostMissionCheckPanel({
   busy,
   onSignOut,
   onOpenHistory,
+  onRequestCancel,
   onReissue,
   onStartInProgress,
 }: Props) {
@@ -36,7 +39,9 @@ export function HostMissionCheckPanel({
   const playersHeadingId = useId();
   const holdersHeadingId = useId();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmStart, setConfirmStart] = useState(false);
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
+  const unconfirmed = useMemo(() => unconfirmedPlayers(players), [players]);
 
   const orderedMissions = useMemo(
     () =>
@@ -51,6 +56,23 @@ export function HostMissionCheckPanel({
       }),
     [missions, playersById]
   );
+
+  async function runStart() {
+    setActionError(null);
+    setConfirmStart(false);
+    await onStartInProgress();
+  }
+
+  function onStartClick() {
+    setActionError(null);
+    if (unconfirmed.length > 0 && !confirmStart) {
+      setConfirmStart(true);
+      return;
+    }
+    void runStart().catch((error: unknown) => {
+      setActionError(error instanceof Error ? error.message : String(error));
+    });
+  }
 
   return (
     <section className="flex flex-col gap-5 pb-36">
@@ -106,6 +128,13 @@ export function HostMissionCheckPanel({
                   <p className="truncate text-base font-semibold text-[var(--on-surface)]">{player.nickname}</p>
                   <p className="text-xs text-[var(--on-surface-variant)]">
                     {player.uid === null ? t("host.lobby.reissueOpen") : t("host.lobby.bound")}
+                  </p>
+                  <p
+                    className={`text-xs font-semibold ${
+                      player.missionsConfirmed ? "text-[var(--primary)]" : "text-[var(--on-surface-variant)]"
+                    }`}
+                  >
+                    {player.missionsConfirmed ? t("host.missionCheck.confirmed") : t("host.missionCheck.notConfirmed")}
                   </p>
                 </div>
               </div>
@@ -172,24 +201,64 @@ export function HostMissionCheckPanel({
       ) : null}
 
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md flex-col gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-[var(--page-margin)] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setActionError(null);
-            void onStartInProgress().catch((error: unknown) => {
-              setActionError(error instanceof Error ? error.message : String(error));
-            });
-          }}
-          className={entryPrimaryButton}
-        >
-          {busy ? (
-            <Icon name="progress_activity" className="icon-spin text-[16px]" />
-          ) : (
-            <Icon name="play_arrow" className="text-[16px]" />
-          )}
-          <span>{busy ? t("host.missionCheck.starting") : t("host.missionCheck.start")}</span>
-        </button>
+        {confirmStart && unconfirmed.length > 0 ? (
+          <div
+            role="alert"
+            className="flex flex-col gap-2.5 rounded-md border border-[var(--warning)]/50 bg-[var(--secondary-container)] p-3 text-[var(--on-secondary-container)]"
+          >
+            <div className="flex items-start gap-2">
+              <Icon name="warning" className="mt-0.5 shrink-0 text-[18px]" />
+              <p className="text-sm font-medium text-[var(--on-secondary-container)]">
+                {t("host.missionCheck.unconfirmedWarning", {
+                  names: unconfirmed.map((player) => player.nickname).join(", "),
+                  count: unconfirmed.length,
+                })}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  void runStart().catch((error: unknown) => {
+                    setActionError(error instanceof Error ? error.message : String(error));
+                  });
+                }}
+                className="flex-1 rounded border-0 bg-[var(--tertiary)] px-3 py-2 text-xs font-semibold text-[var(--on-tertiary)] disabled:opacity-60"
+              >
+                {busy ? t("host.missionCheck.starting") : t("host.missionCheck.startAnyway")}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmStart(false)}
+                className="flex-1 rounded border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-2 text-xs font-semibold text-[var(--on-surface)] disabled:opacity-60"
+              >
+                {t("host.missionCheck.startCancel")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" disabled={busy} onClick={onStartClick} className={entryPrimaryButton}>
+            {busy ? (
+              <Icon name="progress_activity" className="icon-spin text-[16px]" />
+            ) : (
+              <Icon name="play_arrow" className="text-[16px]" />
+            )}
+            <span>{busy ? t("host.missionCheck.starting") : t("host.missionCheck.start")}</span>
+          </button>
+        )}
+        {onRequestCancel && !(confirmStart && unconfirmed.length > 0) ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRequestCancel}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--surface-container-lowest)] px-4 py-2 text-[14px] leading-[18px] font-semibold text-[var(--error)] transition-colors duration-100 hover:bg-[var(--error-container)]/40 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Icon name="cancel" className="text-[16px]" />
+            <span>{t("host.cancelGame")}</span>
+          </button>
+        ) : null}
       </div>
     </section>
   );
